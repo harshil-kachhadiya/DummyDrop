@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState } from 'react';
 import { type Settings } from '../core/storage';
-import { LogoMark, CheckIcon } from '../ui/icons';
+import { AnimatedLogo } from '../ui/AnimatedLogo';
+import { CheckIcon } from '../ui/icons';
 import { useSettings, useSites, useTheme } from '../ui/hooks';
 import type { OptionsEnv } from './env';
 import { EmailCard, GeneralCard, PasswordCard } from './sections/Basics';
@@ -48,7 +49,7 @@ export function OptionsApp({ env }: { env: OptionsEnv }) {
     <div className="mx-auto max-w-[980px] px-6 pb-16 pt-8">
       <header className="mb-8 flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <LogoMark size={32} />
+          <AnimatedLogo size={36} mode="once" replayOnHover />
           <div>
             <h1 className="m-0 text-xl font-semibold tracking-tight">DummyDrop settings</h1>
             <p className="m-0 text-[13px] text-muted">Everything is stored on this device. Changes apply instantly.</p>

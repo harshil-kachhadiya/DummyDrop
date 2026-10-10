@@ -11,16 +11,8 @@ import {
 import type { TrackedField } from '../core/fill';
 import { normalizeHost } from '../core/storage';
 import type { FieldType } from '../core/types';
-import {
-  AlertIcon,
-  BanIcon,
-  LogoMark,
-  RefreshIcon,
-  SearchIcon,
-  SettingsIcon,
-  SpinnerIcon,
-  UndoIcon,
-} from '../ui/icons';
+import { AlertIcon, BanIcon, RefreshIcon, SearchIcon, SettingsIcon, SpinnerIcon, UndoIcon } from '../ui/icons';
+import { AnimatedLogo } from '../ui/AnimatedLogo';
 import { Button, Dialog, IconButton } from '../ui/primitives';
 import type { PopupEnv } from './env';
 import { FieldRow, type RowOutcome } from './FieldRow';
@@ -319,7 +311,7 @@ export function PopupApp({ env }: { env: PopupEnv }) {
     <div className="relative flex h-full flex-col">
       <header className="flex h-12 shrink-0 items-center justify-between border-b border-line px-4">
         <div className="flex items-center gap-2">
-          <LogoMark size={22} />
+          <AnimatedLogo size={24} mode="once" />
           <span className="text-sm font-semibold tracking-tight">DummyDrop</span>
           {host && <span className="max-w-[160px] truncate text-xs text-muted">{host}</span>}
         </div>

@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="store/banner-animated.svg" alt="DummyDrop: fill only the fields you choose with realistic, valid dummy data" width="720" />
+</p>
+
 # DummyDrop
 
 Scan any web page for form fields, tick the ones you want, and fill **only those** with realistic, validation-safe dummy data. Works on Chrome, Edge and Brave (one Manifest V3 build). Everything runs locally: no backend, no account, no analytics, no network calls.

@@ -111,6 +111,25 @@ test.describe('theme, motion and accessibility', () => {
     expect(await bg()).toBe('rgb(20, 21, 26)'); // still light OS, forced dark
   });
 
+  test('the logo animates once on open, and rests as a static logo under reduced motion', async ({
+    open,
+    popupFor,
+  }) => {
+    const popup = await popupFor(await open('/index.html'));
+    const drop = popup.locator('header .dd-logo .drop');
+    await expect(drop).toHaveCount(1);
+    expect(await drop.evaluate((el) => getComputedStyle(el).animationName)).toBe('dd-drop-once');
+    // Once it has played it comes to rest fully visible (the finished logo).
+    await expect.poll(() => drop.evaluate((el) => getComputedStyle(el).opacity), { timeout: 4000 }).toBe('1');
+    await popup.emulateMedia({ reducedMotion: 'reduce' });
+    for (const part of ['.drop', '.fill', '.ripple']) {
+      expect(await popup.locator(`header .dd-logo ${part}`).evaluate((el) => getComputedStyle(el).animationName)).toBe(
+        'none',
+      );
+    }
+    expect(await drop.evaluate((el) => getComputedStyle(el).opacity)).toBe('1');
+  });
+
   test('reduced motion turns animations and transitions off', async ({ open, popupFor }) => {
     const popup = await popupFor(await open('/index.html'));
     await popup.emulateMedia({ reducedMotion: 'reduce' });

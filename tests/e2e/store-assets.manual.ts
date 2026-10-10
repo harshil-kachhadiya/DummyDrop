@@ -50,7 +50,7 @@ test('generate store screenshots', async ({ ext, open, popupFor, optionsPage }) 
   await demo.setViewportSize({ width: 700, height: 536 });
   const popup = await popupFor(demo);
   await expect(popup.getByTestId('field-row').first()).toBeVisible();
-  await popup.waitForTimeout(500);
+  await popup.waitForTimeout(2200); // let the logo's one-time animation come to rest
   await popup.getByTestId('field-row').nth(2).hover();
   await popup.waitForTimeout(400);
   await compose(shell, {
@@ -96,7 +96,7 @@ test('generate store screenshots', async ({ ext, open, popupFor, optionsPage }) 
   await expect(p2.getByTestId('field-row').first()).toBeVisible();
   await p2.getByRole('button', { name: 'Fill all' }).click();
   await expect(p2.getByRole('dialog')).toBeVisible();
-  await p2.waitForTimeout(500);
+  await p2.waitForTimeout(2200);
   await compose(shell, {
     file: '04-safe-by-design.png',
     headline: 'Safe by design',

@@ -225,3 +225,187 @@ dialog::backdrop {
     scroll-behavior: auto !important;
   }
 }
+
+/* ---------- Animated logo ---------- */
+/* Rest pose (no animation) is the finished logo, so reduced motion and `static` just show it. */
+.dd-logo .drop {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+.dd-logo .fill {
+  transform-box: fill-box;
+  transform-origin: 0% 50%;
+}
+.dd-logo .ripple {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  opacity: 0;
+}
+
+.dd-logo.once .drop {
+  animation: dd-drop-once 1.7s both;
+}
+.dd-logo.once .fill {
+  animation: dd-fill-once 1.7s both;
+}
+.dd-logo.once .ripple {
+  animation: dd-ripple-once 1.7s both;
+}
+.dd-logo.loop .drop {
+  animation: dd-drop-loop 4.6s infinite both;
+}
+.dd-logo.loop .fill {
+  animation: dd-fill-loop 4.6s infinite both;
+}
+.dd-logo.loop .ripple {
+  animation: dd-ripple-loop 4.6s infinite both;
+}
+
+/* Wins over the global reduced-motion rule: rest pose, not a frozen mid-animation frame. */
+@media (prefers-reduced-motion: reduce) {
+  .dd-logo .drop,
+  .dd-logo .fill,
+  .dd-logo .ripple {
+    animation: none !important;
+  }
+}
+
+@keyframes dd-drop-once {
+  0% {
+    transform: translateY(-72px) scale(0.92, 1.08);
+    opacity: 0;
+    animation-timing-function: ease-out;
+  }
+  10% {
+    transform: translateY(-62px) scale(0.92, 1.08);
+    opacity: 1;
+    animation-timing-function: cubic-bezier(0.55, 0.05, 0.9, 0.45);
+  }
+  44% {
+    transform: translateY(0) scale(0.94, 1.06);
+    animation-timing-function: ease-out;
+  }
+  52% {
+    transform: translateY(0) scale(1.1, 0.88);
+    animation-timing-function: ease-out;
+  }
+  64% {
+    transform: translateY(0) scale(0.97, 1.03);
+    animation-timing-function: ease-in-out;
+  }
+  76%,
+  100% {
+    transform: translateY(0) scale(1, 1);
+    opacity: 1;
+  }
+}
+@keyframes dd-fill-once {
+  0%,
+  46% {
+    transform: scaleX(0);
+    opacity: 0;
+  }
+  50% {
+    opacity: 1;
+    animation-timing-function: cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+  86%,
+  100% {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+}
+@keyframes dd-ripple-once {
+  0%,
+  43% {
+    transform: scale(0.35);
+    opacity: 0;
+  }
+  46% {
+    transform: scale(0.4);
+    opacity: 0.85;
+    animation-timing-function: ease-out;
+  }
+  82%,
+  100% {
+    transform: scale(2.7);
+    opacity: 0;
+  }
+}
+
+@keyframes dd-drop-loop {
+  0% {
+    transform: translateY(-72px) scale(0.92, 1.08);
+    opacity: 0;
+    animation-timing-function: ease-out;
+  }
+  4% {
+    transform: translateY(-62px) scale(0.92, 1.08);
+    opacity: 1;
+    animation-timing-function: cubic-bezier(0.55, 0.05, 0.9, 0.45);
+  }
+  16% {
+    transform: translateY(0) scale(0.94, 1.06);
+    animation-timing-function: ease-out;
+  }
+  19% {
+    transform: translateY(0) scale(1.1, 0.88);
+    animation-timing-function: ease-out;
+  }
+  24% {
+    transform: translateY(0) scale(0.97, 1.03);
+    animation-timing-function: ease-in-out;
+  }
+  28%,
+  80% {
+    transform: translateY(0) scale(1, 1);
+    opacity: 1;
+  }
+  90%,
+  94% {
+    transform: translateY(4px) scale(0.9, 0.9);
+    opacity: 0;
+  }
+  100% {
+    transform: translateY(-72px) scale(0.92, 1.08);
+    opacity: 0;
+  }
+}
+@keyframes dd-fill-loop {
+  0%,
+  17% {
+    transform: scaleX(0);
+    opacity: 0;
+  }
+  19% {
+    opacity: 1;
+    animation-timing-function: cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+  32%,
+  80% {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+  90%,
+  100% {
+    transform: scaleX(0.4);
+    opacity: 0;
+  }
+}
+@keyframes dd-ripple-loop {
+  0%,
+  15% {
+    transform: scale(0.35);
+    opacity: 0;
+  }
+  16.5% {
+    transform: scale(0.4);
+    opacity: 0.85;
+    animation-timing-function: ease-out;
+  }
+  34%,
+  100% {
+    transform: scale(2.7);
+    opacity: 0;
+  }
+}
