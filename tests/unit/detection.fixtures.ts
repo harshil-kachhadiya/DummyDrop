@@ -311,4 +311,5 @@ export const FIXTURES: Fixture[] = [
   ['unknown', { inputType: T, name: 'team_name', label: 'Team name' }],
   ['unknown', { inputType: T, name: 'promo', label: 'Promo code' }],
   ['unknown', { inputType: T, name: 'height', label: 'Height (cm)' }],
+  ['unknown', { inputType: T, name: 'cid', label: 'Customer ID' }],
 ];

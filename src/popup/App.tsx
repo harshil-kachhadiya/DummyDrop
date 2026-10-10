@@ -1,0 +1,420 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  activeProfile,
+  effectiveType,
+  executeFill,
+  fillAllKeys,
+  reconcileSelection,
+  targetsCardFields,
+  type ModeOverride,
+} from '../core/app';
+import type { TrackedField } from '../core/fill';
+import { normalizeHost } from '../core/storage';
+import type { FieldType } from '../core/types';
+import { AlertIcon, BanIcon, LogoMark, RefreshIcon, SearchIcon, SettingsIcon, SpinnerIcon, UndoIcon } from '../ui/icons';
+import { Button, Dialog, IconButton } from '../ui/primitives';
+import type { PopupEnv } from './env';
+import { FieldRow, type RowOutcome } from './FieldRow';
+import { useSettings, useSites, useTheme } from './hooks';
+import { Onboarding } from './Onboarding';
+import { ScanSkeleton, StateView } from './StateView';
+import { Toast, type ToastData } from './Toast';
+import { useTabSession } from './useTabSession';
+
+type FillKind = 'selected' | 'all' | 'profile';
+
+const SOURCE_OPTIONS: { value: ModeOverride; label: string }[] = [
+  { value: 'settings', label: 'Per settings' },
+  { value: 'dummy', label: 'Dummy data' },
+  { value: 'mine', label: 'My values' },
+  { value: 'randomMine', label: 'Random from mine' },
+];
+
+const HOVER_DELAY_MS = 50;
+
+export function PopupApp({ env }: { env: PopupEnv }) {
+  const { settings, update } = useSettings(env.settings);
+  const sites = useSites(env.sites);
+  useTheme(settings?.theme);
+
+  const { status, host, fields, undoCount, hoverKey, getSession, retry, rescan } = useTabSession(
+    env,
+    settings?.siteRules ?? null,
+  );
+  const siteKey = host ? normalizeHost(host) : null;
+  const choices = siteKey ? sites[siteKey] : undefined;
+
+  // `seen` remembers which fields were already offered for default-ticking, so a field the
+  // user unticks is not re-ticked on the next scan. Kept in state (not a ref) so updates stay pure.
+  const [selection, setSelection] = useState<{ selected: ReadonlySet<string>; seen: ReadonlySet<string> }>({
+    selected: new Set(),
+    seen: new Set(),
+  });
+  const selected = selection.selected;
+  const setSelected = useCallback((change: (prev: ReadonlySet<string>) => ReadonlySet<string>) => {
+    setSelection((s) => ({ ...s, selected: change(s.selected) }));
+  }, []);
+  const [outcomes, setOutcomes] = useState<Record<string, RowOutcome>>({});
+  const [busy, setBusy] = useState(false);
+  const [toast, setToast] = useState<ToastData | null>(null);
+  const [announcement, setAnnouncement] = useState({ text: '', n: 0 });
+  const [override, setOverride] = useState<ModeOverride>('settings');
+  const [pendingCard, setPendingCard] = useState<FillKind | null>(null);
+  const toastId = useRef(0);
+
+  // Keep the selection in step with the page whenever the field list changes. Adjusting state
+  // during render (rather than in an effect) avoids a wasted render with stale selection.
+  const [prevFields, setPrevFields] = useState(fields);
+  if (fields !== prevFields) {
+    setPrevFields(fields);
+    setSelection(reconcileSelection(selection, fields));
+  }
+
+  const say = useCallback((text: string) => {
+    // A fresh `n` remounts the live region's text so identical messages are re-announced.
+    setAnnouncement((prev) => ({ text, n: prev.n + 1 }));
+  }, []);
+
+  const showToast = useCallback(
+    (t: Omit<ToastData, 'id'>) => {
+      setToast({ ...t, id: ++toastId.current });
+      say([t.headline, t.detail].filter(Boolean).join('. '));
+    },
+    [say],
+  );
+
+  // ---- hover highlight (popup -> page) ----
+  const hoverTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const onHover = useCallback(
+    (key: string | null) => {
+      if (hoverTimer.current) clearTimeout(hoverTimer.current);
+      hoverTimer.current = setTimeout(() => getSession()?.highlight(key), key === null ? 0 : HOVER_DELAY_MS);
+    },
+    [getSession],
+  );
+  useEffect(
+    () => () => {
+      if (hoverTimer.current) clearTimeout(hoverTimer.current);
+    },
+    [],
+  );
+
+  const toggle = useCallback((key: string) => {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  }, [setSelected]);
+
+  const selectable = useMemo(() => fields.filter((f) => !f.field.risk), [fields]);
+  const allSelected = selectable.length > 0 && selectable.every((f) => selected.has(f.key));
+  const toggleAll = useCallback(() => {
+    setSelected(() => (allSelected ? new Set() : new Set(selectable.map((f) => f.key))));
+  }, [allSelected, selectable, setSelected]);
+
+  const onTypeChange = useCallback(
+    (tf: TrackedField, type: FieldType) => {
+      if (!siteKey) return;
+      void env.sites.setChoice(siteKey, tf.field.fingerprint, type === tf.field.detection.type ? null : type);
+      setOutcomes((o) => Object.fromEntries(Object.entries(o).filter(([k]) => k !== tf.key)));
+      setSelected((prev) => {
+        const next = new Set(prev);
+        if (type === 'unknown') next.delete(tf.key);
+        else next.add(tf.key);
+        return next;
+      });
+    },
+    [env.sites, siteKey, setSelected],
+  );
+
+  // ---- actions ----
+  const keysFor = useCallback(
+    (kind: FillKind): Set<string> => (kind === 'selected' ? new Set(selected) : fillAllKeys(fields, choices)),
+    [selected, fields, choices],
+  );
+
+  const run = useCallback(
+    async (kind: FillKind) => {
+      const s = getSession();
+      if (!s || !settings) return;
+      const keys = keysFor(kind);
+      if (keys.size === 0) {
+        showToast({ tone: 'none', headline: 'Nothing to fill', detail: 'Tick at least one field first.' });
+        return;
+      }
+      setBusy(true);
+      try {
+        const res = await executeFill(s, {
+          keys,
+          explicit: kind === 'selected',
+          settings,
+          choices,
+          override,
+          useProfile: kind === 'profile',
+        });
+        const map: Record<string, RowOutcome> = {};
+        for (const o of res.outcomes) map[o.key] = { status: o.status, ...(o.reason ? { reason: o.reason } : {}) };
+        setOutcomes(map);
+        const { summary } = res;
+        showToast({
+          tone: summary.tone,
+          headline: summary.filled === 0 ? 'Nothing was filled' : summary.headline,
+          ...(summary.detail ? { detail: summary.detail } : {}),
+          undo: summary.filled > 0,
+        });
+      } catch {
+        showToast({ tone: 'none', headline: "Couldn't fill this page", detail: 'Reload the page and try again.' });
+      } finally {
+        setBusy(false);
+      }
+    },
+    [getSession, settings, keysFor, choices, override, showToast],
+  );
+
+  const requestFill = useCallback(
+    (kind: FillKind) => {
+      if (!settings) return;
+      // One-time reminder before card fields are touched.
+      if (!settings.cardWarningAck && targetsCardFields(fields, keysFor(kind), choices)) {
+        setPendingCard(kind);
+        return;
+      }
+      void run(kind);
+    },
+    [settings, fields, keysFor, choices, run],
+  );
+
+  const undo = useCallback(async () => {
+    const s = getSession();
+    if (!s) return;
+    const n = await s.undo();
+    setOutcomes({});
+    showToast({
+      tone: 'info',
+      headline: n > 0 ? `Restored ${n} ${n === 1 ? 'field' : 'fields'}` : 'Nothing to undo',
+    });
+  }, [getSession, showToast]);
+
+  // ---- render ----
+  if (!settings) {
+    return <div className="h-full" aria-busy="true" />;
+  }
+  if (!settings.onboarded) {
+    return <Onboarding onDone={() => void update((s) => void (s.onboarded = true))} />;
+  }
+
+  const profile = activeProfile(settings);
+  const ready = status.kind === 'ready';
+  const hasFields = ready && fields.length > 0;
+  // Actions only make sense while loading/scanning or once fields exist (no dead buttons on error/empty/blocked screens).
+  const showFooter = status.kind === 'loading' || (status.kind === 'ready' && (status.scanning || fields.length > 0));
+
+  let body: React.ReactNode;
+  if (status.kind === 'loading' || (status.kind === 'ready' && status.scanning && fields.length === 0)) {
+    body = <ScanSkeleton />;
+  } else if (status.kind === 'restricted') {
+    body = (
+      <StateView
+        tone={status.page.kind === 'restricted' || status.page.kind === 'none' ? 'neutral' : 'warn'}
+        icon={<AlertIcon size={22} />}
+        title={status.page.title}
+        message={status.page.message}
+      />
+    );
+  } else if (status.kind === 'blocked') {
+    body = (
+      <StateView
+        icon={<BanIcon size={22} />}
+        title={`DummyDrop is off for ${status.host}`}
+        message="This site is excluded in your site rules. You can turn it back on any time in settings."
+      >
+        <Button
+          variant="primary"
+          onClick={() =>
+            void update((s) => {
+              const h = normalizeHost(status.host);
+              // Remove every rule that covers this host (e.g. "example.com" also blocks its subdomains).
+              s.siteRules.blocklist = s.siteRules.blocklist.filter((d) => h !== d && !h.endsWith(`.${d}`));
+              if (s.siteRules.mode === 'allowlist' && !s.siteRules.allowlist.includes(h)) s.siteRules.allowlist.push(h);
+            })
+          }
+        >
+          Allow on this site
+        </Button>
+        <Button onClick={env.openOptions}>Site rules</Button>
+      </StateView>
+    );
+  } else if (status.kind === 'error') {
+    body = (
+      <StateView tone="danger" icon={<AlertIcon size={22} />} title="Couldn't scan this page" message={status.message}>
+        <Button variant="primary" onClick={retry}>
+          Try again
+        </Button>
+      </StateView>
+    );
+  } else if (fields.length === 0) {
+    body = (
+      <StateView
+        icon={<SearchIcon size={22} />}
+        title="No form fields found"
+        message="DummyDrop also looks inside iframes and shadow DOM, and picks up forms that appear after the page loads."
+      >
+        <Button variant="primary" onClick={rescan}>
+          <RefreshIcon size={14} />
+          Scan again
+        </Button>
+      </StateView>
+    );
+  } else {
+    body = (
+      <ul role="list" aria-label="Detected fields" className="m-0 list-none p-0">
+        {fields.map((tf) => (
+          <FieldRow
+            key={tf.key}
+            tf={tf}
+            checked={selected.has(tf.key)}
+            type={effectiveType(tf, choices)}
+            remembered={Boolean(choices?.[tf.field.fingerprint])}
+            outcome={outcomes[tf.key]}
+            hovered={hoverKey === tf.key}
+            onToggle={toggle}
+            onTypeChange={onTypeChange}
+            onHover={onHover}
+          />
+        ))}
+      </ul>
+    );
+  }
+
+  return (
+    <div className="relative flex h-full flex-col">
+      <header className="flex h-12 shrink-0 items-center justify-between border-b border-line px-4">
+        <div className="flex items-center gap-2">
+          <LogoMark size={22} />
+          <span className="text-sm font-semibold tracking-tight">DummyDrop</span>
+          {host && <span className="max-w-[160px] truncate text-xs text-muted">{host}</span>}
+        </div>
+        <IconButton label="Open settings" onClick={env.openOptions}>
+          <SettingsIcon size={16} />
+        </IconButton>
+      </header>
+
+      {hasFields && (
+        <div className="flex h-11 shrink-0 items-center justify-between gap-2 border-b border-line px-4">
+          <div className="flex items-center gap-2">
+            <Button variant="ghost" size="sm" className="-ml-2" onClick={toggleAll}>
+              {allSelected ? 'Select none' : 'Select all'}
+            </Button>
+            <span className="text-xs text-muted" data-testid="count">
+              {selected.size} of {fields.length} selected
+            </span>
+          </div>
+          <div className="flex items-center gap-1">
+            <select
+              aria-label="Data source for this fill"
+              value={override}
+              onChange={(e) => setOverride(e.target.value as ModeOverride)}
+              className="h-7 rounded-md border border-line bg-bg px-1.5 text-xs"
+            >
+              {SOURCE_OPTIONS.map((o) => (
+                <option key={o.value} value={o.value}>
+                  {o.label}
+                </option>
+              ))}
+            </select>
+            <IconButton label="Scan again" className="h-7 w-7" onClick={rescan}>
+              <RefreshIcon size={14} />
+            </IconButton>
+          </div>
+        </div>
+      )}
+
+      <main className="scroll-area min-h-0 flex-1" aria-busy={status.kind === 'ready' && status.scanning}>
+        {body}
+      </main>
+
+      {toast && <Toast toast={toast} onUndo={() => void undo()} onDismiss={() => setToast(null)} />}
+
+      {showFooter && (
+      <footer className="shrink-0 space-y-2 border-t border-line bg-surface px-4 py-3">
+        <div className="flex gap-2">
+          <Button
+            variant="primary"
+            className="flex-1"
+            disabled={!ready || busy || selected.size === 0}
+            onClick={() => requestFill('selected')}
+          >
+            {busy ? <SpinnerIcon size={14} /> : null}
+            Fill selected{selected.size > 0 ? ` (${selected.size})` : ''}
+          </Button>
+          <Button disabled={!ready || busy || !hasFields} onClick={() => requestFill('all')}>
+            Fill all
+          </Button>
+        </div>
+        <div className="flex h-8 items-center justify-between gap-2">
+          <Button variant="ghost" size="sm" className="-ml-2" disabled={undoCount === 0 || busy} onClick={() => void undo()}>
+            <UndoIcon size={13} />
+            Undo last fill
+          </Button>
+          {settings.profiles.length > 0 ? (
+            <div className="flex items-center gap-1">
+              <select
+                aria-label="Active profile"
+                value={settings.activeProfileId ?? ''}
+                onChange={(e) => void update((s) => void (s.activeProfileId = e.target.value || null))}
+                className="h-7 max-w-[120px] rounded-md border border-line bg-bg px-1.5 text-xs"
+              >
+                <option value="">No profile</option>
+                {settings.profiles.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name}
+                  </option>
+                ))}
+              </select>
+              <Button
+                size="sm"
+                disabled={!ready || busy || !hasFields || !profile}
+                onClick={() => requestFill('profile')}
+                title={profile ? `Fill everything with “${profile.name}”` : 'Choose a profile first'}
+              >
+                Fill profile
+              </Button>
+            </div>
+          ) : (
+            <Button variant="ghost" size="sm" onClick={env.openOptions}>
+              Create a profile
+            </Button>
+          )}
+        </div>
+      </footer>
+      )}
+
+      <div className="sr-only" aria-live="polite" aria-atomic="true">
+        <span key={announcement.n}>{announcement.text}</span>
+      </div>
+
+      <Dialog open={pendingCard !== null} onClose={() => setPendingCard(null)} title="Test card numbers only">
+        <p className="m-0 mt-2 text-[13px] leading-relaxed text-muted">
+          DummyDrop fills card fields with well-known <strong className="text-ink">test</strong> numbers such as 4111 1111 1111 1111. They
+          are meant for sandbox and staging checkouts and will not work for real payments. Don&apos;t use them on a live store.
+        </p>
+        <div className="mt-4 flex justify-end gap-2">
+          <Button onClick={() => setPendingCard(null)}>Cancel</Button>
+          <Button
+            variant="primary"
+            onClick={() => {
+              const kind = pendingCard;
+              setPendingCard(null);
+              void update((s) => void (s.cardWarningAck = true));
+              if (kind) void run(kind);
+            }}
+          >
+            Fill anyway
+          </Button>
+        </div>
+      </Dialog>
+    </div>
+  );
+}

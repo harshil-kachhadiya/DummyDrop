@@ -1,0 +1,203 @@
+import { memo, useEffect, useRef, useState } from 'react';
+import { FIELD_LABELS } from '../core/fieldTypes';
+import type { TrackedField } from '../core/fill';
+import { FIELD_TYPES, type FieldType } from '../core/types';
+import { CheckIcon, LockIcon } from '../ui/icons';
+
+export interface RowOutcome {
+  status: 'filled' | 'skipped';
+  reason?: string;
+}
+
+interface Props {
+  tf: TrackedField;
+  checked: boolean;
+  /** Type that will be used (manual/remembered choice, else detected). */
+  type: FieldType;
+  remembered: boolean;
+  outcome: RowOutcome | undefined;
+  hovered: boolean;
+  onToggle: (key: string) => void;
+  onTypeChange: (tf: TrackedField, type: FieldType) => void;
+  onHover: (key: string | null) => void;
+}
+
+const SELECTABLE = FIELD_TYPES.filter((t) => t !== 'unknown');
+
+function level(confidence: number, type: FieldType): 0 | 1 | 2 | 3 {
+  if (type === 'unknown') return 0;
+  return confidence >= 0.8 ? 3 : confidence >= 0.62 ? 2 : 1;
+}
+const LEVEL_TEXT = ['Not recognised', 'Low confidence', 'Medium confidence', 'High confidence'] as const;
+
+function Confidence({ value, type, manual }: { value: number; type: FieldType; manual: boolean }) {
+  const lv = manual ? 3 : level(value, type);
+  const text = manual ? 'Set by you' : LEVEL_TEXT[lv];
+  return (
+    <span className="inline-flex items-end gap-[2px]" title={text} role="img" aria-label={`Detection: ${text}`}>
+      {[1, 2, 3].map((n) => (
+        <span
+          key={n}
+          className={`w-[3px] rounded-sm ${n <= lv ? 'bg-accent' : 'bg-line'}`}
+          style={{ height: 4 + n * 3 }}
+        />
+      ))}
+    </span>
+  );
+}
+
+function kindMeta(tf: TrackedField): string {
+  const { field } = tf;
+  switch (field.kind) {
+    case 'select': return `Dropdown · ${field.options?.filter((o) => !o.placeholder).length ?? 0} options`;
+    case 'radio': return `Radio group · ${field.options?.length ?? 0} options`;
+    case 'checkbox': return 'Checkbox';
+    case 'textarea': return 'Text area';
+    case 'contenteditable': return 'Rich text';
+    default: return field.inputType === 'text' ? 'Text' : field.inputType.replace('-', ' ');
+  }
+}
+
+function TypeControl({ tf, type, onChange }: { tf: TrackedField; type: FieldType; onChange: (t: FieldType) => void }) {
+  const { field } = tf;
+  const [editing, setEditing] = useState(false);
+  const selectRef = useRef<HTMLSelectElement>(null);
+  useEffect(() => {
+    if (editing) selectRef.current?.focus();
+  }, [editing]);
+
+  // Radios and checkboxes have no data type: the engine picks sensibly.
+  if (field.kind === 'radio' || field.kind === 'checkbox') {
+    return <span className="rounded-md bg-surface-2 px-2 py-1 text-xs text-muted">Auto</span>;
+  }
+
+  const unsure = field.detection.needsReview && type === field.detection.type;
+  const suggestions = field.detection.alternatives
+    .filter((a) => a.type !== 'unknown' && a.score >= 0.2)
+    .slice(0, 3)
+    .map((a) => a.type);
+
+  if (unsure || editing) {
+    return (
+      <select
+        ref={selectRef}
+        aria-label={`Type for ${field.label}`}
+        value={type}
+        onChange={(e) => {
+          onChange(e.target.value as FieldType);
+          setEditing(false);
+        }}
+        onBlur={() => setEditing(false)}
+        className="h-7 w-[132px] rounded-md border border-line bg-bg px-1.5 text-xs"
+      >
+        <option value="unknown">{unsure && type === 'unknown' ? 'Choose type…' : 'Skip (no type)'}</option>
+        {suggestions.length > 0 && (
+          <optgroup label="Suggested">
+            {suggestions.map((t) => (
+              <option key={`s-${t}`} value={t}>
+                {FIELD_LABELS[t]}
+              </option>
+            ))}
+          </optgroup>
+        )}
+        <optgroup label="All types">
+          {SELECTABLE.map((t) => (
+            <option key={t} value={t}>
+              {FIELD_LABELS[t]}
+            </option>
+          ))}
+        </optgroup>
+      </select>
+    );
+  }
+  return (
+    <button
+      type="button"
+      onClick={() => setEditing(true)}
+      aria-label={`Type for ${field.label}: ${FIELD_LABELS[type]}. Change`}
+      className="h-7 max-w-[132px] truncate rounded-md bg-accent-soft px-2 text-xs font-medium text-accent-text hover:brightness-95"
+    >
+      {FIELD_LABELS[type]}
+    </button>
+  );
+}
+
+function FieldRowImpl({ tf, checked, type, remembered, outcome, hovered, onToggle, onTypeChange, onHover }: Props) {
+  const { field, key } = tf;
+  const rowRef = useRef<HTMLLIElement>(null);
+
+  // Hovering the field on the page brings its row into view.
+  useEffect(() => {
+    if (hovered) rowRef.current?.scrollIntoView?.({ block: 'nearest' });
+  }, [hovered]);
+
+  const showMeter = field.kind !== 'radio' && field.kind !== 'checkbox';
+  return (
+    <li
+      ref={rowRef}
+      data-testid="field-row"
+      data-key={key}
+      onMouseEnter={() => onHover(key)}
+      onMouseLeave={() => onHover(null)}
+      onFocus={() => onHover(key)}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) onHover(null);
+      }}
+      className={`border-b border-line px-4 py-2.5 transition-colors duration-150 ${hovered ? 'bg-accent-soft' : ''}`}
+    >
+      <div className="flex items-center gap-2.5">
+        <input
+          type="checkbox"
+          id={`row-${key}`}
+          checked={checked}
+          onChange={() => onToggle(key)}
+          onKeyDown={(e) => {
+            // Space is native; Enter should toggle too, like activating a row.
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              onToggle(key);
+            }
+          }}
+          className="h-4 w-4 shrink-0 cursor-pointer [accent-color:var(--dd-accent)]"
+        />
+        <label htmlFor={`row-${key}`} className="min-w-0 flex-1 cursor-pointer">
+          <span className="block truncate text-[13px] font-medium" title={field.label}>
+            {field.label}
+          </span>
+          <span className="mt-0.5 flex items-center gap-1.5 text-[11px] text-muted">
+            {showMeter && (
+              <Confidence value={field.detection.confidence} type={type} manual={remembered || type !== field.detection.type} />
+            )}
+            <span className="truncate">{kindMeta(tf)}</span>
+            {field.risk && (
+              <span
+                className="inline-flex items-center gap-0.5 rounded bg-warn-soft px-1 text-warn"
+                title="Looks like a real sign-in field. It is only filled if you tick it yourself"
+              >
+                <LockIcon size={10} />
+                Sign-in
+              </span>
+            )}
+            {field.hasValue && <span className="rounded bg-surface-2 px-1">Has value</span>}
+            {remembered && (
+              <span className="rounded bg-surface-2 px-1" title="Your choice is remembered for this site">
+                Saved
+              </span>
+            )}
+          </span>
+        </label>
+        <TypeControl tf={tf} type={type} onChange={(t) => onTypeChange(tf, t)} />
+      </div>
+      {outcome && (
+        <p
+          className={`ml-[26px] mt-1.5 flex items-start gap-1 text-[11px] leading-snug ${outcome.status === 'filled' ? 'text-success' : 'text-warn'}`}
+        >
+          {outcome.status === 'filled' ? <CheckIcon size={12} className="mt-px shrink-0" /> : null}
+          <span>{outcome.status === 'filled' ? 'Filled' : `Skipped: ${outcome.reason ?? 'not filled'}`}</span>
+        </p>
+      )}
+    </li>
+  );
+}
+
+export const FieldRow = memo(FieldRowImpl);

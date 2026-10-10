@@ -1,8 +1,201 @@
 @import "tailwindcss";
+@source "../";
 
-@custom-variant dark (&:where(.dark, .dark *));
-
+/*
+ * DummyDrop design tokens. One accent (indigo), neutral greys, 4px spacing scale
+ * (Tailwind default). Dark mode follows the OS unless the user forces a theme
+ * via <html class="light|dark">.
+ */
 :root {
+  --dd-bg: #ffffff;
+  --dd-surface: #f7f7f9;
+  --dd-surface-2: #eeeef3;
+  --dd-border: #e2e2e9;
+  --dd-text: #15161a;
+  --dd-muted: #5b6070;
   --dd-accent: #5b5bd6;
+  --dd-accent-hover: #4f4fc4;
   --dd-accent-fg: #ffffff;
+  --dd-accent-soft: #ececfd;
+  --dd-accent-text: #4747b8;
+  --dd-danger: #b42318;
+  --dd-danger-soft: #fdecea;
+  --dd-warn: #8a5300;
+  --dd-warn-soft: #fff3da;
+  --dd-success: #12703d;
+  --dd-success-soft: #e3f6ec;
+  --dd-ring: rgba(91, 91, 214, 0.35);
+  --dd-shadow: 0 8px 24px rgba(20, 22, 40, 0.14), 0 1px 3px rgba(20, 22, 40, 0.1);
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not(.light) {
+    --dd-bg: #14151a;
+    --dd-surface: #1b1c23;
+    --dd-surface-2: #252630;
+    --dd-border: #2d2f3b;
+    --dd-text: #eceef4;
+    --dd-muted: #a3a8b8;
+    --dd-accent: #7b7bef;
+    --dd-accent-hover: #8d8df5;
+    --dd-accent-fg: #101018;
+    --dd-accent-soft: #26264a;
+    --dd-accent-text: #aeaefb;
+    --dd-danger: #ff8a80;
+    --dd-danger-soft: #3a1d1b;
+    --dd-warn: #f5c06a;
+    --dd-warn-soft: #382a10;
+    --dd-success: #6fdc9f;
+    --dd-success-soft: #14301f;
+    --dd-ring: rgba(123, 123, 239, 0.45);
+    --dd-shadow: 0 8px 24px rgba(0, 0, 0, 0.5), 0 1px 3px rgba(0, 0, 0, 0.4);
+    color-scheme: dark;
+  }
+}
+
+:root.dark {
+  --dd-bg: #14151a;
+  --dd-surface: #1b1c23;
+  --dd-surface-2: #252630;
+  --dd-border: #2d2f3b;
+  --dd-text: #eceef4;
+  --dd-muted: #a3a8b8;
+  --dd-accent: #7b7bef;
+  --dd-accent-hover: #8d8df5;
+  --dd-accent-fg: #101018;
+  --dd-accent-soft: #26264a;
+  --dd-accent-text: #aeaefb;
+  --dd-danger: #ff8a80;
+  --dd-danger-soft: #3a1d1b;
+  --dd-warn: #f5c06a;
+  --dd-warn-soft: #382a10;
+  --dd-success: #6fdc9f;
+  --dd-success-soft: #14301f;
+  --dd-ring: rgba(123, 123, 239, 0.45);
+  --dd-shadow: 0 8px 24px rgba(0, 0, 0, 0.5), 0 1px 3px rgba(0, 0, 0, 0.4);
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-bg: var(--dd-bg);
+  --color-surface: var(--dd-surface);
+  --color-surface-2: var(--dd-surface-2);
+  --color-line: var(--dd-border);
+  --color-ink: var(--dd-text);
+  --color-muted: var(--dd-muted);
+  --color-accent: var(--dd-accent);
+  --color-accent-hover: var(--dd-accent-hover);
+  --color-accent-fg: var(--dd-accent-fg);
+  --color-accent-soft: var(--dd-accent-soft);
+  --color-accent-text: var(--dd-accent-text);
+  --color-danger: var(--dd-danger);
+  --color-danger-soft: var(--dd-danger-soft);
+  --color-warn: var(--dd-warn);
+  --color-warn-soft: var(--dd-warn-soft);
+  --color-success: var(--dd-success);
+  --color-success-soft: var(--dd-success-soft);
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --radius-control: 8px;
+  --radius-card: 12px;
+}
+
+html,
+body {
+  margin: 0;
+  background: var(--dd-bg);
+  color: var(--dd-text);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 1.4;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Popup has a fixed footprint so opening it never jumps or shows an outer scrollbar. */
+body.popup {
+  width: 400px;
+  height: 560px;
+  overflow: hidden;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+/* Visible focus ring for keyboard users, everywhere. */
+:focus-visible {
+  outline: 2px solid var(--dd-accent);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+button,
+select,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+.scroll-area {
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: var(--dd-border) transparent;
+}
+
+dialog {
+  color: var(--dd-text);
+}
+dialog::backdrop {
+  background: rgba(10, 10, 20, 0.45);
+}
+
+@keyframes dd-fade-up {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes dd-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes dd-shimmer {
+  0% { background-position: -200px 0; }
+  100% { background-position: 200px 0; }
+}
+@keyframes dd-spin {
+  to { transform: rotate(360deg); }
+}
+
+.anim-up { animation: dd-fade-up 160ms ease-out both; }
+.anim-fade { animation: dd-fade 140ms ease-out both; }
+.skeleton {
+  background: linear-gradient(90deg, var(--dd-surface) 0%, var(--dd-surface-2) 50%, var(--dd-surface) 100%);
+  background-size: 400px 100%;
+  animation: dd-shimmer 1.2s linear infinite;
+}
+.spin { animation: dd-spin 0.8s linear infinite; }
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

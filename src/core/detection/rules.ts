@@ -122,7 +122,7 @@ export const RULES: Rules = {
     p(/\bmm\s?\/?\s?yy(yy)?\b/, 0.85),
   ],
   cvv: [
-    p(/\b(cvv2?|cvc2?|csc|cid|cvn|security code|card (verification|security)( code| number| value)?|cvv ?(code|number))\b/, 0.95),
+    p(/\b(cvv2?|cvc2?|csc|card id|cvn|security code|card (verification|security)( code| number| value)?|cvv ?(code|number))\b/, 0.95),
   ],
   otp: [
     p(/\b(otp|one ?time ?(password|pin|code|passcode)|verification code|verify code|auth(entication)? code|sms code|2fa|mfa|login code|confirmation code|enter code|passcode sent)\b/, 0.93),

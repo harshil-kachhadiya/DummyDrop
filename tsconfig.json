@@ -9,5 +9,6 @@
     "jsx": "react-jsx",
     "skipLibCheck": true
   },
-  "include": ["src", "tests", "*.config.ts", ".wxt/wxt.d.ts"]
+  "include": ["src", "tests", "*.config.ts", ".wxt/wxt.d.ts"],
+  "exclude": ["tests/harness/vite.config.ts"]
 }

@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>DummyDrop harness</title>
+    <style>
+      body { margin: 0; display: flex; gap: 24px; padding: 24px; background: #cfd2da; font-family: system-ui; height: 100vh; box-sizing: border-box; }
+      #popup { width: 400px; height: 560px; flex: none; background: var(--dd-bg); border-radius: 12px; overflow: hidden; box-shadow: 0 10px 40px rgba(0,0,0,.25); }
+      iframe { flex: 1; border: 0; background: #fff; border-radius: 12px; }
+    </style>
+  </head>
+  <body>
+    <div id="popup"><div id="root" style="height:100%"></div></div>
+    <iframe id="page" title="demo page"></iframe>
+    <script type="module" src="./main.tsx"></script>
+  </body>
+</html>

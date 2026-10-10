@@ -1,0 +1,134 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { isSiteAllowed } from '../core/app';
+import type { TrackedField } from '../core/fill';
+import { classifyUrl, TabSession, type PageStatus } from '../core/messaging';
+import type { SiteRules } from '../core/storage';
+import type { PopupEnv, TabInfo } from './env';
+
+export type TabStatus =
+  | { kind: 'loading' }
+  | { kind: 'restricted'; page: Extract<PageStatus, { ok: false }> }
+  | { kind: 'blocked'; host: string }
+  | { kind: 'error'; message: string }
+  | { kind: 'ready'; scanning: boolean };
+
+const FIRST_SCAN_GRACE_MS = 1200;
+
+/** Live data for one (tab, attempt). Stale snapshots from an earlier attempt are ignored by `owner`. */
+interface Snapshot {
+  owner: string;
+  fields: TrackedField[];
+  undoCount: number;
+  scanned: boolean;
+  error: string | null;
+  hoverKey: string | null;
+}
+
+/** Shared so an empty page doesn't hand consumers a new array on every render. */
+const NO_FIELDS: TrackedField[] = [];
+
+const blank = (owner: string): Snapshot => ({
+  owner,
+  fields: NO_FIELDS,
+  undoCount: 0,
+  scanned: false,
+  error: null,
+  hoverKey: null,
+});
+
+function hostOf(url: string | undefined): string | null {
+  try {
+    return url ? new URL(url).hostname : null;
+  } catch {
+    return null;
+  }
+}
+
+function friendlyError(err: unknown): string {
+  const msg = err instanceof Error ? err.message : String(err);
+  if (/cannot access|permission|extensions gallery|error page/i.test(msg)) {
+    return "DummyDrop couldn't access this page. Reload the page, then try again.";
+  }
+  if (/no tab|frame with id|closed|disconnected/i.test(msg)) {
+    return 'The page changed while scanning. Try again.';
+  }
+  return 'Something went wrong while scanning this page. Try again.';
+}
+
+/**
+ * Finds the active tab, decides whether DummyDrop may run there, and keeps a
+ * live TabSession (fields, undo state, page hover) for as long as the popup is open.
+ */
+export function useTabSession(env: PopupEnv, rules: SiteRules | null) {
+  const [tab, setTab] = useState<TabInfo | 'none' | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const [snap, setSnap] = useState<Snapshot | null>(null);
+  const sessionRef = useRef<TabSession | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    env
+      .getActiveTab()
+      .then((t) => alive && setTab(t ?? 'none'))
+      .catch(() => alive && setTab('none'));
+    return () => {
+      alive = false;
+    };
+  }, [env, attempt]);
+
+  const tabInfo = tab && tab !== 'none' ? tab : null;
+  const page = tab === null ? null : classifyUrl(tabInfo?.url);
+  const host = hostOf(tabInfo?.url);
+  const allowed = host === null || rules === null ? null : isSiteAllowed(rules, host);
+  const shouldRun = Boolean(tabInfo && page?.ok && allowed === true);
+  const tabId = tabInfo?.id;
+  const owner = `${tabId ?? 'x'}:${attempt}`;
+
+  useEffect(() => {
+    if (!shouldRun || tabId === undefined) return;
+    let alive = true;
+    const patch = (change: Partial<Snapshot>): void =>
+      setSnap((prev) => ({ ...(prev && prev.owner === owner ? prev : blank(owner)), ...change }));
+    const session = new TabSession(env.tabApi, tabId, {
+      onFields: (fields, undoCount) => alive && patch({ fields, undoCount, scanned: true }),
+      onHover: (hoverKey) => alive && patch({ hoverKey }),
+    });
+    sessionRef.current = session;
+    session.start().catch((err: unknown) => alive && patch({ error: friendlyError(err), scanned: true }));
+    const grace = setTimeout(() => alive && patch({ scanned: true }), FIRST_SCAN_GRACE_MS);
+    return () => {
+      alive = false;
+      clearTimeout(grace);
+      session.stop();
+      sessionRef.current = null;
+    };
+  }, [env, shouldRun, tabId, owner]);
+
+  const cur = snap && snap.owner === owner ? snap : blank(owner);
+
+  let status: TabStatus;
+  if (tab === null || rules === null) status = { kind: 'loading' };
+  else if (page && !page.ok) status = { kind: 'restricted', page };
+  else if (allowed === false && host) status = { kind: 'blocked', host };
+  else if (cur.error) status = { kind: 'error', message: cur.error };
+  else status = { kind: 'ready', scanning: !cur.scanned };
+
+  const retry = useCallback(() => setAttempt((n) => n + 1), []);
+  const rescan = useCallback(() => {
+    setSnap((prev) => (prev ? { ...prev, scanned: false } : prev));
+    sessionRef.current?.rescan();
+    setTimeout(() => setSnap((prev) => (prev ? { ...prev, scanned: true } : prev)), FIRST_SCAN_GRACE_MS);
+  }, []);
+  const getSession = useCallback(() => sessionRef.current, []);
+
+  return {
+    status,
+    host,
+    fields: cur.fields,
+    undoCount: cur.undoCount,
+    hoverKey: cur.hoverKey,
+    getSession,
+    retry,
+    rescan,
+  };
+}
