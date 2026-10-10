@@ -117,6 +117,14 @@ export class SitesStore {
     });
   }
 
+  replace(memory: SiteMemory): Promise<SiteMemory> {
+    return this.queue.run(async () => {
+      const next = normalizeSites(memory);
+      await this.kv.set(SITES_KEY, next);
+      return next;
+    });
+  }
+
   subscribe(cb: (m: SiteMemory) => void): () => void {
     return this.kv.subscribe((key, value) => {
       if (key === SITES_KEY) cb(normalizeSites(value));

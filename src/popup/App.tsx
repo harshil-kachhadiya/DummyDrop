@@ -15,7 +15,7 @@ import { AlertIcon, BanIcon, LogoMark, RefreshIcon, SearchIcon, SettingsIcon, Sp
 import { Button, Dialog, IconButton } from '../ui/primitives';
 import type { PopupEnv } from './env';
 import { FieldRow, type RowOutcome } from './FieldRow';
-import { useSettings, useSites, useTheme } from './hooks';
+import { useSettings, useSites, useTheme } from '../ui/hooks';
 import { Onboarding } from './Onboarding';
 import { ScanSkeleton, StateView } from './StateView';
 import { Toast, type ToastData } from './Toast';
@@ -363,7 +363,11 @@ export function PopupApp({ env }: { env: PopupEnv }) {
               <select
                 aria-label="Active profile"
                 value={settings.activeProfileId ?? ''}
-                onChange={(e) => void update((s) => void (s.activeProfileId = e.target.value || null))}
+                onChange={(e) => {
+                  // Read the value now: a controlled select has reverted by the time the async update runs.
+                  const id = e.target.value || null;
+                  void update((s) => void (s.activeProfileId = id));
+                }}
                 className="h-7 max-w-[120px] rounded-md border border-line bg-bg px-1.5 text-xs"
               >
                 <option value="">No profile</option>

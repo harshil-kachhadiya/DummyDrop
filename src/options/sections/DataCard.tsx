@@ -1,0 +1,100 @@
+import { useState } from 'react';
+import { FIELD_LABELS } from '../../core/fieldTypes';
+import type { Settings } from '../../core/storage';
+import { FIELD_TYPES, type FieldType, type FillMode } from '../../core/types';
+import { Card, Chip, Segmented } from '../../ui/form';
+import { ValueList } from '../ValueList';
+import type { SaveFn } from '../types';
+
+const MODES: { value: FillMode; label: string }[] = [
+  { value: 'dummy', label: 'Dummy data' },
+  { value: 'mine', label: 'My values' },
+  { value: 'randomMine', label: 'Random from my values' },
+];
+
+const MODE_LABEL: Record<FillMode, string> = {
+  dummy: 'Dummy data',
+  mine: 'My values',
+  randomMine: 'Random from mine',
+};
+
+const TYPES = FIELD_TYPES.filter((t): t is Exclude<FieldType, 'unknown'> => t !== 'unknown');
+
+/** Per-type data source plus the user's own values for that type. */
+export function DataCard({ settings, save, now }: { settings: Settings; save: SaveFn; now: number }) {
+  const [open, setOpen] = useState<ReadonlySet<FieldType>>(new Set());
+  const ctx = { locale: settings.locale, password: settings.password, now };
+
+  const toggle = (t: FieldType): void =>
+    setOpen((prev) => {
+      const next = new Set(prev);
+      if (next.has(t)) next.delete(t);
+      else next.add(t);
+      return next;
+    });
+
+  return (
+    <Card
+      id="data"
+      title="Data sources & my values"
+      description="Choose where each field type gets its value: generated dummy data, your own saved values, or a random pick from them. You can override this for a single fill in the popup."
+    >
+      <ul className="m-0 list-none divide-y divide-line overflow-hidden rounded-control border border-line p-0">
+        {TYPES.map((t) => {
+          const mode = settings.modes[t] ?? 'dummy';
+          const values = settings.values[t] ?? [];
+          const expanded = open.has(t);
+          const panelId = `data-panel-${t}`;
+          return (
+            <li key={t}>
+              <button
+                type="button"
+                aria-expanded={expanded}
+                aria-controls={panelId}
+                onClick={() => toggle(t)}
+                className="flex w-full items-center gap-3 bg-bg px-4 py-2.5 text-left transition-colors duration-150 hover:bg-surface"
+              >
+                <span className="flex-1 text-[13px] font-medium">{FIELD_LABELS[t]}</span>
+                {values.length > 0 && <Chip>{values.length} saved</Chip>}
+                <Chip tone={mode === 'dummy' ? 'neutral' : 'accent'}>{MODE_LABEL[mode]}</Chip>
+                <span aria-hidden="true" className={`text-muted transition-transform duration-150 ${expanded ? 'rotate-90' : ''}`}>
+                  ›
+                </span>
+              </button>
+              {expanded && (
+                <div id={panelId} role="region" aria-label={`${FIELD_LABELS[t]} settings`} className="bg-surface px-4 py-4">
+                  <div className="mb-4">
+                    <Segmented
+                      name={`mode-${t}`}
+                      label={`Data source for ${FIELD_LABELS[t]}`}
+                      value={mode}
+                      options={MODES}
+                      compact
+                      onChange={(m) => save((s) => void (s.modes[t] = m))}
+                    />
+                    {mode !== 'dummy' && values.length === 0 && (
+                      <p className="m-0 mt-2 text-xs text-muted">
+                        No saved values yet, so dummy data is used until you add one.
+                      </p>
+                    )}
+                  </div>
+                  <ValueList
+                    type={t}
+                    values={values}
+                    ctx={ctx}
+                    onChange={(next) =>
+                      save((s) => {
+                        if (next.length === 0) delete s.values[t];
+                        else s.values[t] = next;
+                      })
+                    }
+                  />
+                </div>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </Card>
+  );
+}

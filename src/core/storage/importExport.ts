@@ -1,0 +1,364 @@
+import {
+  LOCALE_IDS,
+  validateCustomValue,
+  type LocaleId,
+  type PasswordRules,
+  type ValidationContext,
+} from '../generators';
+import { FIELD_TYPES, type FieldType, type FillMode } from '../types';
+import {
+  normalizeHost,
+  normalizeSettings,
+  SCHEMA_VERSION,
+  type Profile,
+  type Settings,
+  type SiteMemory,
+  type SiteRules,
+  type Theme,
+} from './schema';
+
+export const EXPORT_APP = 'DummyDrop';
+export const MAX_IMPORT_BYTES = 2 * 1024 * 1024;
+export const MAX_VALUES_PER_TYPE = 50;
+const MAX_ERRORS = 15;
+
+/** Settings that travel in an export (first-run and warning flags stay local). */
+export type ExportedSettings = Omit<Settings, 'version' | 'onboarded' | 'cardWarningAck'>;
+
+export interface ExportFile {
+  app: typeof EXPORT_APP;
+  schemaVersion: number;
+  exportedAt: string;
+  settings: ExportedSettings;
+  sites: SiteMemory;
+}
+
+export interface ImportSummary {
+  profiles: number;
+  customValues: number;
+  siteChoices: number;
+  blockedSites: number;
+  allowedSites: number;
+}
+
+export interface ParsedImport {
+  settings: ExportedSettings;
+  sites: SiteMemory;
+  summary: ImportSummary;
+}
+
+export type ImportResult = { ok: true; data: ParsedImport } | { ok: false; errors: string[] };
+
+export function buildExport(settings: Settings, sites: SiteMemory, now: Date = new Date()): ExportFile {
+  const { version: _v, onboarded: _o, cardWarningAck: _c, ...exported } = settings;
+  void _v;
+  void _o;
+  void _c;
+  return {
+    app: EXPORT_APP,
+    schemaVersion: SCHEMA_VERSION,
+    exportedAt: now.toISOString(),
+    settings: JSON.parse(JSON.stringify(exported)) as ExportedSettings,
+    sites: JSON.parse(JSON.stringify(sites)) as SiteMemory,
+  };
+}
+
+export const serializeExport = (file: ExportFile): string => `${JSON.stringify(file, null, 2)}\n`;
+
+export function exportFileName(now: Date = new Date()): string {
+  return `dummydrop-backup-${now.toISOString().slice(0, 10)}.json`;
+}
+
+const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+const isFieldType = (v: string): v is FieldType => (FIELD_TYPES as readonly string[]).includes(v);
+const HOST_RE = /^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)*$/;
+const DOMAIN_RE = /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/i;
+
+export const isValidHost = (h: string): boolean => HOST_RE.test(h);
+export const isValidEmailDomain = (d: string): boolean => DOMAIN_RE.test(d);
+
+/**
+ * Strictly validate an export file. Unlike loading from storage (which
+ * silently repairs), an import must tell the user exactly what is wrong.
+ */
+export function parseImport(text: string, now: number = Date.now()): ImportResult {
+  if (text.length > MAX_IMPORT_BYTES) {
+    return { ok: false, errors: ['This file is too large to be a DummyDrop backup (limit 2 MB).'] };
+  }
+  let raw: unknown;
+  try {
+    raw = JSON.parse(text);
+  } catch {
+    return { ok: false, errors: ["This file isn't valid JSON. Choose a backup exported from DummyDrop."] };
+  }
+  if (!isObj(raw) || raw.app !== EXPORT_APP) {
+    return { ok: false, errors: [`This isn't a DummyDrop backup (it is missing "app": "${EXPORT_APP}").`] };
+  }
+  const version = raw.schemaVersion;
+  if (typeof version !== 'number' || !Number.isInteger(version) || version < 1) {
+    return { ok: false, errors: ['The backup has no valid "schemaVersion".'] };
+  }
+  if (version > SCHEMA_VERSION) {
+    return {
+      ok: false,
+      errors: [`This backup was made by a newer version of DummyDrop (format ${version}). Update the extension, then import again.`],
+    };
+  }
+  if (!isObj(raw.settings)) return { ok: false, errors: ['The backup has no "settings" section.'] };
+
+  const errors: string[] = [];
+  const err = (msg: string): void => {
+    if (errors.length < MAX_ERRORS) errors.push(msg);
+    else if (errors.length === MAX_ERRORS) errors.push('…and more problems. Fix these first.');
+  };
+  const s = raw.settings;
+
+  // locale
+  let locale: LocaleId = 'IN';
+  if (LOCALE_IDS.includes(s.locale as LocaleId)) locale = s.locale as LocaleId;
+  else err(`settings.locale: "${String(s.locale)}" is not supported. Use one of ${LOCALE_IDS.join(', ')}.`);
+
+  // email domains
+  const emailDomains: string[] = [];
+  if (!Array.isArray(s.emailDomains) || s.emailDomains.length === 0) {
+    err('settings.emailDomains: provide at least one domain, such as "example.com".');
+  } else {
+    s.emailDomains.forEach((d, i) => {
+      if (typeof d === 'string' && isValidEmailDomain(d)) emailDomains.push(d.toLowerCase());
+      else err(`settings.emailDomains[${i}]: "${String(d)}" is not a valid domain.`);
+    });
+  }
+
+  // password rules
+  const pw = isObj(s.password) ? s.password : null;
+  const password: PasswordRules = { length: 14, upper: true, lower: true, digits: true, symbols: true };
+  if (!pw) err('settings.password: missing password rules.');
+  else {
+    if (typeof pw.length === 'number' && Number.isInteger(pw.length) && pw.length >= 4 && pw.length <= 128) {
+      password.length = pw.length;
+    } else err('settings.password.length: use a whole number from 4 to 128.');
+    for (const k of ['upper', 'lower', 'digits', 'symbols'] as const) {
+      if (typeof pw[k] === 'boolean') password[k] = pw[k] as boolean;
+      else err(`settings.password.${k}: must be true or false.`);
+    }
+    if (!password.upper && !password.lower && !password.digits && !password.symbols) {
+      err('settings.password: enable at least one character type.');
+    }
+  }
+
+  const ctx: ValidationContext = { locale, password, now };
+
+  // modes
+  const modes: Partial<Record<FieldType, FillMode>> = {};
+  if (s.modes !== undefined) {
+    if (!isObj(s.modes)) err('settings.modes: must be an object.');
+    else {
+      for (const [k, v] of Object.entries(s.modes)) {
+        if (!isFieldType(k)) err(`settings.modes.${k}: unknown field type.`);
+        else if (v === 'dummy' || v === 'mine' || v === 'randomMine') modes[k] = v;
+        else err(`settings.modes.${k}: use "dummy", "mine" or "randomMine".`);
+      }
+    }
+  }
+
+  // custom values (same rules as typing them in)
+  const values: Partial<Record<FieldType, string[]>> = {};
+  if (s.values !== undefined) {
+    if (!isObj(s.values)) err('settings.values: must be an object.');
+    else {
+      for (const [k, list] of Object.entries(s.values)) {
+        if (!isFieldType(k)) {
+          err(`settings.values.${k}: unknown field type.`);
+          continue;
+        }
+        if (!Array.isArray(list)) {
+          err(`settings.values.${k}: must be a list of values.`);
+          continue;
+        }
+        if (list.length > MAX_VALUES_PER_TYPE) err(`settings.values.${k}: at most ${MAX_VALUES_PER_TYPE} values per type.`);
+        const kept: string[] = [];
+        list.slice(0, MAX_VALUES_PER_TYPE).forEach((v, i) => {
+          if (typeof v !== 'string') return err(`settings.values.${k}[${i}]: must be text.`);
+          const r = validateCustomValue(k, v, ctx);
+          if (!r.valid) return err(`settings.values.${k}[${i}] "${shorten(v)}": ${r.message}`);
+          if (!kept.includes(v.trim())) kept.push(v.trim());
+        });
+        if (kept.length > 0) values[k] = kept;
+      }
+    }
+  }
+
+  // profiles
+  const profiles: Profile[] = [];
+  if (s.profiles !== undefined) {
+    if (!Array.isArray(s.profiles)) err('settings.profiles: must be a list.');
+    else {
+      const ids = new Set<string>();
+      const names = new Set<string>();
+      s.profiles.forEach((p, i) => {
+        const at = `settings.profiles[${i}]`;
+        if (!isObj(p)) return err(`${at}: must be an object.`);
+        const id = typeof p.id === 'string' ? p.id.trim() : '';
+        const name = typeof p.name === 'string' ? p.name.trim() : '';
+        if (!id) return err(`${at}.id: missing.`);
+        if (ids.has(id)) return err(`${at}.id: "${id}" is used twice.`);
+        if (!name || name.length > 80) return err(`${at}.name: use 1 to 80 characters.`);
+        if (names.has(name.toLowerCase())) return err(`${at}.name: "${name}" is used by another profile.`);
+        ids.add(id);
+        names.add(name.toLowerCase());
+        const pv: Profile['values'] = {};
+        if (p.values !== undefined && !isObj(p.values)) return err(`${at}.values: must be an object.`);
+        for (const [k, v] of Object.entries(isObj(p.values) ? p.values : {})) {
+          if (!isFieldType(k)) {
+            err(`${at}.values.${k}: unknown field type.`);
+          } else if (typeof v !== 'string') {
+            err(`${at}.values.${k}: must be text.`);
+          } else if (v.trim() !== '') {
+            const r = validateCustomValue(k, v, ctx);
+            if (r.valid) pv[k] = v.trim();
+            else err(`${at} "${name}" ${k} "${shorten(v)}": ${r.message}`);
+          }
+        }
+        profiles.push({ id, name, values: pv });
+      });
+    }
+  }
+  let activeProfileId: string | null = null;
+  if (s.activeProfileId !== undefined && s.activeProfileId !== null) {
+    if (typeof s.activeProfileId === 'string' && profiles.some((p) => p.id === s.activeProfileId)) {
+      activeProfileId = s.activeProfileId;
+    } else err('settings.activeProfileId: does not match any profile.');
+  }
+
+  // site rules
+  const siteRules: SiteRules = { mode: 'blocklist', blocklist: [], allowlist: [] };
+  if (s.siteRules !== undefined) {
+    if (!isObj(s.siteRules)) err('settings.siteRules: must be an object.');
+    else {
+      const r = s.siteRules;
+      if (r.mode === 'blocklist' || r.mode === 'allowlist') siteRules.mode = r.mode;
+      else err('settings.siteRules.mode: use "blocklist" or "allowlist".');
+      for (const key of ['blocklist', 'allowlist'] as const) {
+        const list = r[key];
+        if (list === undefined) continue;
+        if (!Array.isArray(list)) {
+          err(`settings.siteRules.${key}: must be a list of sites.`);
+          continue;
+        }
+        list.forEach((h, i) => {
+          const host = typeof h === 'string' ? normalizeHost(h) : '';
+          if (host && isValidHost(host)) {
+            if (!siteRules[key].includes(host)) siteRules[key].push(host);
+          } else err(`settings.siteRules.${key}[${i}]: "${String(h)}" is not a valid site.`);
+        });
+      }
+    }
+  }
+
+  // theme
+  let theme: Theme = 'system';
+  if (s.theme !== undefined) {
+    if (s.theme === 'system' || s.theme === 'light' || s.theme === 'dark') theme = s.theme;
+    else err('settings.theme: use "system", "light" or "dark".');
+  }
+
+  // remembered type choices
+  const sites: SiteMemory = {};
+  if (raw.sites !== undefined) {
+    if (!isObj(raw.sites)) err('sites: must be an object.');
+    else {
+      for (const [host, fields] of Object.entries(raw.sites)) {
+        if (!isObj(fields)) {
+          err(`sites.${host}: must be an object.`);
+          continue;
+        }
+        const entry: Record<string, FieldType> = {};
+        for (const [fp, t] of Object.entries(fields)) {
+          if (typeof t === 'string' && isFieldType(t)) entry[fp] = t;
+          else err(`sites.${host}["${fp}"]: "${String(t)}" is not a field type.`);
+        }
+        if (Object.keys(entry).length > 0) sites[normalizeHost(host)] = entry;
+      }
+    }
+  }
+
+  if (errors.length > 0) return { ok: false, errors };
+
+  const settings: ExportedSettings = {
+    locale,
+    emailDomains,
+    password,
+    modes,
+    values,
+    profiles,
+    activeProfileId,
+    siteRules,
+    theme,
+  };
+  return {
+    ok: true,
+    data: {
+      settings,
+      sites,
+      summary: {
+        profiles: profiles.length,
+        customValues: Object.values(values).reduce((n, l) => n + (l?.length ?? 0), 0),
+        siteChoices: Object.values(sites).reduce((n, e) => n + Object.keys(e).length, 0),
+        blockedSites: siteRules.blocklist.length,
+        allowedSites: siteRules.allowlist.length,
+      },
+    },
+  };
+}
+
+function shorten(v: string): string {
+  return v.length > 24 ? `${v.slice(0, 24)}…` : v;
+}
+
+export type ImportMode = 'replace' | 'merge';
+
+/**
+ * Combine an import with what is stored.
+ * - replace: the file wins everywhere (first-run/warning flags stay as they are).
+ * - merge: current settings win; the file only adds values, profiles, rules and type choices.
+ */
+export function applyImport(
+  current: Settings,
+  currentSites: SiteMemory,
+  imported: ParsedImport,
+  mode: ImportMode,
+  newId: () => string = () => crypto.randomUUID(),
+): { settings: Settings; sites: SiteMemory } {
+  const flags = { onboarded: true, cardWarningAck: current.cardWarningAck };
+  if (mode === 'replace') {
+    return {
+      settings: normalizeSettings({ ...imported.settings, version: SCHEMA_VERSION, ...flags }),
+      sites: imported.sites,
+    };
+  }
+
+  const merged: Settings = JSON.parse(JSON.stringify(current)) as Settings;
+  for (const [k, list] of Object.entries(imported.settings.values) as [FieldType, string[]][]) {
+    const have = merged.values[k] ?? [];
+    merged.values[k] = [...have, ...list.filter((v) => !have.includes(v))].slice(0, MAX_VALUES_PER_TYPE);
+  }
+  for (const [k, m] of Object.entries(imported.settings.modes) as [FieldType, FillMode][]) {
+    if (merged.modes[k] === undefined) merged.modes[k] = m;
+  }
+  const usedIds = new Set(merged.profiles.map((p) => p.id));
+  const usedNames = new Set(merged.profiles.map((p) => p.name.toLowerCase()));
+  for (const p of imported.settings.profiles) {
+    let name = p.name;
+    for (let n = 2; usedNames.has(name.toLowerCase()); n++) name = `${p.name} (${n})`;
+    const id = usedIds.has(p.id) ? newId() : p.id;
+    usedIds.add(id);
+    usedNames.add(name.toLowerCase());
+    merged.profiles.push({ id, name, values: { ...p.values } });
+  }
+  for (const key of ['blocklist', 'allowlist'] as const) {
+    for (const h of imported.settings.siteRules[key]) if (!merged.siteRules[key].includes(h)) merged.siteRules[key].push(h);
+  }
+  const sites: SiteMemory = JSON.parse(JSON.stringify(currentSites)) as SiteMemory;
+  for (const [host, entry] of Object.entries(imported.sites)) sites[host] = { ...entry, ...(sites[host] ?? {}) };
+  return { settings: normalizeSettings(merged), sites };
+}

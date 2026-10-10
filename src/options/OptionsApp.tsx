@@ -1,0 +1,100 @@
+import { useCallback, useRef, useState } from 'react';
+import { type Settings } from '../core/storage';
+import { LogoMark, CheckIcon } from '../ui/icons';
+import { useSettings, useSites, useTheme } from '../ui/hooks';
+import type { OptionsEnv } from './env';
+import { EmailCard, GeneralCard, PasswordCard } from './sections/Basics';
+import { BackupCard } from './sections/BackupCard';
+import { DataCard } from './sections/DataCard';
+import { ProfilesCard } from './sections/ProfilesCard';
+import { ShortcutsCard, SitesCard } from './sections/SitesShortcutsCards';
+
+const NAV = [
+  ['general', 'General'],
+  ['email', 'Email domains'],
+  ['password', 'Passwords'],
+  ['data', 'Data sources'],
+  ['profiles', 'Profiles'],
+  ['sites', 'Site rules'],
+  ['shortcuts', 'Shortcuts'],
+  ['backup', 'Import & export'],
+  ['reset', 'Reset'],
+] as const;
+
+export function OptionsApp({ env }: { env: OptionsEnv }) {
+  const { settings, update } = useSettings(env.settings);
+  const sites = useSites(env.sites);
+  useTheme(settings?.theme);
+  // One reference "now" per page view keeps rendering pure and validation consistent.
+  const [now] = useState(() => env.now());
+
+  const [saved, setSaved] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const flashSaved = useCallback(() => {
+    setSaved(true);
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(() => setSaved(false), 2200);
+  }, []);
+  const save = useCallback(
+    (mutate: (draft: Settings) => void) => {
+      void update(mutate).then(flashSaved);
+    },
+    [update, flashSaved],
+  );
+
+  if (!settings) return <div aria-busy="true" />;
+
+  return (
+    <div className="mx-auto max-w-[980px] px-6 pb-16 pt-8">
+      <header className="mb-8 flex items-center justify-between">
+        <div className="flex items-center gap-3">
+          <LogoMark size={32} />
+          <div>
+            <h1 className="m-0 text-xl font-semibold tracking-tight">DummyDrop settings</h1>
+            <p className="m-0 text-[13px] text-muted">Everything is stored on this device. Changes apply instantly.</p>
+          </div>
+        </div>
+        <p
+          role="status"
+          aria-live="polite"
+          className={`m-0 flex items-center gap-1.5 text-[13px] text-success transition-opacity duration-150 ${saved ? 'opacity-100' : 'opacity-0'}`}
+        >
+          {saved && (
+            <>
+              <CheckIcon size={14} />
+              All changes saved
+            </>
+          )}
+        </p>
+      </header>
+
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-[180px_minmax(0,1fr)] md:gap-8">
+        <nav aria-label="Settings sections" className="min-w-0 md:sticky md:top-6 md:self-start">
+          <ul className="m-0 flex list-none gap-1 overflow-x-auto p-0 md:flex-col">
+            {NAV.map(([id, label]) => (
+              <li key={id}>
+                <a
+                  href={`#${id}`}
+                  className="block whitespace-nowrap rounded-control px-3 py-1.5 text-[13px] text-muted no-underline transition-colors duration-150 hover:bg-surface-2 hover:text-ink"
+                >
+                  {label}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+
+        <main className="min-w-0 space-y-5">
+          <GeneralCard settings={settings} save={save} />
+          <EmailCard settings={settings} save={save} />
+          <PasswordCard settings={settings} save={save} />
+          <DataCard settings={settings} save={save} now={now} />
+          <ProfilesCard settings={settings} save={save} now={now} />
+          <SitesCard settings={settings} save={save} />
+          <ShortcutsCard env={env} />
+          <BackupCard env={env} settings={settings} sites={sites} onSaved={flashSaved} />
+        </main>
+      </div>
+    </div>
+  );
+}

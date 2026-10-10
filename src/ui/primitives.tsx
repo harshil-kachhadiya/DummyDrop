@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ButtonHTMLAttributes, type ReactNode } from 'react';
+import { useEffect, useId, useRef, type ButtonHTMLAttributes, type ReactNode } from 'react';
 
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger';
 
@@ -54,13 +54,16 @@ export function Dialog({
   onClose,
   title,
   children,
+  wide = false,
 }: {
   open: boolean;
   onClose: () => void;
   title: string;
   children: ReactNode;
+  wide?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
   useEffect(() => {
     const d = ref.current;
     if (!d) return;
@@ -70,7 +73,7 @@ export function Dialog({
   return (
     <dialog
       ref={ref}
-      aria-labelledby="dd-dialog-title"
+      aria-labelledby={titleId}
       onCancel={(e) => {
         e.preventDefault();
         onClose();
@@ -78,10 +81,10 @@ export function Dialog({
       onClick={(e) => {
         if (e.target === ref.current) onClose();
       }}
-      className="anim-fade m-auto w-[344px] rounded-card border border-line bg-bg p-0 shadow-[var(--dd-shadow)]"
+      className={`anim-fade m-auto rounded-card ${wide ? 'w-[480px] max-w-[92vw]' : 'w-[344px]'} border border-line bg-bg p-0 shadow-[var(--dd-shadow)]`}
     >
       <div className="p-4">
-        <h2 id="dd-dialog-title" className="m-0 text-sm font-semibold">
+        <h2 id={titleId} className="m-0 text-sm font-semibold">
           {title}
         </h2>
         {children}

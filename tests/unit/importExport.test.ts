@@ -1,0 +1,262 @@
+import { describe, expect, it } from 'vitest';
+import {
+  applyImport,
+  buildExport,
+  DEFAULT_SETTINGS,
+  exportFileName,
+  memoryKV,
+  normalizeSettings,
+  parseImport,
+  serializeExport,
+  SettingsStore,
+  SitesStore,
+  type ExportFile,
+  type Settings,
+} from '../../src/core/storage';
+
+const NOW = Date.UTC(2026, 9, 11);
+
+function sample(): Settings {
+  return normalizeSettings({
+    ...DEFAULT_SETTINGS,
+    locale: 'IN',
+    modes: { phone: 'mine', email: 'randomMine' },
+    values: { phone: ['9876543210', '9123456780'], email: ['a@example.com'] },
+    profiles: [
+      { id: 'p1', name: 'Test User 1', values: { firstName: 'Aarav', phone: '9876543210', email: 'aarav@example.com' } },
+      { id: 'p2', name: 'Client Demo', values: {} },
+    ],
+    activeProfileId: 'p1',
+    siteRules: { mode: 'blocklist', blocklist: ['bank.example.com'], allowlist: ['staging.example.org'] },
+    theme: 'dark',
+    onboarded: true,
+    cardWarningAck: true,
+  });
+}
+
+const exported = (s = sample()): ExportFile => buildExport(s, { 'shop.example.com': { 'text|n:x': 'city' } }, new Date(NOW));
+const text = (f: unknown): string => JSON.stringify(f);
+const errorsOf = (t: string): string[] => {
+  const r = parseImport(t, NOW);
+  if (r.ok) throw new Error('expected failure');
+  return r.errors;
+};
+
+describe('export', () => {
+  it('produces a versioned file without local-only flags', () => {
+    const file = exported();
+    expect(file).toMatchObject({ app: 'DummyDrop', schemaVersion: 1, exportedAt: '2026-10-11T00:00:00.000Z' });
+    expect(file.settings).not.toHaveProperty('onboarded');
+    expect(file.settings).not.toHaveProperty('cardWarningAck');
+    expect(file.settings.profiles).toHaveLength(2);
+    expect(serializeExport(file).endsWith('\n')).toBe(true);
+    expect(exportFileName(new Date(NOW))).toBe('dummydrop-backup-2026-10-11.json');
+  });
+
+  it('round-trips through import unchanged', () => {
+    const file = exported();
+    const r = parseImport(serializeExport(file), NOW);
+    expect(r.ok).toBe(true);
+    if (r.ok) {
+      expect(r.data.settings).toEqual(file.settings);
+      expect(r.data.sites).toEqual(file.sites);
+      expect(r.data.summary).toEqual({ profiles: 2, customValues: 3, siteChoices: 1, blockedSites: 1, allowedSites: 1 });
+    }
+  });
+});
+
+describe('import validation', () => {
+  it('rejects non-JSON, foreign files and future versions with clear messages', () => {
+    expect(errorsOf('not json {')[0]).toMatch(/isn't valid JSON/);
+    expect(errorsOf('[]')[0]).toMatch(/isn't a DummyDrop backup/);
+    expect(errorsOf(text({ app: 'Other', settings: {} }))[0]).toMatch(/isn't a DummyDrop backup/);
+    expect(errorsOf(text({ app: 'DummyDrop', settings: {} }))[0]).toMatch(/schemaVersion/);
+    expect(errorsOf(text({ app: 'DummyDrop', schemaVersion: 99, settings: {} }))[0]).toMatch(/newer version/);
+    expect(errorsOf(text({ app: 'DummyDrop', schemaVersion: 1 }))[0]).toMatch(/no "settings"/);
+    expect(errorsOf('x'.repeat(2 * 1024 * 1024 + 1))[0]).toMatch(/too large/);
+  });
+
+  it('applies the same rules as typing values in (a 9-digit phone is rejected with a fix)', () => {
+    const f = exported();
+    f.settings.values.phone = ['9876543210', '987654321'];
+    const errors = errorsOf(text(f));
+    expect(errors).toHaveLength(1);
+    expect(errors[0]).toMatch(/settings\.values\.phone\[1\] "987654321": Enter 10 digits/);
+  });
+
+  it('validates profile values, names, ids and the active profile', () => {
+    const f = exported();
+    f.settings.profiles[0]!.values.email = 'not-an-email';
+    f.settings.profiles[1]!.name = 'test user 1';
+    f.settings.activeProfileId = 'nope';
+    const errors = errorsOf(text(f)).join('\n');
+    expect(errors).toMatch(/Test User 1" email "not-an-email"/);
+    expect(errors).toMatch(/profiles\[1\]\.name: "test user 1" is used by another profile/);
+    expect(errors).toMatch(/activeProfileId: does not match any profile/);
+  });
+
+  it('validates locale, domains, password rules, modes, site rules, theme and site choices', () => {
+    const f = exported() as unknown as { settings: Record<string, unknown>; sites: Record<string, unknown> };
+    f.settings.locale = 'FR';
+    f.settings.emailDomains = ['example.com', 'bad domain'];
+    f.settings.password = { length: 2, upper: 'yes', lower: false, digits: false, symbols: false };
+    f.settings.modes = { phone: 'sometimes', bogus: 'dummy' };
+    f.settings.siteRules = { mode: 'both', blocklist: ['not a host!'] };
+    f.settings.theme = 'neon';
+    f.sites = { 'a.com': { fp: 'notAType' } };
+    const errors = errorsOf(text(f)).join('\n');
+    for (const needle of [
+      'settings.locale: "FR"',
+      'emailDomains[1]: "bad domain"',
+      'password.length: use a whole number from 4 to 128',
+      'password.upper: must be true or false',
+      'settings.modes.phone: use "dummy"',
+      'settings.modes.bogus: unknown field type',
+      'siteRules.mode: use "blocklist" or "allowlist"',
+      'siteRules.blocklist[0]: "not a host!"',
+      'settings.theme: use',
+      'sites.a.com["fp"]: "notAType"',
+    ]) {
+      expect(errors, needle).toContain(needle);
+    }
+  });
+
+  it('requires at least one character class in password rules', () => {
+    const f = exported();
+    f.settings.password = { length: 12, upper: false, lower: false, digits: false, symbols: false };
+    expect(errorsOf(text(f)).join()).toMatch(/enable at least one character type/);
+  });
+
+  it('caps how many problems it lists', () => {
+    const f = exported();
+    f.settings.values.phone = Array.from({ length: 40 }, () => '1');
+    const errors = errorsOf(text(f));
+    expect(errors.length).toBeLessThanOrEqual(16);
+    expect(errors.at(-1)).toMatch(/and more problems/);
+  });
+
+  it('accepts a minimal valid file and fills sensible defaults', () => {
+    const r = parseImport(
+      text({
+        app: 'DummyDrop',
+        schemaVersion: 1,
+        settings: {
+          locale: 'US',
+          emailDomains: ['Example.COM'],
+          password: { length: 12, upper: true, lower: true, digits: true, symbols: false },
+        },
+      }),
+      NOW,
+    );
+    expect(r.ok).toBe(true);
+    if (r.ok) {
+      expect(r.data.settings.emailDomains).toEqual(['example.com']);
+      expect(r.data.settings.profiles).toEqual([]);
+      expect(r.data.settings.siteRules).toEqual({ mode: 'blocklist', blocklist: [], allowlist: [] });
+      expect(r.data.settings.theme).toBe('system');
+    }
+  });
+
+  it('validates values against the imported locale, not the current one', () => {
+    const f = exported();
+    f.settings.locale = 'US';
+    f.settings.values = { phone: ['2125550143'] };
+    f.settings.profiles = [];
+    f.settings.activeProfileId = null;
+    expect(parseImport(text(f), NOW).ok).toBe(true);
+    f.settings.locale = 'IN';
+    expect(parseImport(text(f), NOW).ok).toBe(false);
+  });
+});
+
+describe('applying an import', () => {
+  const current = (): Settings =>
+    normalizeSettings({
+      ...DEFAULT_SETTINGS,
+      locale: 'GB',
+      theme: 'light',
+      values: { phone: ['07700900111'], email: ['mine@example.com'] },
+      modes: { email: 'mine' },
+      profiles: [{ id: 'p1', name: 'Test User 1', values: { firstName: 'Local' } }],
+      activeProfileId: 'p1',
+      onboarded: true,
+      cardWarningAck: true,
+    });
+  const imported = () => {
+    const r = parseImport(serializeExport(exported()), NOW);
+    if (!r.ok) throw new Error('bad fixture');
+    return r.data;
+  };
+
+  it('replace: the file wins, local-only flags are kept', () => {
+    const { settings, sites } = applyImport(current(), { 'old.com': { a: 'city' } }, imported(), 'replace');
+    expect(settings.locale).toBe('IN');
+    expect(settings.theme).toBe('dark');
+    expect(settings.values.phone).toEqual(['9876543210', '9123456780']);
+    expect(settings.profiles.map((p) => p.name)).toEqual(['Test User 1', 'Client Demo']);
+    expect(settings.cardWarningAck).toBe(true);
+    expect(settings.onboarded).toBe(true);
+    expect(sites).toEqual({ 'shop.example.com': { 'text|n:x': 'city' } });
+  });
+
+  it('merge: keeps current settings, adds values/profiles/rules without duplicates or clashes', () => {
+    let n = 0;
+    const { settings, sites } = applyImport(
+      current(),
+      { 'shop.example.com': { 'text|n:x': 'state', other: 'city' } },
+      imported(),
+      'merge',
+      () => `new-${++n}`,
+    );
+    expect(settings.locale).toBe('GB');
+    expect(settings.theme).toBe('light');
+    expect(settings.values.phone).toEqual(['07700900111', '9876543210', '9123456780']);
+    expect(settings.values.email).toEqual(['mine@example.com', 'a@example.com']);
+    expect(settings.modes).toEqual({ email: 'mine', phone: 'mine' });
+    // Same name "Test User 1" and same id "p1": both get fresh identities.
+    expect(settings.profiles.map((p) => p.name)).toEqual(['Test User 1', 'Test User 1 (2)', 'Client Demo']);
+    expect(settings.profiles.map((p) => p.id)).toEqual(['p1', 'new-1', 'p2']);
+    expect(settings.activeProfileId).toBe('p1');
+    expect(settings.siteRules.blocklist).toEqual(['bank.example.com']);
+    // Existing remembered choice wins; new ones are added.
+    expect(sites['shop.example.com']).toEqual({ 'text|n:x': 'state', other: 'city' });
+  });
+});
+
+describe('stores', () => {
+  it('serialises quick consecutive updates without losing any', async () => {
+    const store = new SettingsStore(memoryKV());
+    await Promise.all(
+      ['a.com', 'b.com', 'c.com', 'd.com'].map((h) => store.update((s) => void s.siteRules.blocklist.push(h))),
+    );
+    expect((await store.load()).siteRules.blocklist).toEqual(['a.com', 'b.com', 'c.com', 'd.com']);
+  });
+
+  it('repairs damaged stored data instead of crashing', async () => {
+    const kv = memoryKV({
+      'dd:settings': { locale: 'ZZ', theme: 7, password: { length: 9999, upper: false, lower: false, digits: false, symbols: false }, profiles: 'x', emailDomains: ['nope'] },
+    });
+    const s = await new SettingsStore(kv).load();
+    expect(s.locale).toBe('IN');
+    expect(s.theme).toBe('system');
+    expect(s.password).toMatchObject({ length: 128, lower: true });
+    expect(s.profiles).toEqual([]);
+    expect(s.emailDomains).toEqual(['example.com', 'example.org', 'test.com']);
+  });
+
+  it('notifies subscribers and resets everything', async () => {
+    const kv = memoryKV();
+    const store = new SettingsStore(kv);
+    const sites = new SitesStore(kv);
+    const seen: string[] = [];
+    store.subscribe((s) => seen.push(s.theme));
+    await store.update((s) => void (s.theme = 'dark'));
+    await sites.setChoice('WWW.Shop.com', 'fp', 'city');
+    expect(await sites.load()).toEqual({ 'shop.com': { fp: 'city' } });
+    await sites.setChoice('shop.com', 'fp', null);
+    expect(await sites.load()).toEqual({});
+    await store.reset();
+    expect((await store.load()).theme).toBe('system');
+    expect(seen).toEqual(['dark', 'system']);
+  });
+});
