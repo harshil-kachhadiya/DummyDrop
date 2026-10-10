@@ -37,6 +37,8 @@ npm run zip        # store-ready zip
 | `npm run test:e2e`                   | builds the test variant, then runs Playwright against real Chrome with the extension loaded |
 | `npm run test:real`                  | network-dependent run against real public signup/checkout forms (never submits)             |
 | `npm run harness`                    | visual-QA page: the real popup/options UI against a demo form, with a mocked browser API    |
+| `npm run icons`                      | regenerate the 16/32/48/128 icons from `store/icon.svg` and `store/icon-small.svg`          |
+| `npm run store:assets`               | regenerate the store screenshots and promo tile from the real extension                     |
 | `npm run format`                     | Prettier                                                                                    |
 
 ## Architecture
@@ -74,7 +76,7 @@ How a fill works: the popup injects `scanner.js` into every frame of the active 
 | `storage`                                     | Saves settings, profiles and remembered field types in `chrome.storage.local`.                                                                                                                                                                                                          |
 | `optional_host_permissions` (`http(s)://*/*`) | **Not granted at install.** Some fields live in iframes served by other sites (payment widgets, embedded forms) which `activeTab` cannot reach. The popup shows an **Allow access** button naming those sites; Chrome asks you, per site. Declining only leaves those frames unscanned. |
 
-There are no host permissions, no `tabs`, no `webNavigation`, no network access and no remote code. A Content-Security-Policy of `script-src 'self'` applies to extension pages. See [PRIVACY.md](PRIVACY.md).
+There are no host permissions, no `tabs`, no `webNavigation`, no network access and no remote code. A Content-Security-Policy of `script-src 'self'` applies to extension pages. See [PRIVACY.md](PRIVACY.md). The store listing text, permission justifications and screenshot checklist are in [`store/`](store/); the final report is [REPORT.md](REPORT.md).
 
 ## Testing
 
