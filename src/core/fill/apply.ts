@@ -151,23 +151,19 @@ export function writeRadio(group: HTMLInputElement[], choice: HTMLInputElement):
 export function writeEditable(el: HTMLElement, value: string): Snapshot {
   const snap: Snapshot = { kind: 'editable', el, prev: el.innerHTML };
   focusEl(el);
-  const doc = el.ownerDocument;
-  const sel = doc.defaultView?.getSelection?.();
-  let done = false;
-  if (sel) {
-    const range = doc.createRange();
-    range.selectNodeContents(el);
-    sel.removeAllRanges();
-    sel.addRange(range);
-    try {
-      // Rich editors (Draft, Quill, Slate...) listen to beforeinput/input from real typing.
-      done = typeof doc.execCommand === 'function' && doc.execCommand('insertText', false, value);
-    } catch {
-      done = false;
-    }
-  }
-  if (!done || (el.textContent ?? '') !== value) {
-    fire(el, (w) => new w.InputEvent('beforeinput', { bubbles: true, cancelable: true, inputType: 'insertText', data: value }));
+  // Rich-text editors (Slate, Lexical, ProseMirror...) update their model from a cancelable
+  // `beforeinput` and then apply the edit themselves. If one cancels it, leave the DOM to it;
+  // otherwise insert the text and report it with `input`, like a plain editable element.
+  const handled = !el.dispatchEvent(
+    new (winOf(el).InputEvent)('beforeinput', {
+      bubbles: true,
+      cancelable: true,
+      composed: true,
+      inputType: 'insertText',
+      data: value,
+    }),
+  );
+  if (!handled) {
     el.textContent = value;
     inputEvent(el, value, 'insertText');
   }

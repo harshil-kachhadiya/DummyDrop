@@ -1,6 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PORT_NAME, type FromFrame, type ToFrame } from '../../src/core/messaging/protocol';
-import { FieldScanner, FrameSession, type PortLike, type ScannedField } from '../../src/core/scanner';
+import {
+  blockedFrameOrigins,
+  FieldScanner,
+  FrameSession,
+  type PortLike,
+  type ScannedField,
+} from '../../src/core/scanner';
 
 function mount(html: string): Document {
   document.body.innerHTML = html;
@@ -128,6 +134,12 @@ describe('FieldScanner', () => {
     expect(a?.label).toBe('Billing first name');
     expect(a?.fingerprint).toBe('text|n:billing[first_name]');
     expect(b?.label).toBe('Unlabeled field');
+  });
+
+  it('prefers neighbouring label text over a sample-data placeholder', () => {
+    mount(`<div class="row"><div>Email</div><div><input name="x1" placeholder="name@example.com"></div></div>
+           <div class="row"><div>Search term</div><div><input name="x2" placeholder="Type a keyword"></div></div>`);
+    expect(scan().map((f) => f.label)).toEqual(['Email', 'Type a keyword']);
   });
 
   it('orders fields in document order', () => {
@@ -280,5 +292,40 @@ describe('FrameSession', () => {
     await new Promise((r) => setTimeout(r, 50));
     expect(port.sent.length).toBe(before);
     session.destroy();
+  });
+});
+
+describe('cross-origin iframes', () => {
+  /** jsdom gives every iframe an empty document; real cross-origin frames expose null. */
+  const makeOpaque = (frame: HTMLIFrameElement): void => {
+    Object.defineProperty(frame, 'contentDocument', { get: () => null });
+  };
+
+  it('reports visible iframes from other origins (once per origin)', () => {
+    mount(`
+      <iframe id="a" src="https://pay.example.net/card"></iframe>
+      <iframe id="b" src="https://pay.example.net/other"></iframe>
+      <iframe id="c" src="https://widgets.example.org/form"></iframe>
+      <iframe id="d" src="/same-origin-page"></iframe>
+      <iframe id="e" src="about:blank"></iframe>
+      <iframe id="f" srcdoc="<p>hi</p>"></iframe>
+      <iframe id="g" src="https://hidden.example.com/x" style="display:none"></iframe>
+      <iframe id="h" src="javascript:void(0)"></iframe>`);
+    for (const id of ['a', 'b', 'c', 'g', 'h']) makeOpaque(document.getElementById(id) as HTMLIFrameElement);
+    expect(blockedFrameOrigins(document, false).sort()).toEqual([
+      'https://pay.example.net',
+      'https://widgets.example.org',
+    ]);
+  });
+
+  it('ignores same-origin frames that are reachable', () => {
+    mount('<iframe src="http://localhost:3000/x"></iframe>');
+    expect(blockedFrameOrigins(document, false)).toEqual([]);
+  });
+
+  it('travels with the fields message', () => {
+    mount('<input name="email"><iframe id="a" src="https://pay.example.net/card"></iframe>');
+    makeOpaque(document.getElementById('a') as HTMLIFrameElement);
+    expect(new FieldScanner(document, { checkLayout: false }).blockedFrames()).toEqual(['https://pay.example.net']);
   });
 });

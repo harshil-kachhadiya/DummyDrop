@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Nested frame</title>
+    <style>
+      body {
+        font: 14px system-ui;
+        margin: 8px;
+      }
+      label {
+        display: block;
+        margin-top: 6px;
+        font-weight: 600;
+      }
+      input {
+        display: block;
+        width: 240px;
+        padding: 4px;
+      }
+    </style>
+  </head>
+  <body>
+    <label for="n_company">Nested company</label>
+    <input id="n_company" name="company" />
+    <iframe id="inner" src="/frame-form.html" width="320" height="200" title="inner"></iframe>
+  </body>
+</html>

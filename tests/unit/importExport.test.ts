@@ -23,7 +23,11 @@ function sample(): Settings {
     modes: { phone: 'mine', email: 'randomMine' },
     values: { phone: ['9876543210', '9123456780'], email: ['a@example.com'] },
     profiles: [
-      { id: 'p1', name: 'Test User 1', values: { firstName: 'Aarav', phone: '9876543210', email: 'aarav@example.com' } },
+      {
+        id: 'p1',
+        name: 'Test User 1',
+        values: { firstName: 'Aarav', phone: '9876543210', email: 'aarav@example.com' },
+      },
       { id: 'p2', name: 'Client Demo', values: {} },
     ],
     activeProfileId: 'p1',
@@ -34,7 +38,8 @@ function sample(): Settings {
   });
 }
 
-const exported = (s = sample()): ExportFile => buildExport(s, { 'shop.example.com': { 'text|n:x': 'city' } }, new Date(NOW));
+const exported = (s = sample()): ExportFile =>
+  buildExport(s, { 'shop.example.com': { 'text|n:x': 'city' } }, new Date(NOW));
 const text = (f: unknown): string => JSON.stringify(f);
 const errorsOf = (t: string): string[] => {
   const r = parseImport(t, NOW);
@@ -60,7 +65,13 @@ describe('export', () => {
     if (r.ok) {
       expect(r.data.settings).toEqual(file.settings);
       expect(r.data.sites).toEqual(file.sites);
-      expect(r.data.summary).toEqual({ profiles: 2, customValues: 3, siteChoices: 1, blockedSites: 1, allowedSites: 1 });
+      expect(r.data.summary).toEqual({
+        profiles: 2,
+        customValues: 3,
+        siteChoices: 1,
+        blockedSites: 1,
+        allowedSites: 1,
+      });
     }
   });
 });
@@ -234,7 +245,13 @@ describe('stores', () => {
 
   it('repairs damaged stored data instead of crashing', async () => {
     const kv = memoryKV({
-      'dd:settings': { locale: 'ZZ', theme: 7, password: { length: 9999, upper: false, lower: false, digits: false, symbols: false }, profiles: 'x', emailDomains: ['nope'] },
+      'dd:settings': {
+        locale: 'ZZ',
+        theme: 7,
+        password: { length: 9999, upper: false, lower: false, digits: false, symbols: false },
+        profiles: 'x',
+        emailDomains: ['nope'],
+      },
     });
     const s = await new SettingsStore(kv).load();
     expect(s.locale).toBe('IN');

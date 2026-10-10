@@ -22,10 +22,12 @@ interface Snapshot {
   scanned: boolean;
   error: string | null;
   hoverKey: string | null;
+  blocked: string[];
 }
 
 /** Shared so an empty page doesn't hand consumers a new array on every render. */
 const NO_FIELDS: TrackedField[] = [];
+const NO_ORIGINS: string[] = [];
 
 const blank = (owner: string): Snapshot => ({
   owner,
@@ -34,6 +36,7 @@ const blank = (owner: string): Snapshot => ({
   scanned: false,
   error: null,
   hoverKey: null,
+  blocked: NO_ORIGINS,
 });
 
 function hostOf(url: string | undefined): string | null {
@@ -90,7 +93,8 @@ export function useTabSession(env: PopupEnv, rules: SiteRules | null) {
     const patch = (change: Partial<Snapshot>): void =>
       setSnap((prev) => ({ ...(prev && prev.owner === owner ? prev : blank(owner)), ...change }));
     const session = new TabSession(env.tabApi, tabId, {
-      onFields: (fields, undoCount) => alive && patch({ fields, undoCount, scanned: true }),
+      onFields: (fields, undoCount) =>
+        alive && patch({ fields, undoCount, scanned: true, blocked: session.blockedOrigins }),
       onHover: (hoverKey) => alive && patch({ hoverKey }),
     });
     sessionRef.current = session;
@@ -113,6 +117,34 @@ export function useTabSession(env: PopupEnv, rules: SiteRules | null) {
   else if (cur.error) status = { kind: 'error', message: cur.error };
   else status = { kind: 'ready', scanning: !cur.scanned };
 
+  // Which cross-origin frames still need the user's permission (already-granted ones are skipped).
+  const blockedKey = cur.blocked.join('|');
+  const [access, setAccess] = useState<{ key: string; origins: string[] }>({ key: '', origins: [] });
+  useEffect(() => {
+    if (blockedKey === '') return;
+    let alive = true;
+    const origins = blockedKey.split('|');
+    void Promise.all(origins.map(async (o) => [o, await env.frameAccess.has(o).catch(() => false)] as const)).then(
+      (rows) => alive && setAccess({ key: blockedKey, origins: rows.filter(([, has]) => !has).map(([o]) => o) }),
+    );
+    return () => {
+      alive = false;
+    };
+  }, [env, blockedKey]);
+  const needAccess = access.key === blockedKey ? access.origins : NO_ORIGINS;
+
+  /** Ask for access to the blocked frames. Call directly from a click handler. */
+  const requestFrameAccess = useCallback(async (): Promise<boolean> => {
+    const granted = await env.frameAccess.request(needAccess).catch(() => false);
+    if (granted) {
+      // Inject into the newly permitted frames, then pick up their fields.
+      await sessionRef.current?.sync().catch(() => undefined);
+      sessionRef.current?.rescan();
+      setAccess({ key: blockedKey, origins: [] });
+    }
+    return granted;
+  }, [env, needAccess, blockedKey]);
+
   const retry = useCallback(() => setAttempt((n) => n + 1), []);
   const rescan = useCallback(() => {
     setSnap((prev) => (prev ? { ...prev, scanned: false } : prev));
@@ -127,6 +159,8 @@ export function useTabSession(env: PopupEnv, rules: SiteRules | null) {
     fields: cur.fields,
     undoCount: cur.undoCount,
     hoverKey: cur.hoverKey,
+    needAccess,
+    requestFrameAccess,
     getSession,
     retry,
     rescan,

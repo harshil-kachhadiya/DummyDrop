@@ -11,10 +11,20 @@ import {
 import type { TrackedField } from '../core/fill';
 import { normalizeHost } from '../core/storage';
 import type { FieldType } from '../core/types';
-import { AlertIcon, BanIcon, LogoMark, RefreshIcon, SearchIcon, SettingsIcon, SpinnerIcon, UndoIcon } from '../ui/icons';
+import {
+  AlertIcon,
+  BanIcon,
+  LogoMark,
+  RefreshIcon,
+  SearchIcon,
+  SettingsIcon,
+  SpinnerIcon,
+  UndoIcon,
+} from '../ui/icons';
 import { Button, Dialog, IconButton } from '../ui/primitives';
 import type { PopupEnv } from './env';
 import { FieldRow, type RowOutcome } from './FieldRow';
+import { FrameAccessNotice } from './FrameAccessNotice';
 import { useSettings, useSites, useTheme } from '../ui/hooks';
 import { Onboarding } from './Onboarding';
 import { ScanSkeleton, StateView } from './StateView';
@@ -37,10 +47,8 @@ export function PopupApp({ env }: { env: PopupEnv }) {
   const sites = useSites(env.sites);
   useTheme(settings?.theme);
 
-  const { status, host, fields, undoCount, hoverKey, getSession, retry, rescan } = useTabSession(
-    env,
-    settings?.siteRules ?? null,
-  );
+  const { status, host, fields, undoCount, hoverKey, needAccess, requestFrameAccess, getSession, retry, rescan } =
+    useTabSession(env, settings?.siteRules ?? null);
   const siteKey = host ? normalizeHost(host) : null;
   const choices = siteKey ? sites[siteKey] : undefined;
 
@@ -60,6 +68,7 @@ export function PopupApp({ env }: { env: PopupEnv }) {
   const [announcement, setAnnouncement] = useState({ text: '', n: 0 });
   const [override, setOverride] = useState<ModeOverride>('settings');
   const [pendingCard, setPendingCard] = useState<FillKind | null>(null);
+  const [accessDenied, setAccessDenied] = useState(false);
   const toastId = useRef(0);
 
   // Keep the selection in step with the page whenever the field list changes. Adjusting state
@@ -99,14 +108,17 @@ export function PopupApp({ env }: { env: PopupEnv }) {
     [],
   );
 
-  const toggle = useCallback((key: string) => {
-    setSelected((prev) => {
-      const next = new Set(prev);
-      if (next.has(key)) next.delete(key);
-      else next.add(key);
-      return next;
-    });
-  }, [setSelected]);
+  const toggle = useCallback(
+    (key: string) => {
+      setSelected((prev) => {
+        const next = new Set(prev);
+        if (next.has(key)) next.delete(key);
+        else next.add(key);
+        return next;
+      });
+    },
+    [setSelected],
+  );
 
   const selectable = useMemo(() => fields.filter((f) => !f.field.risk), [fields]);
   const allSelected = selectable.length > 0 && selectable.every((f) => selected.has(f.key));
@@ -197,6 +209,11 @@ export function PopupApp({ env }: { env: PopupEnv }) {
     });
   }, [getSession, showToast]);
 
+  // Start the permission request straight from the click: browsers require a user gesture.
+  const allowFrames = (): void => {
+    void requestFrameAccess().then((granted) => setAccessDenied(!granted));
+  };
+
   // ---- render ----
   if (!settings) {
     return <div className="h-full" aria-busy="true" />;
@@ -265,26 +282,36 @@ export function PopupApp({ env }: { env: PopupEnv }) {
           <RefreshIcon size={14} />
           Scan again
         </Button>
+        {needAccess.length > 0 && (
+          <div className="w-full text-left">
+            <FrameAccessNotice compact origins={needAccess} denied={accessDenied} onAllow={allowFrames} />
+          </div>
+        )}
       </StateView>
     );
   } else {
     body = (
-      <ul role="list" aria-label="Detected fields" className="m-0 list-none p-0">
-        {fields.map((tf) => (
-          <FieldRow
-            key={tf.key}
-            tf={tf}
-            checked={selected.has(tf.key)}
-            type={effectiveType(tf, choices)}
-            remembered={Boolean(choices?.[tf.field.fingerprint])}
-            outcome={outcomes[tf.key]}
-            hovered={hoverKey === tf.key}
-            onToggle={toggle}
-            onTypeChange={onTypeChange}
-            onHover={onHover}
-          />
-        ))}
-      </ul>
+      <>
+        {needAccess.length > 0 && (
+          <FrameAccessNotice origins={needAccess} denied={accessDenied} onAllow={allowFrames} />
+        )}
+        <ul role="list" aria-label="Detected fields" className="m-0 list-none p-0">
+          {fields.map((tf) => (
+            <FieldRow
+              key={tf.key}
+              tf={tf}
+              checked={selected.has(tf.key)}
+              type={effectiveType(tf, choices)}
+              remembered={Boolean(choices?.[tf.field.fingerprint])}
+              outcome={outcomes[tf.key]}
+              hovered={hoverKey === tf.key}
+              onToggle={toggle}
+              onTypeChange={onTypeChange}
+              onHover={onHover}
+            />
+          ))}
+        </ul>
+      </>
     );
   }
 
@@ -338,61 +365,67 @@ export function PopupApp({ env }: { env: PopupEnv }) {
       {toast && <Toast toast={toast} onUndo={() => void undo()} onDismiss={() => setToast(null)} />}
 
       {showFooter && (
-      <footer className="shrink-0 space-y-2 border-t border-line bg-surface px-4 py-3">
-        <div className="flex gap-2">
-          <Button
-            variant="primary"
-            className="flex-1"
-            disabled={!ready || busy || selected.size === 0}
-            onClick={() => requestFill('selected')}
-          >
-            {busy ? <SpinnerIcon size={14} /> : null}
-            Fill selected{selected.size > 0 ? ` (${selected.size})` : ''}
-          </Button>
-          <Button disabled={!ready || busy || !hasFields} onClick={() => requestFill('all')}>
-            Fill all
-          </Button>
-        </div>
-        <div className="flex h-8 items-center justify-between gap-2">
-          <Button variant="ghost" size="sm" className="-ml-2" disabled={undoCount === 0 || busy} onClick={() => void undo()}>
-            <UndoIcon size={13} />
-            Undo last fill
-          </Button>
-          {settings.profiles.length > 0 ? (
-            <div className="flex items-center gap-1">
-              <select
-                aria-label="Active profile"
-                value={settings.activeProfileId ?? ''}
-                onChange={(e) => {
-                  // Read the value now: a controlled select has reverted by the time the async update runs.
-                  const id = e.target.value || null;
-                  void update((s) => void (s.activeProfileId = id));
-                }}
-                className="h-7 max-w-[120px] rounded-md border border-line bg-bg px-1.5 text-xs"
-              >
-                <option value="">No profile</option>
-                {settings.profiles.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name}
-                  </option>
-                ))}
-              </select>
-              <Button
-                size="sm"
-                disabled={!ready || busy || !hasFields || !profile}
-                onClick={() => requestFill('profile')}
-                title={profile ? `Fill everything with “${profile.name}”` : 'Choose a profile first'}
-              >
-                Fill profile
-              </Button>
-            </div>
-          ) : (
-            <Button variant="ghost" size="sm" onClick={env.openOptions}>
-              Create a profile
+        <footer className="shrink-0 space-y-2 border-t border-line bg-surface px-4 py-3">
+          <div className="flex gap-2">
+            <Button
+              variant="primary"
+              className="flex-1"
+              disabled={!ready || busy || selected.size === 0}
+              onClick={() => requestFill('selected')}
+            >
+              {busy ? <SpinnerIcon size={14} /> : null}
+              Fill selected{selected.size > 0 ? ` (${selected.size})` : ''}
             </Button>
-          )}
-        </div>
-      </footer>
+            <Button disabled={!ready || busy || !hasFields} onClick={() => requestFill('all')}>
+              Fill all
+            </Button>
+          </div>
+          <div className="flex h-8 items-center justify-between gap-2">
+            <Button
+              variant="ghost"
+              size="sm"
+              className="-ml-2"
+              disabled={undoCount === 0 || busy}
+              onClick={() => void undo()}
+            >
+              <UndoIcon size={13} />
+              Undo last fill
+            </Button>
+            {settings.profiles.length > 0 ? (
+              <div className="flex items-center gap-1">
+                <select
+                  aria-label="Active profile"
+                  value={settings.activeProfileId ?? ''}
+                  onChange={(e) => {
+                    // Read the value now: a controlled select has reverted by the time the async update runs.
+                    const id = e.target.value || null;
+                    void update((s) => void (s.activeProfileId = id));
+                  }}
+                  className="h-7 max-w-[120px] rounded-md border border-line bg-bg px-1.5 text-xs"
+                >
+                  <option value="">No profile</option>
+                  {settings.profiles.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
+                    </option>
+                  ))}
+                </select>
+                <Button
+                  size="sm"
+                  disabled={!ready || busy || !hasFields || !profile}
+                  onClick={() => requestFill('profile')}
+                  title={profile ? `Fill everything with “${profile.name}”` : 'Choose a profile first'}
+                >
+                  Fill profile
+                </Button>
+              </div>
+            ) : (
+              <Button variant="ghost" size="sm" onClick={env.openOptions}>
+                Create a profile
+              </Button>
+            )}
+          </div>
+        </footer>
       )}
 
       <div className="sr-only" aria-live="polite" aria-atomic="true">
@@ -401,8 +434,9 @@ export function PopupApp({ env }: { env: PopupEnv }) {
 
       <Dialog open={pendingCard !== null} onClose={() => setPendingCard(null)} title="Test card numbers only">
         <p className="m-0 mt-2 text-[13px] leading-relaxed text-muted">
-          DummyDrop fills card fields with well-known <strong className="text-ink">test</strong> numbers such as 4111 1111 1111 1111. They
-          are meant for sandbox and staging checkouts and will not work for real payments. Don&apos;t use them on a live store.
+          DummyDrop fills card fields with well-known <strong className="text-ink">test</strong> numbers such as 4111
+          1111 1111 1111. They are meant for sandbox and staging checkouts and will not work for real payments.
+          Don&apos;t use them on a live store.
         </p>
         <div className="mt-4 flex justify-end gap-2">
           <Button onClick={() => setPendingCard(null)}>Cancel</Button>

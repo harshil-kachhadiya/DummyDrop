@@ -2,9 +2,26 @@ import type { Identity, Rng } from '../generators';
 import type { FieldOption } from '../scanner/types';
 import type { FieldType } from '../types';
 
-const norm = (s: string): string => s.toLowerCase().replace(/[^a-z0-9+]+/g, ' ').trim();
+const norm = (s: string): string =>
+  s
+    .toLowerCase()
+    .replace(/[^a-z0-9+]+/g, ' ')
+    .trim();
 
-const MONTH_NAMES = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
+const MONTH_NAMES = [
+  'january',
+  'february',
+  'march',
+  'april',
+  'may',
+  'june',
+  'july',
+  'august',
+  'september',
+  'october',
+  'november',
+  'december',
+];
 
 export type Pick = { index: number } | { reason: string };
 
@@ -42,13 +59,7 @@ function yearOf(o: FieldOption): number | null {
  * identity (country, state, city, card expiry month/year, dial code), then a
  * seeded random one.
  */
-export function pickOption(
-  options: FieldOption[],
-  type: FieldType,
-  id: Identity,
-  rng: Rng,
-  custom?: string[],
-): Pick {
+export function pickOption(options: FieldOption[], type: FieldType, id: Identity, rng: Rng, custom?: string[]): Pick {
   const usable = options.map((o, i) => ({ o, i })).filter(({ o }) => !o.placeholder);
   if (usable.length === 0) return { reason: 'This dropdown has no selectable options' };
 
@@ -63,13 +74,26 @@ export function pickOption(
   const wanted: string[] = [];
   const v = id.values;
   switch (type) {
-    case 'country': wanted.push(v.country, id.locale); break;
-    case 'state': wanted.push(v.state); break;
-    case 'city': wanted.push(v.city); break;
-    case 'jobTitle': wanted.push(v.jobTitle); break;
-    case 'company': wanted.push(v.company); break;
-    case 'phone': wanted.push(v.country); break;
-    default: break;
+    case 'country':
+      wanted.push(v.country, id.locale);
+      break;
+    case 'state':
+      wanted.push(v.state);
+      break;
+    case 'city':
+      wanted.push(v.city);
+      break;
+    case 'jobTitle':
+      wanted.push(v.jobTitle);
+      break;
+    case 'company':
+      wanted.push(v.company);
+      break;
+    case 'phone':
+      wanted.push(v.country);
+      break;
+    default:
+      break;
   }
   for (const w of wanted) {
     const hit = findMatch(usable, w);
@@ -103,14 +127,18 @@ export function pickRadio(options: FieldOption[], rng: Rng, custom?: string[]): 
     }
     return { reason: "None of your saved values match this group's options" };
   }
-  const preferred = all.filter(({ o }) => !/^(other|others|prefer not|rather not|none|n a|na|not applicable|not specified)\b/.test(norm(o.label)));
+  const preferred = all.filter(
+    ({ o }) => !/^(other|others|prefer not|rather not|none|n a|na|not applicable|not specified)\b/.test(norm(o.label)),
+  );
   const pool = preferred.length > 0 ? preferred : all;
   if (pool.length === 0) return { reason: 'This group has no options' };
   return { index: rng.pick(pool).i };
 }
 
-const MARKETING = /\b(newsletter|marketing|promo|promotional|promotions|offers?|subscribe|subscription|updates?|spam|sms|whatsapp|notifications?|deals|mailing list|partners?)\b/;
-const AGREEMENT = /\b(terms|conditions|agree|accept|consent|privacy|policy|declaration|certify|acknowledge|i am over|i am at least|over 18|18 years)\b/;
+const MARKETING =
+  /\b(newsletter|marketing|promo|promotional|promotions|offers?|subscribe|subscription|updates?|spam|sms|whatsapp|notifications?|deals|mailing list|partners?)\b/;
+const AGREEMENT =
+  /\b(terms|conditions|agree|accept|consent|privacy|policy|declaration|certify|acknowledge|i am over|i am at least|over 18|18 years)\b/;
 
 export type CheckboxDecision = { checked: boolean } | { reason: string };
 

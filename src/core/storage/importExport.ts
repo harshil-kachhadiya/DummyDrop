@@ -101,7 +101,9 @@ export function parseImport(text: string, now: number = Date.now()): ImportResul
   if (version > SCHEMA_VERSION) {
     return {
       ok: false,
-      errors: [`This backup was made by a newer version of DummyDrop (format ${version}). Update the extension, then import again.`],
+      errors: [
+        `This backup was made by a newer version of DummyDrop (format ${version}). Update the extension, then import again.`,
+      ],
     };
   }
   if (!isObj(raw.settings)) return { ok: false, errors: ['The backup has no "settings" section.'] };
@@ -175,7 +177,8 @@ export function parseImport(text: string, now: number = Date.now()): ImportResul
           err(`settings.values.${k}: must be a list of values.`);
           continue;
         }
-        if (list.length > MAX_VALUES_PER_TYPE) err(`settings.values.${k}: at most ${MAX_VALUES_PER_TYPE} values per type.`);
+        if (list.length > MAX_VALUES_PER_TYPE)
+          err(`settings.values.${k}: at most ${MAX_VALUES_PER_TYPE} values per type.`);
         const kept: string[] = [];
         list.slice(0, MAX_VALUES_PER_TYPE).forEach((v, i) => {
           if (typeof v !== 'string') return err(`settings.values.${k}[${i}]: must be text.`);
@@ -356,7 +359,8 @@ export function applyImport(
     merged.profiles.push({ id, name, values: { ...p.values } });
   }
   for (const key of ['blocklist', 'allowlist'] as const) {
-    for (const h of imported.settings.siteRules[key]) if (!merged.siteRules[key].includes(h)) merged.siteRules[key].push(h);
+    for (const h of imported.settings.siteRules[key])
+      if (!merged.siteRules[key].includes(h)) merged.siteRules[key].push(h);
   }
   const sites: SiteMemory = JSON.parse(JSON.stringify(currentSites)) as SiteMemory;
   for (const [host, entry] of Object.entries(imported.sites)) sites[host] = { ...entry, ...(sites[host] ?? {}) };

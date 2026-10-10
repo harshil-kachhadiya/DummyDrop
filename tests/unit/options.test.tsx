@@ -14,7 +14,10 @@ interface Harness {
 }
 
 function setup(initial: Record<string, unknown> = {}, sites: Record<string, unknown> = {}): Harness {
-  const kv = memoryKV({ 'dd:settings': { onboarded: true, ...initial }, ...(Object.keys(sites).length ? { 'dd:sites': sites } : {}) });
+  const kv = memoryKV({
+    'dd:settings': { onboarded: true, ...initial },
+    ...(Object.keys(sites).length ? { 'dd:sites': sites } : {}),
+  });
   const download = vi.fn();
   const openShortcutsPage = vi.fn();
   const env: OptionsEnv = {
@@ -44,7 +47,17 @@ describe('layout and general settings', () => {
   it('shows every section with in-page navigation', async () => {
     setup();
     await screen.findByRole('heading', { name: 'DummyDrop settings' });
-    for (const name of ['General', 'Email domains', 'Password rules', 'Data sources & my values', 'Profiles', 'Site rules', 'Keyboard shortcuts', 'Import & export', 'Reset everything']) {
+    for (const name of [
+      'General',
+      'Email domains',
+      'Password rules',
+      'Data sources & my values',
+      'Profiles',
+      'Site rules',
+      'Keyboard shortcuts',
+      'Import & export',
+      'Reset everything',
+    ]) {
       expect(await card(name)).toBeInTheDocument();
     }
     const nav = screen.getByRole('navigation', { name: 'Settings sections' });
@@ -137,7 +150,9 @@ describe('data sources and my values', () => {
 
     const input = within(data).getByLabelText('Add a phone value');
     await user.type(input, '987654321{enter}');
-    expect(within(data).getByRole('alert')).toHaveTextContent(/Enter 10 digits starting with 6, 7, 8 or 9\. You entered 9 digits\./);
+    expect(within(data).getByRole('alert')).toHaveTextContent(
+      /Enter 10 digits starting with 6, 7, 8 or 9\. You entered 9 digits\./,
+    );
     expect(input).toHaveAttribute('aria-invalid', 'true');
     expect((await h.stored()).values.phone).toBeUndefined();
 
@@ -361,7 +376,7 @@ describe('import, export and reset', () => {
     expect(s.values.email).toEqual(['mine@example.com']);
     expect(s.values.phone).toEqual(['2125550143']);
     expect(s.profiles.map((p) => p.name)).toEqual(['Imported']);
-    expect(((await h.kv.get('dd:sites')) as object)).toEqual({ 'a.example.com': { 'text|n:q': 'city' } });
+    expect((await h.kv.get('dd:sites')) as object).toEqual({ 'a.example.com': { 'text|n:q': 'city' } });
   });
 
   it('replaces everything only when asked, with a warning', async () => {

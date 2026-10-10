@@ -12,7 +12,8 @@ const BANKING =
  * unless the user explicitly ticks them.
  */
 export function assessRisk(sig: Signals, type: FieldType): Risk {
-  const text = [sig.name, sig.id, sig.label, sig.ariaLabel, sig.placeholder, sig.nearby].map(normalize).join(' | ');
+  // Only the field's own signals: a page heading must not make unrelated fields look like a sign-in.
+  const text = [sig.name, sig.id, sig.label, sig.ariaLabel, sig.placeholder].map(normalize).join(' | ');
   if (BANKING.test(text)) return 'banking';
   const ac = (sig.autocomplete ?? '').toLowerCase();
   if (ac.includes('current-password') || ac.includes('webauthn')) return 'login';

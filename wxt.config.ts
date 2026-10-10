@@ -1,9 +1,14 @@
 import { defineConfig } from 'wxt';
 import tailwindcss from '@tailwindcss/vite';
 
+// DD_E2E=1 builds a test-only variant with broad host access so automated tests can
+// drive the popup without a real toolbar click (never shipped).
+const e2e = process.env.DD_E2E === '1';
+
 // Single build targets Chrome, Edge and Brave (all Chromium, Manifest V3).
 export default defineConfig({
   srcDir: 'src',
+  outDir: e2e ? '.output-e2e' : '.output',
   modules: ['@wxt-dev/module-react'],
   vite: () => ({ plugins: [tailwindcss()] }),
   manifest: {
@@ -13,6 +18,9 @@ export default defineConfig({
     version: '1.0.0',
     // Minimal permissions. See README for the justification of each.
     permissions: ['activeTab', 'storage', 'scripting'],
+    // Asked only when the user clicks "Allow access" for an iframe from another site.
+    optional_host_permissions: ['https://*/*', 'http://*/*'],
+    ...(e2e ? { host_permissions: ['<all_urls>'] } : {}),
     commands: {
       _execute_action: {
         suggested_key: { default: 'Alt+Shift+F' },

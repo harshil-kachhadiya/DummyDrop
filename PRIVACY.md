@@ -1,0 +1,27 @@
+# DummyDrop privacy policy
+
+_Last updated: 2026-10-11_
+
+**DummyDrop does not collect, transmit or sell any data.** It has no server, no account, no analytics and no network access of its own.
+
+## What the extension does with data
+
+- **Page content.** When you open DummyDrop on a page, it reads the form fields of that page (labels, names, types and limits) on your device to decide what each field is. Field contents you have typed are not read or stored; the extension only notes whether a field already has a value.
+- **Generated data.** Dummy values are created locally from lists bundled inside the extension. They are written into the fields you tick, and nothing else.
+- **Settings.** Your choices (country, email domains, password rules, saved values, profiles, site rules, remembered field types per site) are kept in `chrome.storage.local` on your device. Backups you export are files you choose to save; they never leave your device unless you move them.
+- **Passwords you save.** If you save a password in "my values" or a profile, it is stored unencrypted in the browser's local extension storage, like every other setting.
+
+## What it never does
+
+- Send page content, settings or usage information anywhere.
+- Load or run remote code, or contact any server.
+- Read the pages you visit in the background: access to a page is granted by the browser only when you click the toolbar icon or use the keyboard shortcut (`activeTab`).
+- Request access to other sites' frames unless you click **Allow access** for a site named in the popup.
+
+## Permissions
+
+`activeTab`, `scripting` and `storage`, plus an _optional_ per-site host permission that you grant explicitly (see the README for the reason for each).
+
+## Contact
+
+Questions about this policy: open an issue in the project repository.

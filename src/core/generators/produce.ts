@@ -1,12 +1,6 @@
 import { FIELD_LABELS } from '../fieldTypes';
 import type { Constraints, FieldType } from '../types';
-import {
-  generateLorem,
-  generatePassword,
-  type GeneratedType,
-  type GeneratorOptions,
-  type Identity,
-} from './identity';
+import { generateLorem, generatePassword, type GeneratedType, type GeneratorOptions, type Identity } from './identity';
 import { LOCALES } from './locales';
 import { compilePattern, synthesizeFromPattern } from './pattern';
 import { hashSeed, Rng } from './rng';
@@ -31,17 +25,41 @@ const fail = (reason: string): ProduceResult => ({ ok: false, reason });
 
 /** Types whose text may be shortened to fit maxlength without becoming invalid. */
 const TRUNCATABLE = new Set<FieldType>([
-  'fullName', 'address1', 'address2', 'company', 'jobTitle', 'longText', 'city', 'state', 'country',
-  'firstName', 'lastName',
+  'fullName',
+  'address1',
+  'address2',
+  'company',
+  'jobTitle',
+  'longText',
+  'city',
+  'state',
+  'country',
+  'firstName',
+  'lastName',
 ]);
 
 /** Types that are never synthesized from a bare `pattern` (structure or checksum matters). */
 const NO_SYNTHESIS = new Set<FieldType>([
-  'email', 'website', 'cardNumber', 'aadhaar', 'pan', 'gstin', 'ifsc', 'cardExpiry', 'dob',
+  'email',
+  'website',
+  'cardNumber',
+  'aadhaar',
+  'pan',
+  'gstin',
+  'ifsc',
+  'cardExpiry',
+  'dob',
 ]);
 
 const NUMERIC_TYPES = new Set<FieldType>([
-  'age', 'pincode', 'phone', 'otp', 'cvv', 'cardNumber', 'aadhaar', 'bankAccount',
+  'age',
+  'pincode',
+  'phone',
+  'otp',
+  'cvv',
+  'cardNumber',
+  'aadhaar',
+  'bankAccount',
 ]);
 
 // ---------- helpers ----------
@@ -202,7 +220,7 @@ function produceNumber(spec: FieldSpec, ctx: ProduceContext, custom?: string): P
       const hi = max ?? Math.max(lo, type === 'age' ? 55 : lo + 99);
       if (hi < lo) return fail('The number range on this field is empty');
       const picked = pickAligned(ctx.rng, lo, hi, step, base);
-      if (picked === null) return fail('No value fits this field\'s min, max and step');
+      if (picked === null) return fail("No value fits this field's min, max and step");
       return { ok: true, value: picked.toFixed(decimalsOf(step)) };
     }
     if (!NUMERIC_TYPES.has(type)) return fail(`A number field can't hold a ${label.toLowerCase()}`);
@@ -248,7 +266,7 @@ function produceTemporal(spec: FieldSpec, ctx: ProduceContext): ProduceResult {
 
   if (inputType === 'time') {
     const t = pickTime(rng, c);
-    return t === null ? fail('No time fits this field\'s min, max and step') : { ok: true, value: fmtTime(t) };
+    return t === null ? fail("No time fits this field's min, max and step") : { ok: true, value: fmtTime(t) };
   }
 
   if (inputType === 'month') {
@@ -293,7 +311,9 @@ function produceTemporal(spec: FieldSpec, ctx: ProduceContext): ProduceResult {
   if (c.max && day === maxDay) tc.max = c.max.slice(11);
   if (c.step) tc.step = c.step;
   const t = pickTime(rng, tc);
-  return t === null ? fail('No time fits this field\'s min, max and step') : { ok: true, value: `${datePart}T${fmtTime(t)}` };
+  return t === null
+    ? fail("No time fits this field's min, max and step")
+    : { ok: true, value: `${datePart}T${fmtTime(t)}` };
 }
 
 // ---------- text inputs ----------
@@ -368,7 +388,9 @@ export function produceValue(spec: FieldSpec, ctx: ProduceContext, customValues?
   if (kind === 'date' || kind === 'time' || kind === 'datetime-local' || kind === 'month') {
     if (customValues && customValues.length > 0) {
       const ok = customValues.find((v) => fitsTemporal(kind, v, spec.constraints));
-      return ok !== undefined ? { ok: true, value: ok } : fail('Your saved value doesn\'t fit this field\'s date/time format or range');
+      return ok !== undefined
+        ? { ok: true, value: ok }
+        : fail("Your saved value doesn't fit this field's date/time format or range");
     }
     return produceTemporal(spec, ctx);
   }

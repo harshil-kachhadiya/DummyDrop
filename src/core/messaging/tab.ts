@@ -30,6 +30,7 @@ interface FrameState {
   port: FramePort;
   fields: TrackedField[];
   undoCount: number;
+  blocked: string[];
 }
 
 /**
@@ -72,6 +73,11 @@ export class TabSession {
     return this.ordered().flatMap((f) => f.fields);
   }
 
+  /** Origins of cross-origin iframes (anywhere in the tab) that could not be scanned. */
+  get blockedOrigins(): string[] {
+    return [...new Set([...this.frames.values()].flatMap((f) => f.blocked))].sort();
+  }
+
   get undoCount(): number {
     return [...this.frames.values()].reduce((n, f) => n + f.undoCount, 0);
   }
@@ -100,8 +106,7 @@ export class TabSession {
     await Promise.all(
       [...requests].map(async ([frameId, req]) => {
         const frame = this.frames.get(frameId);
-        const labelOf = (id: string): string =>
-          frame?.fields.find((f) => f.field.id === id)?.field.label ?? 'Field';
+        const labelOf = (id: string): string => frame?.fields.find((f) => f.field.id === id)?.field.label ?? 'Field';
         if (!frame) {
           outcomes.push(...unreachable(req, frameId, labelOf, 'This frame is no longer available'));
           return;
@@ -143,12 +148,13 @@ export class TabSession {
     } catch {
       return;
     }
-    const state: FrameState = { port, fields: [], undoCount: 0 };
+    const state: FrameState = { port, fields: [], undoCount: 0, blocked: [] };
     this.frames.set(frameId, state);
     port.onMessage.addListener((msg) => {
       if (msg.t === 'fields') {
         state.fields = msg.fields.map((field) => ({ key: fieldKey(frameId, field.id), frameId, field }));
         state.undoCount = msg.undoCount;
+        state.blocked = msg.blockedFrames;
         this.handlers.onFields(this.fields, this.undoCount);
       } else if (msg.t === 'hover') {
         this.handlers.onHover(msg.id === null ? null : fieldKey(frameId, msg.id));

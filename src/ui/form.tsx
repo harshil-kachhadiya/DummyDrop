@@ -78,11 +78,7 @@ export function TextInput({ className = '', ...rest }: InputHTMLAttributes<HTMLI
   );
 }
 
-export function SelectInput({
-  className = '',
-  children,
-  ...rest
-}: React.SelectHTMLAttributes<HTMLSelectElement>) {
+export function SelectInput({ className = '', children, ...rest }: React.SelectHTMLAttributes<HTMLSelectElement>) {
   return (
     <select className={`h-9 w-full rounded-control border border-line bg-bg px-2.5 text-[13px] ${className}`} {...rest}>
       {children}
@@ -134,6 +130,14 @@ export function Segmented<T extends string>({
 
 export function Chip({ children, tone = 'neutral' }: { children: ReactNode; tone?: 'neutral' | 'accent' | 'warn' }) {
   const color =
-    tone === 'accent' ? 'bg-accent-soft text-accent-text' : tone === 'warn' ? 'bg-warn-soft text-warn' : 'bg-surface-2 text-muted';
-  return <span className={`inline-flex items-center rounded-md px-1.5 py-0.5 text-[11px] font-medium ${color}`}>{children}</span>;
+    tone === 'accent'
+      ? 'bg-accent-soft text-accent-text'
+      : tone === 'warn'
+        ? 'bg-warn-soft text-warn'
+        : 'bg-surface-2 text-muted';
+  return (
+    <span className={`inline-flex items-center rounded-md px-1.5 py-0.5 text-[11px] font-medium ${color}`}>
+      {children}
+    </span>
+  );
 }

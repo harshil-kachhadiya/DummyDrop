@@ -69,7 +69,11 @@ export function ValueList({
                     No longer valid
                   </span>
                 )}
-                <IconButton label={`Remove ${type === 'password' ? 'saved password' : v}`} className="h-6 w-6" onClick={() => onChange(values.filter((x) => x !== v))}>
+                <IconButton
+                  label={`Remove ${type === 'password' ? 'saved password' : v}`}
+                  className="h-6 w-6"
+                  onClick={() => onChange(values.filter((x) => x !== v))}
+                >
                   <XIcon size={13} />
                 </IconButton>
               </li>

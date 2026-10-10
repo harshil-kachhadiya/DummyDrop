@@ -54,7 +54,11 @@ iframe.srcdoc = state === 'empty' ? '<body><p>No forms here.</p></body>' : DEMO;
 iframe.addEventListener('load', () => {
   const doc = iframe.contentDocument as Document;
   let onConnect: ((p: PortLike) => void) | null = null;
-  new FrameSession(doc, { onConnect: { addListener: (cb) => void (onConnect = cb), removeListener: () => undefined } }, { checkLayout: true, debounceMs: 100 });
+  new FrameSession(
+    doc,
+    { onConnect: { addListener: (cb) => void (onConnect = cb), removeListener: () => undefined } },
+    { checkLayout: true, debounceMs: 100 },
+  );
 
   const settingsInit: Record<string, unknown> = {
     onboarded: state !== 'onboarding',
@@ -64,7 +68,12 @@ iframe.addEventListener('load', () => {
     siteRules: { mode: 'blocklist', blocklist: state === 'blocked' ? ['example.com'] : [], allowlist: [] },
   };
   const kv = memoryKV({ 'dd:settings': settingsInit });
-  const url = state === 'restricted' ? 'chrome://extensions' : state === 'pdf' ? 'https://example.com/a.pdf' : 'https://shop.example.com/signup';
+  const url =
+    state === 'restricted'
+      ? 'chrome://extensions'
+      : state === 'pdf'
+        ? 'https://example.com/a.pdf'
+        : 'https://shop.example.com/signup';
   const env: PopupEnv = {
     getActiveTab: () => Promise.resolve({ id: 1, url }),
     tabApi: {
@@ -78,6 +87,7 @@ iframe.addEventListener('load', () => {
     settings: new SettingsStore(kv),
     sites: new SitesStore(kv),
     openOptions: () => undefined,
+    frameAccess: { has: () => Promise.resolve(false), request: () => Promise.resolve(true) },
   };
   ReactDOM.createRoot(document.getElementById('root')!).render(
     <React.StrictMode>

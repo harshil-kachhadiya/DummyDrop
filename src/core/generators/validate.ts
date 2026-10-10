@@ -92,7 +92,7 @@ export function validateCustomValue(type: FieldType, rawValue: string, ctx: Vali
     case 'fullName':
       return NAME_RE.test(value) ? ok : bad('Use letters only (spaces, apostrophes and hyphens are fine).');
     case 'username':
-      if (/^\d/.test(value)) return bad('A username can\'t start with a digit.');
+      if (/^\d/.test(value)) return bad("A username can't start with a digit.");
       return USERNAME_RE.test(value)
         ? ok
         : bad('Use 5-20 letters, numbers, underscores or dots, starting with a letter.');
@@ -148,7 +148,9 @@ export function validateCustomValue(type: FieldType, rawValue: string, ctx: Vali
     case 'cardNumber': {
       const digits = value.replace(/[\s-]/g, '');
       if (!/^\d{13,19}$/.test(digits)) return bad('Card numbers have 13-19 digits.');
-      return isLuhnValid(digits) ? ok : bad('This number fails the card checksum. Use a test card like 4111 1111 1111 1111.');
+      return isLuhnValid(digits)
+        ? ok
+        : bad('This number fails the card checksum. Use a test card like 4111 1111 1111 1111.');
     }
     case 'cardExpiry': {
       const m = /^(\d{2})\s*\/?\s*(\d{2}|\d{4})$/.exec(value);
@@ -170,11 +172,15 @@ export function validateCustomValue(type: FieldType, rawValue: string, ctx: Vali
       return isVerhoeffValid(digits) ? ok : bad('The last digit fails the Aadhaar checksum.');
     }
     case 'pan':
-      return /^[A-Z]{5}\d{4}[A-Z]$/.test(value) ? ok : bad('Use 5 capital letters, 4 digits, then 1 capital letter (ABCDE1234F).');
+      return /^[A-Z]{5}\d{4}[A-Z]$/.test(value)
+        ? ok
+        : bad('Use 5 capital letters, 4 digits, then 1 capital letter (ABCDE1234F).');
     case 'gstin':
       return isGstinValid(value) ? ok : bad('Use a 15-character GSTIN with a correct checksum.');
     case 'ifsc':
-      return /^[A-Z]{4}0[A-Z0-9]{6}$/.test(value) ? ok : bad('Use 4 capital letters, a 0, then 6 letters or digits (HDFC0001234).');
+      return /^[A-Z]{4}0[A-Z0-9]{6}$/.test(value)
+        ? ok
+        : bad('Use 4 capital letters, a 0, then 6 letters or digits (HDFC0001234).');
     case 'bankAccount':
       return /^\d{9,18}$/.test(value) ? ok : bad('Bank account numbers have 9 to 18 digits.');
     case 'longText':

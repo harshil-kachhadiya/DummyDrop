@@ -123,7 +123,11 @@ export function BackupCard({
         </div>
 
         {state.kind === 'error' && (
-          <div role="alert" className="mt-4 rounded-control border border-danger/40 bg-danger-soft p-3.5" data-testid="import-error">
+          <div
+            role="alert"
+            className="mt-4 rounded-control border border-danger/40 bg-danger-soft p-3.5"
+            data-testid="import-error"
+          >
             <p className="m-0 flex items-center gap-1.5 text-[13px] font-semibold text-danger">
               <AlertIcon size={14} />
               Couldn&apos;t import “{state.fileName}”. Nothing was changed.
@@ -165,14 +169,23 @@ export function BackupCard({
           <>
             <p className="m-0 mt-2 text-[13px] text-muted">
               “{confirm.fileName}” contains {plural(s.profiles, 'profile')}, {plural(s.customValues, 'saved value')},{' '}
-              {plural(s.siteChoices, 'remembered type choice')} and {plural(s.blockedSites + s.allowedSites, 'site rule')}.
+              {plural(s.siteChoices, 'remembered type choice')} and{' '}
+              {plural(s.blockedSites + s.allowedSites, 'site rule')}.
             </p>
             <fieldset className="m-0 mt-4 space-y-2 border-0 p-0">
               <legend className="sr-only">How to import</legend>
               {(
                 [
-                  ['merge', 'Merge into my settings', 'Keeps everything you have and adds the backup’s values, profiles and rules.'],
-                  ['replace', 'Replace my settings', 'Overwrites your current settings, saved values, profiles and rules with the backup.'],
+                  [
+                    'merge',
+                    'Merge into my settings',
+                    'Keeps everything you have and adds the backup’s values, profiles and rules.',
+                  ],
+                  [
+                    'replace',
+                    'Replace my settings',
+                    'Overwrites your current settings, saved values, profiles and rules with the backup.',
+                  ],
                 ] as const
               ).map(([value, title, desc]) => (
                 <label
@@ -211,7 +224,8 @@ export function BackupCard({
 
       <Dialog open={confirmReset} onClose={() => setConfirmReset(false)} title="Reset all settings?">
         <p className="m-0 mt-2 text-[13px] leading-relaxed text-muted">
-          This deletes all your saved values, profiles, site rules and remembered type choices on this device. It can&apos;t be undone.
+          This deletes all your saved values, profiles, site rules and remembered type choices on this device. It
+          can&apos;t be undone.
         </p>
         <div className="mt-4 flex justify-end gap-2">
           <Button onClick={() => setConfirmReset(false)}>Cancel</Button>

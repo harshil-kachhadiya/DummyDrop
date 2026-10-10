@@ -49,7 +49,13 @@ describe('checksums', () => {
     expect(isVerhoeffValid('2364')).toBe(false);
   });
   it('Luhn accepts well-known test cards and rejects altered ones', () => {
-    for (const n of ['4111111111111111', '4242424242424242', '5555555555554444', '378282246310005', '6011111111111117']) {
+    for (const n of [
+      '4111111111111111',
+      '4242424242424242',
+      '5555555555554444',
+      '378282246310005',
+      '6011111111111117',
+    ]) {
       expect(isLuhnValid(n)).toBe(true);
     }
     expect(isLuhnValid('4111111111111112')).toBe(false);

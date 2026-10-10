@@ -49,7 +49,10 @@ function setup(html: string) {
     if (!f) throw new Error(`no field ${nameOrLabel}`);
     return f.id;
   };
-  const run = (items: { name: string; type?: FieldType; explicit?: boolean; custom?: string[] }[], seed = 1): FillResult[] => {
+  const run = (
+    items: { name: string; type?: FieldType; explicit?: boolean; custom?: string[] }[],
+    seed = 1,
+  ): FillResult[] => {
     const req: FillRequest = {
       requestId: 'r1',
       seed,
@@ -101,19 +104,48 @@ describe('FillEngine: real-user behaviour', () => {
       return React.createElement(
         'form',
         null,
-        React.createElement('input', { name: 'email', type: 'email', value: email, onChange: (e: React.ChangeEvent<HTMLInputElement>) => setEmail(e.target.value) }),
-        React.createElement('textarea', { name: 'message', 'aria-label': 'Message', value: msg, onChange: (e: React.ChangeEvent<HTMLTextAreaElement>) => setMsg(e.target.value) }),
+        React.createElement('input', {
+          name: 'email',
+          type: 'email',
+          value: email,
+          onChange: (e: React.ChangeEvent<HTMLInputElement>) => setEmail(e.target.value),
+        }),
+        React.createElement('textarea', {
+          name: 'message',
+          'aria-label': 'Message',
+          value: msg,
+          onChange: (e: React.ChangeEvent<HTMLTextAreaElement>) => setMsg(e.target.value),
+        }),
         React.createElement(
           'select',
-          { name: 'country', 'aria-label': 'Country', value: country, onChange: (e: React.ChangeEvent<HTMLSelectElement>) => setCountry(e.target.value) },
+          {
+            name: 'country',
+            'aria-label': 'Country',
+            value: country,
+            onChange: (e: React.ChangeEvent<HTMLSelectElement>) => setCountry(e.target.value),
+          },
           React.createElement('option', { value: '' }, 'Select country'),
           React.createElement('option', { value: 'US' }, 'United States'),
           React.createElement('option', { value: 'IN' }, 'India'),
         ),
-        React.createElement('input', { type: 'checkbox', name: 'terms', id: 't', checked: terms, onChange: (e: React.ChangeEvent<HTMLInputElement>) => setTerms(e.target.checked) }),
+        React.createElement('input', {
+          type: 'checkbox',
+          name: 'terms',
+          id: 't',
+          checked: terms,
+          onChange: (e: React.ChangeEvent<HTMLInputElement>) => setTerms(e.target.checked),
+        }),
         React.createElement('label', { htmlFor: 't' }, 'I agree to the terms'),
         ...['s', 'l'].map((v) =>
-          React.createElement('input', { key: v, type: 'radio', name: 'size', value: v, 'aria-label': v === 's' ? 'Small' : 'Large', checked: size === v, onChange: () => setSize(v) }),
+          React.createElement('input', {
+            key: v,
+            type: 'radio',
+            name: 'size',
+            value: v,
+            'aria-label': v === 's' ? 'Small' : 'Large',
+            checked: size === v,
+            onChange: () => setSize(v),
+          }),
         ),
       );
     }
@@ -167,7 +199,10 @@ describe('FillEngine: real-user behaviour', () => {
     const trySubmit = (): void => void form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
     // A "jump menu" that auto-submits on change.
     el<HTMLSelectElement>('select').addEventListener('change', () => trySubmit());
-    const results = run([{ name: 'email', type: 'email' }, { name: 'state', type: 'state' }]);
+    const results = run([
+      { name: 'email', type: 'email' },
+      { name: 'state', type: 'state' },
+    ]);
     expect(results.every((r) => r.status === 'filled')).toBe(true);
     await new Promise((r) => setTimeout(r, 10));
     expect(submitted).not.toHaveBeenCalled();
@@ -229,17 +264,22 @@ describe('FillEngine: skipping and safety', () => {
     expect(input.value).toBe('old@x.com');
   });
 
-  it('uses the user\'s own values and falls back to skipping when none fit', () => {
+  it("uses the user's own values and falls back to skipping when none fit", () => {
     const { run } = setup('<input name="phone" type="tel" maxlength="10">');
     const input = el<HTMLInputElement>('input');
-    expect(run([{ name: 'phone', type: 'phone', custom: ['+919876543210', '9123456780'] }])[0]).toMatchObject({ status: 'filled' });
+    expect(run([{ name: 'phone', type: 'phone', custom: ['+919876543210', '9123456780'] }])[0]).toMatchObject({
+      status: 'filled',
+    });
     expect(input.value).toBe('9123456780');
     expect(run([{ name: 'phone', type: 'phone', custom: ['+919876543210'] }])[0]).toMatchObject({ status: 'skipped' });
   });
 
   it('gives password and confirm-password the same value in one fill', () => {
     const { run } = setup('<input type="password" name="password"><input type="password" name="confirm_password">');
-    run([{ name: 'password', type: 'password' }, { name: 'confirm_password', type: 'password' }]);
+    run([
+      { name: 'password', type: 'password' },
+      { name: 'confirm_password', type: 'password' },
+    ]);
     const [a, b] = Array.from(document.querySelectorAll('input'));
     expect(a?.value).toBeTruthy();
     expect(a?.value).toBe(b?.value);
@@ -268,7 +308,12 @@ describe('FillEngine: selects, radios, checkboxes, contenteditable', () => {
       <label><input type="checkbox" name="news" checked> Send me the newsletter</label>
       <label><input type="checkbox" name="odd"> Bring a friend</label>
       <label><input type="checkbox" name="req" required> Something mandatory</label>`);
-    const results = run([{ name: 'I accept the terms' }, { name: 'Send me the newsletter' }, { name: 'Bring a friend' }, { name: 'Something mandatory' }]);
+    const results = run([
+      { name: 'I accept the terms' },
+      { name: 'Send me the newsletter' },
+      { name: 'Bring a friend' },
+      { name: 'Something mandatory' },
+    ]);
     expect(el<HTMLInputElement>('[name=terms]').checked).toBe(true);
     expect(el<HTMLInputElement>('[name=news]').checked).toBe(false);
     expect(el<HTMLInputElement>('[name=odd]').checked).toBe(false);
@@ -315,8 +360,12 @@ describe('undo', () => {
       plan: el<HTMLSelectElement>('[name=plan]').value,
     };
     const results = run([
-      { name: 'email', type: 'email' }, { name: 'message', type: 'longText' }, { name: 'plan' },
-      { name: 'I accept the terms' }, { name: 'Size' }, { name: 'Bio', type: 'longText' },
+      { name: 'email', type: 'email' },
+      { name: 'message', type: 'longText' },
+      { name: 'plan' },
+      { name: 'I accept the terms' },
+      { name: 'Size' },
+      { name: 'Bio', type: 'longText' },
     ]);
     expect(results.every((r) => r.status === 'filled')).toBe(true);
     expect(el<HTMLInputElement>('[name=email]').value).not.toBe(beforeValues.email);
@@ -351,7 +400,12 @@ describe('undo', () => {
     function F() {
       const [v, setV] = useState('start');
       seen.push(v);
-      return React.createElement('input', { name: 'email', type: 'email', value: v, onChange: (e: React.ChangeEvent<HTMLInputElement>) => setV(e.target.value) });
+      return React.createElement('input', {
+        name: 'email',
+        type: 'email',
+        value: v,
+        onChange: (e: React.ChangeEvent<HTMLInputElement>) => setV(e.target.value),
+      });
     }
     const host = document.createElement('div');
     document.body.appendChild(host);
@@ -382,11 +436,16 @@ describe('option and checkbox choices', () => {
       const pick = pickOption(options, 'unknown', identity, new Rng(s));
       expect('index' in pick && pick.index !== 0).toBe(true);
     }
-    expect(pickOption([{ value: '', label: 'Select', placeholder: true }], 'state', identity, rng())).toHaveProperty('reason');
+    expect(pickOption([{ value: '', label: 'Select', placeholder: true }], 'state', identity, rng())).toHaveProperty(
+      'reason',
+    );
   });
 
   it('matches card expiry month and year dropdowns', () => {
-    const months = Array.from({ length: 12 }, (_, i) => ({ value: String(i + 1).padStart(2, '0'), label: String(i + 1).padStart(2, '0') }));
+    const months = Array.from({ length: 12 }, (_, i) => ({
+      value: String(i + 1).padStart(2, '0'),
+      label: String(i + 1).padStart(2, '0'),
+    }));
     const m = pickOption(months, 'cardExpiry', identity, rng());
     expect('index' in m && months[m.index]?.value).toBe(String(identity.expiry.month).padStart(2, '0'));
     const years = Array.from({ length: 10 }, (_, i) => ({ value: String(2026 + i), label: String(2026 + i) }));
@@ -395,10 +454,22 @@ describe('option and checkbox choices', () => {
   });
 
   it('matches saved values to options by label or value', () => {
-    const opts2 = [{ value: 'in', label: 'India' }, { value: 'us', label: 'United States' }];
+    const opts2 = [
+      { value: 'in', label: 'India' },
+      { value: 'us', label: 'United States' },
+    ];
     expect(pickOption(opts2, 'country', identity, rng(), ['united states'])).toEqual({ index: 1 });
     expect(pickOption(opts2, 'country', identity, rng(), ['Narnia'])).toHaveProperty('reason');
-    expect(pickRadio([{ value: 'a', label: 'Alpha' }, { value: 'b', label: 'Beta' }], rng(), ['beta'])).toEqual({ index: 1 });
+    expect(
+      pickRadio(
+        [
+          { value: 'a', label: 'Alpha' },
+          { value: 'b', label: 'Beta' },
+        ],
+        rng(),
+        ['beta'],
+      ),
+    ).toEqual({ index: 1 });
   });
 
   it('checkbox decisions', () => {
@@ -434,8 +505,17 @@ describe('planning, summaries and URL classification', () => {
   });
 
   it('summarises full, partial and empty results', () => {
-    const o = (status: 'filled' | 'skipped', reason?: string) => ({ key: 'k', label: 'L', status, ...(reason ? { reason } : {}) });
-    expect(summarize([o('filled'), o('filled')])).toMatchObject({ headline: 'Filled 2 of 2', detail: '', tone: 'success' });
+    const o = (status: 'filled' | 'skipped', reason?: string) => ({
+      key: 'k',
+      label: 'L',
+      status,
+      ...(reason ? { reason } : {}),
+    });
+    expect(summarize([o('filled'), o('filled')])).toMatchObject({
+      headline: 'Filled 2 of 2',
+      detail: '',
+      tone: 'success',
+    });
     expect(summarize([o('filled'), o('skipped', 'Too short'), o('skipped', 'Too short')])).toMatchObject({
       headline: 'Filled 1 of 3',
       detail: '2 skipped: Too short',
@@ -448,7 +528,14 @@ describe('planning, summaries and URL classification', () => {
   it('classifies restricted pages', () => {
     expect(classifyUrl('https://example.com/signup')).toEqual({ ok: true });
     expect(classifyUrl('http://localhost:3000/')).toEqual({ ok: true });
-    for (const u of ['chrome://extensions', 'chrome-extension://abc/popup.html', 'edge://settings', 'about:blank', 'https://chromewebstore.google.com/detail/x', 'https://chrome.google.com/webstore/category/extensions']) {
+    for (const u of [
+      'chrome://extensions',
+      'chrome-extension://abc/popup.html',
+      'edge://settings',
+      'about:blank',
+      'https://chromewebstore.google.com/detail/x',
+      'https://chrome.google.com/webstore/category/extensions',
+    ]) {
       expect(classifyUrl(u)).toMatchObject({ ok: false, kind: 'restricted' });
     }
     expect(classifyUrl('https://chrome.google.com/other')).toEqual({ ok: true });
@@ -466,7 +553,7 @@ function linkedPorts() {
   const toPopup: ((m: FromFrame) => void)[] = [];
   const popupDisc: (() => void)[] = [];
   const frameDisc: (() => void)[] = [];
-  const copy = <T,>(m: T): T => JSON.parse(JSON.stringify(m)) as T;
+  const copy = <T>(m: T): T => JSON.parse(JSON.stringify(m)) as T;
   const popup: FramePort = {
     postMessage: (m) => queueMicrotask(() => toFrame.forEach((cb) => cb(copy(m)))),
     disconnect: () => frameDisc.forEach((cb) => cb()),
@@ -543,12 +630,19 @@ describe('TabSession + FrameSession', () => {
   });
 
   it('reports unreachable frames as skipped instead of hanging', async () => {
-    const api: TabApi = { inject: () => Promise.resolve([]), connect: () => { throw new Error('x'); } };
+    const api: TabApi = {
+      inject: () => Promise.resolve([]),
+      connect: () => {
+        throw new Error('x');
+      },
+    };
     const tab = new TabSession(api, 1, { onFields: vi.fn(), onHover: vi.fn() });
     await tab.start();
     const req: FillRequest = { requestId: 'r', seed: 1, identity, opts, items: [{ id: 'f1', type: 'email' }] };
     const outcomes = await tab.fill(new Map([[5, req]]));
-    expect(outcomes).toEqual([{ key: '5:f1', label: 'Field', status: 'skipped', reason: 'This frame is no longer available' }]);
+    expect(outcomes).toEqual([
+      { key: '5:f1', label: 'Field', status: 'skipped', reason: 'This frame is no longer available' },
+    ]);
     tab.stop();
   });
 });

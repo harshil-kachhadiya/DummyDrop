@@ -18,12 +18,14 @@ const p = (re: RegExp, s: number, unless?: RegExp): Pattern => ({ re, s, ...(unl
 
 /** Words that turn a bare "name" into something that is not a person's name. */
 const NOT_PERSON_NAME =
-  /\b(middle|nick|father|mother|spouse|company|business|org|organi[sz]ation|user|login|account|bank|branch|domain|host|file|display|street|city|state|country|product|project|team|group|school|college|university|brand|page|site|event|coupon|promo|item|shop|store|server|screen|profile|tag|list|role|title|pet|child|kids?|referr?er?|reference|nominee|beneficiary|emergency|cardholder|card)\b/;
+  /\b(first|last|given|fore|sur|family|middle|nick|father|mother|spouse|company|business|org|organi[sz]ation|user|login|account|bank|branch|domain|host|file|display|street|city|state|country|product|project|team|group|school|college|university|brand|page|site|event|coupon|promo|item|shop|store|server|screen|profile|tag|list|role|title|pet|child|kids?|referr?er?|reference|nominee|beneficiary|emergency|cardholder|card)\b/;
 
 /** "... card number" that is some other kind of card. */
-const NOT_CARD = /\b(aadhaar|aadhar|adhar|pan|identity|gift|health|ration|voter|library|loyalty|membership|sim|license|licence|insurance)\b/;
+const NOT_CARD =
+  /\b(aadhaar|aadhar|adhar|pan|identity|gift|health|ration|voter|library|loyalty|membership|sim|license|licence|insurance)\b/;
 
-const NOT_COMPANY_FIELD = /\b(website|web ?site|site|url|email|e mail|mail|phone|mobile|address|size|type|logo|id|number|no)\b/;
+const NOT_COMPANY_FIELD =
+  /\b(website|web ?site|site|url|email|e mail|mail|phone|mobile|address|size|type|logo|id|number|no)\b/;
 
 export const RULES: Rules = {
   firstName: [
@@ -39,15 +41,24 @@ export const RULES: Rules = {
     p(/^last$/, 0.7),
   ],
   fullName: [
-    p(/\b(full|complete|your|customer|applicant|contact|candidate|legal|guest|visitor|sender|recipient|passenger|patient|student|employee) ?names?\b/, 0.9),
-    p(/\b(name on card|card ?holders?( name)?|holders? name|account holder|name as per|name of (the )?(applicant|person|candidate))\b/, 0.9),
+    p(
+      /\b(full|complete|your|customer|applicant|contact|candidate|legal|guest|visitor|sender|recipient|passenger|patient|student|employee) ?names?\b/,
+      0.9,
+    ),
+    p(
+      /\b(name on card|card ?holders?( name)?|holders? name|account holder|name as per|name of (the )?(applicant|person|candidate))\b/,
+      0.9,
+    ),
     p(/\bnaam\b|\bpura naam\b/, 0.8),
     p(/\b(father|mother|spouse|guardian|parent|husband|wife)s? ?(name|naam)\b/, 0.55),
     p(/\bcontact person\b/, 0.7),
     p(/\bname\b/, 0.5, NOT_PERSON_NAME),
   ],
   username: [
-    p(/\b(user ?names?|uname|usr ?name|user ?id|userid|login ?(id|name)?|handle|screen ?name|nick ?name|display ?name|username)\b/, 0.92),
+    p(
+      /\b(user ?names?|uname|usr ?name|user ?id|userid|login ?(id|name)?|handle|screen ?name|nick ?name|display ?name|username)\b/,
+      0.92,
+    ),
     p(/^user$/, 0.5),
   ],
   email: [
@@ -55,10 +66,7 @@ export const RULES: Rules = {
     p(/\bmail ?(id|address)\b/, 0.9),
     p(/\bmail\b/, 0.6),
   ],
-  password: [
-    p(/\b(pass ?words?|passwd|pwd|passcode|pass)\b/, 0.92),
-    p(/\bsecret\b/, 0.4),
-  ],
+  password: [p(/\b(pass ?words?|passwd|pwd|passcode|pass)\b/, 0.92), p(/\bsecret\b/, 0.4)],
   phone: [
     p(/\b(phone|telephone|tel|mobile|mobil|cell(phone)?|whats ?app|whatsapp|contact ?(no|number|num|nos))\b/, 0.92),
     p(/\b(mob|ph|mno|phno|mobno|ph ?(no|num|number)|mob ?(no|num|number)|mobile ?(no|num|number))\b/, 0.88),
@@ -67,36 +75,46 @@ export const RULES: Rules = {
   ],
   pincode: [
     p(/\b(pin ?code|pincode|zip ?(code)?|zipcode|postal ?(code)?|post ?code|postcode|postalcode)\b/, 0.93),
-    p(/\bpin\b/, 0.7, /\b(atm|debit|card|mpin|secure|security|login|transaction|txn|upi|tpin|otp|new|confirm|reset|change)\b/),
+    p(
+      /\bpin\b/,
+      0.7,
+      /\b(atm|debit|card|mpin|secure|security|login|transaction|txn|upi|tpin|otp|new|confirm|reset|change)\b/,
+    ),
     p(/\barea ?(pin|code)\b/, 0.85),
   ],
   address1: [
     p(/\b(address ?(line)? ?(1|one|i)|addr ?(line)? ?1|address1|addr1|street ?address|street ?addr)\b/, 0.95),
-    p(/\b(address|addr|residential address|billing address|shipping address|current address|permanent address|postal address|home address|mailing address|delivery address)\b/, 0.7, /\b(email|e mail|mail|ip|web|2|two|ii|line 2|website)\b/),
+    p(
+      /\b(address|addr|residential address|billing address|shipping address|current address|permanent address|postal address|home address|mailing address|delivery address)\b/,
+      0.7,
+      /\b(email|e mail|mail|ip|web|2|two|ii|line 2|website)\b/,
+    ),
     p(/\b(street|house ?(no|number)?|flat ?(no|number)?|building ?(no|name)?|plot|door ?no)\b/, 0.7),
     p(/\bpata\b|\bghar ka pata\b/, 0.8),
   ],
   address2: [
-    p(/\b(address ?(line)? ?(2|two|ii)|addr ?(line)? ?2|address2|addr2|apt|suite|unit|apartment|landmark|locality|near ?by|nearby|area)\b/, 0.9),
+    p(
+      /\b(address ?(line)? ?(2|two|ii)|addr ?(line)? ?2|address2|addr2|apt|suite|unit|apartment|landmark|locality|near ?by|nearby|area)\b/,
+      0.9,
+    ),
     p(/\b(address ?line ?3|address3)\b/, 0.6),
   ],
-  city: [
-    p(/\b(city|town|shehar|sheher|village|municipality|suburb)\b/, 0.93),
-    p(/\bdistrict\b/, 0.65),
-  ],
-  state: [
-    p(/\b(state|province|rajya|prefecture|county|state ?(province|region))\b/, 0.93),
-    p(/\bregion\b/, 0.6),
-  ],
-  country: [
-    p(/\b(country|nation|desh|nationality|country ?name)\b/, 0.93),
-  ],
+  city: [p(/\b(city|town|shehar|sheher|village|municipality|suburb)\b/, 0.93), p(/\bdistrict\b/, 0.65)],
+  state: [p(/\b(state|province|rajya|prefecture|county|state ?(province|region))\b/, 0.93), p(/\bregion\b/, 0.6)],
+  country: [p(/\b(country|nation|desh|nationality|country ?name)\b/, 0.93)],
   company: [
-    p(/\b(company|organi[sz]ation|organi[sz]ation ?name|employer|firm|workplace|corporate|business ?name|institution|startup|company ?name|org ?name)\b/, 0.9, NOT_COMPANY_FIELD),
+    p(
+      /\b(company|organi[sz]ation|organi[sz]ation ?name|employer|firm|workplace|corporate|business ?name|institution|startup|company ?name|org ?name)\b/,
+      0.9,
+      NOT_COMPANY_FIELD,
+    ),
     p(/\b(business|org)\b/, 0.6),
   ],
   jobTitle: [
-    p(/\b(job ?title|designation|occupation|profession|current role|position held|job role|work title|jobtitle)\b/, 0.95),
+    p(
+      /\b(job ?title|designation|occupation|profession|current role|position held|job role|work title|jobtitle)\b/,
+      0.95,
+    ),
     p(/\bposition\b/, 0.6),
     p(/\brole\b/, 0.5),
     p(/\btitle\b/, 0.4),
@@ -105,11 +123,12 @@ export const RULES: Rules = {
     p(/\b(dob|d o b|date of birth|birth ?date|birthday|bday|born on|janm ?(tithi|din)?|date ?birth|birthdate)\b/, 0.95),
     p(/\bbirth\b/, 0.8),
   ],
-  age: [
-    p(/\b(age|umar|umr|your age)\b/, 0.88),
-  ],
+  age: [p(/\b(age|umar|umr|your age)\b/, 0.88)],
   website: [
-    p(/\b(website|web ?site|url|homepage|web ?page|portfolio|blog|linked ?in|git ?hub|web address|company site|link)\b/, 0.88),
+    p(
+      /\b(website|web ?site|url|homepage|web ?page|portfolio|blog|linked ?in|git ?hub|web address|company site|link)\b/,
+      0.88,
+    ),
     p(/\bsite\b/, 0.5),
   ],
   cardNumber: [
@@ -118,34 +137,41 @@ export const RULES: Rules = {
     p(/\b(credit|debit) card\b/, 0.7),
   ],
   cardExpiry: [
-    p(/\b(expiry|expiration|expire|expires|exp ?(date)?|valid (thru|through|till|until)|mm ?yy|exp ?(mm|yy|month|year)|expiry date|cc exp)\b/, 0.93),
+    p(
+      /\b(expiry|expiration|expire|expires|exp ?(date)?|valid (thru|through|till|until)|mm ?yy|exp ?(mm|yy|month|year)|expiry date|cc exp)\b/,
+      0.93,
+    ),
     p(/\bmm\s?\/?\s?yy(yy)?\b/, 0.85),
   ],
   cvv: [
-    p(/\b(cvv2?|cvc2?|csc|card id|cvn|security code|card (verification|security)( code| number| value)?|cvv ?(code|number))\b/, 0.95),
+    p(
+      /\b(cvv2?|cvc2?|csc|card id|cvn|security code|card (verification|security)( code| number| value)?|cvv ?(code|number))\b/,
+      0.95,
+    ),
   ],
   otp: [
-    p(/\b(otp|one ?time ?(password|pin|code|passcode)|verification code|verify code|auth(entication)? code|sms code|2fa|mfa|login code|confirmation code|enter code|passcode sent)\b/, 0.93),
+    p(
+      /\b(otp|one ?time ?(password|pin|code|passcode)|verification code|verify code|auth(entication)? code|sms code|2fa|mfa|login code|confirmation code|enter code|passcode sent)\b/,
+      0.93,
+    ),
     p(/\bcode\b/, 0.38),
   ],
-  aadhaar: [
-    p(/\b(aadhaar|aadhar|adhar|adhaar|uidai|uid|aadhaar ?(no|number|card))\b/, 0.95),
-  ],
-  pan: [
-    p(/\b(pan|pan ?(no|number|card)|permanent account number|pancard)\b/, 0.92),
-  ],
-  gstin: [
-    p(/\b(gstin|gst ?(no|number|id|in)?|gst|gstn)\b/, 0.95),
-  ],
-  ifsc: [
-    p(/\b(ifsc|ifs code|ifsc ?code|bank ifsc|ifscode)\b/, 0.96),
-  ],
+  aadhaar: [p(/\b(aadhaar|aadhar|adhar|adhaar|uidai|uid|aadhaar ?(no|number|card))\b/, 0.95)],
+  pan: [p(/\b(pan|pan ?(no|number|card)|permanent account number|pancard)\b/, 0.92)],
+  gstin: [p(/\b(gstin|gst ?(no|number|id|in)?|gst|gstn)\b/, 0.95)],
+  ifsc: [p(/\b(ifsc|ifs code|ifsc ?code|bank ifsc|ifscode)\b/, 0.96)],
   bankAccount: [
-    p(/\b(account ?(no|number|num|#|nr)|acc ?(no|number|num)|a c ?(no|number)?|bank ?account|iban|acct ?(no|number)?|savings account|current account)\b/, 0.92),
+    p(
+      /\b(account ?(no|number|num|#|nr)|acc ?(no|number|num)|a c ?(no|number)?|bank ?account|iban|acct ?(no|number)?|savings account|current account)\b/,
+      0.92,
+    ),
     p(/\baccount\b/, 0.4),
   ],
   longText: [
-    p(/\b(message|comments?|description|bio|about( you| me)?|notes?|remarks?|feedback|details|cover letter|summary|queries|query|enquiry|inquiry|suggestions?|reason|additional info(rmation)?|tell us|how can we help|experience|objective|special requests?|instructions?|your story|biography)\b/, 0.82),
+    p(
+      /\b(message|comments?|description|bio|about( you| me)?|notes?|remarks?|feedback|details|cover letter|summary|queries|query|enquiry|inquiry|suggestions?|reason|additional info(rmation)?|tell us|how can we help|experience|objective|special requests?|instructions?|your story|biography)\b/,
+      0.82,
+    ),
   ],
 };
 
@@ -185,7 +211,7 @@ export const AUTOCOMPLETE: Record<string, FieldType> = {
 /** `type` attribute -> field type (strength). */
 export const INPUT_TYPE_HINTS: Record<string, [FieldType, number]> = {
   email: ['email', 0.95],
-  password: ['password', 0.95],
+  password: ['password', 0.8],
   tel: ['phone', 0.9],
   url: ['website', 0.95],
 };
@@ -207,7 +233,11 @@ export const PATTERN_SHAPES: [RegExp, FieldType, number][] = [
 
 /** Select option vocab that identifies a country / state list. */
 export const OPTION_HINTS: [RegExp, FieldType, number][] = [
-  [/\bindia\b.*\b(united states|united kingdom|canada|australia)\b|\b(united states|united kingdom)\b.*\bindia\b/s, 'country', 0.8],
+  [
+    /\bindia\b.*\b(united states|united kingdom|canada|australia)\b|\b(united states|united kingdom)\b.*\bindia\b/s,
+    'country',
+    0.8,
+  ],
   [/\b(maharashtra|karnataka|tamil nadu|gujarat)\b/, 'state', 0.8],
   [/\b(california|texas|new york|florida)\b/, 'state', 0.7],
 ];

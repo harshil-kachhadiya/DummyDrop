@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>DummyDrop test page: every field type</title>
+    <style>
+      body {
+        font:
+          14px system-ui,
+          sans-serif;
+        max-width: 760px;
+        margin: 24px auto;
+        padding: 0 16px;
+      }
+      label {
+        display: block;
+        margin-top: 10px;
+        font-weight: 600;
+      }
+      input,
+      select,
+      textarea {
+        display: block;
+        width: 320px;
+        padding: 6px;
+        margin-top: 4px;
+        box-sizing: border-box;
+      }
+      input[type='radio'],
+      input[type='checkbox'] {
+        display: inline-block;
+        width: auto;
+      }
+      fieldset {
+        margin-top: 12px;
+        width: 320px;
+      }
+      [contenteditable] {
+        border: 1px solid #999;
+        min-height: 48px;
+        padding: 6px;
+        width: 320px;
+        margin-top: 4px;
+      }
+      .honeypot {
+        position: absolute;
+        left: -9999px;
+      }
+      h2 {
+        margin-top: 28px;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Create your account</h1>
+    <p>Local test page covering every field type DummyDrop supports.</p>
+    <form id="main-form" autocomplete="on">
+      <h2>Identity</h2>
+      <label for="first_name">First name</label>
+      <input id="first_name" name="first_name" />
+      <label for="last_name">Last name</label>
+      <input id="last_name" name="last_name" />
+      <label for="email">Email address</label>
+      <input id="email" name="email" type="email" required />
+      <label for="username">Username</label>
+      <input id="username" name="username" maxlength="20" />
+      <label for="password">Password</label>
+      <input id="password" name="password" type="password" autocomplete="new-password" />
+      <label for="confirm_password">Confirm password</label>
+      <input id="confirm_password" name="confirm_password" type="password" autocomplete="new-password" />
+      <label for="phone">Mobile number</label>
+      <input id="phone" name="mobile" type="tel" maxlength="10" pattern="[6-9][0-9]{9}" />
+      <label for="dob">Date of birth</label>
+      <input id="dob" name="dob" type="date" max="2008-01-01" />
+      <label for="age">Age</label>
+      <input id="age" name="age" type="number" min="18" max="60" step="1" />
+      <label for="website">Website</label>
+      <input id="website" name="website" type="url" />
+
+      <h2>Address</h2>
+      <label for="address1">Address line 1</label>
+      <input id="address1" name="address1" />
+      <label for="address2">Address line 2</label>
+      <input id="address2" name="address2" />
+      <label for="city">City</label>
+      <input id="city" name="city" />
+      <label for="state">State</label>
+      <select id="state" name="state">
+        <option value="">Select state</option>
+        <option value="MH">Maharashtra</option>
+        <option value="KA">Karnataka</option>
+        <option value="GJ">Gujarat</option>
+        <option value="DL">Delhi</option>
+      </select>
+      <label for="country">Country</label>
+      <select id="country" name="country">
+        <option value="">-- Select country --</option>
+        <option value="US">United States</option>
+        <option value="IN">India</option>
+        <option value="GB">United Kingdom</option>
+      </select>
+      <label for="pincode">Pincode</label>
+      <input id="pincode" name="pincode" maxlength="6" inputmode="numeric" />
+
+      <h2>Work</h2>
+      <label for="company">Company</label>
+      <input id="company" name="company" />
+      <label for="job_title">Job title</label>
+      <input id="job_title" name="job_title" />
+      <label for="meeting_time">Preferred time</label>
+      <input id="meeting_time" name="meeting_time_x" type="time" min="09:00" max="17:00" step="900" />
+      <label for="meeting">Meeting (date and time)</label>
+      <input id="meeting" name="meeting_x" type="datetime-local" min="2026-11-01T09:00" max="2026-11-30T17:00" />
+      <label for="message">Message</label>
+      <textarea id="message" name="message" rows="3" maxlength="200"></textarea>
+      <label id="bio-label" for="bio">Bio</label>
+      <div id="bio" contenteditable="true" role="textbox" aria-labelledby="bio-label"></div>
+
+      <h2>Choices</h2>
+      <fieldset>
+        <legend>Gender</legend>
+        <label><input type="radio" name="gender" value="m" /> Male</label>
+        <label><input type="radio" name="gender" value="f" /> Female</label>
+        <label><input type="radio" name="gender" value="o" /> Other</label>
+      </fieldset>
+      <label><input id="terms" type="checkbox" name="terms" required /> I agree to the terms and conditions</label>
+      <label><input id="newsletter" type="checkbox" name="newsletter" checked /> Subscribe to the newsletter</label>
+
+      <h2>Payment (test cards only)</h2>
+      <label for="cardnumber">Card number</label>
+      <input id="cardnumber" name="cardnumber" autocomplete="cc-number" inputmode="numeric" />
+      <label for="expiry">Expiry date (MM/YY)</label>
+      <input id="expiry" name="expiry" autocomplete="cc-exp" placeholder="MM / YY" maxlength="5" />
+      <label for="cvv">CVV</label>
+      <input id="cvv" name="cvv" maxlength="3" />
+      <label for="otp">OTP</label>
+      <input id="otp" name="otp" maxlength="6" inputmode="numeric" />
+
+      <h2>Indian IDs and banking</h2>
+      <label for="aadhaar">Aadhaar number</label>
+      <input id="aadhaar" name="aadhaar" maxlength="12" />
+      <label for="pan">PAN</label>
+      <input id="pan" name="pan" maxlength="10" pattern="[A-Z]{5}[0-9]{4}[A-Z]" />
+      <label for="gstin">GSTIN</label>
+      <input id="gstin" name="gstin" maxlength="15" />
+      <label for="ifsc">IFSC code</label>
+      <input id="ifsc" name="ifsc" maxlength="11" pattern="[A-Z]{4}0[A-Z0-9]{6}" />
+      <label for="account">Bank account number</label>
+      <input id="account" name="account_number" />
+
+      <h2>Should never be filled</h2>
+      <label for="mystery">Mystery field</label>
+      <input id="mystery" name="fld_7731" />
+      <label for="disabled_field">Disabled field</label>
+      <input id="disabled_field" name="disabled_field" disabled />
+      <label for="readonly_field">Read-only field</label>
+      <input id="readonly_field" name="readonly_field" readonly value="locked" />
+      <input type="hidden" id="csrf" name="csrf" value="token" />
+      <input
+        class="honeypot"
+        id="honeypot"
+        name="email_confirm_hp"
+        tabindex="-1"
+        autocomplete="off"
+        aria-hidden="true"
+      />
+
+      <p><button type="submit" id="submit">Create account</button></p>
+    </form>
+    <script>
+      window.__submitted = 0;
+      document.getElementById('main-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        window.__submitted++;
+      });
+    </script>
+  </body>
+</html>

@@ -15,9 +15,16 @@ export function StateView({
   tone?: 'neutral' | 'warn' | 'danger';
 }) {
   const color =
-    tone === 'danger' ? 'bg-danger-soft text-danger' : tone === 'warn' ? 'bg-warn-soft text-warn' : 'bg-accent-soft text-accent-text';
+    tone === 'danger'
+      ? 'bg-danger-soft text-danger'
+      : tone === 'warn'
+        ? 'bg-warn-soft text-warn'
+        : 'bg-accent-soft text-accent-text';
   return (
-    <div className="anim-fade flex h-full flex-col items-center justify-center px-8 text-center" data-testid="state-view">
+    <div
+      className="anim-fade flex h-full flex-col items-center justify-center px-8 text-center"
+      data-testid="state-view"
+    >
       <span className={`mb-4 grid h-12 w-12 place-items-center rounded-full ${color}`}>{icon}</span>
       <h2 className="m-0 text-[15px] font-semibold">{title}</h2>
       <p className="m-0 mt-1.5 max-w-[280px] text-[13px] leading-relaxed text-muted">{message}</p>

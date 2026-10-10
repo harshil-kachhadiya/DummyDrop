@@ -147,7 +147,10 @@ export const FIXTURES: Fixture[] = [
   ['state', { inputType: T, name: 'state', label: 'State' }],
   ['state', { inputType: 'select', name: 'state', label: 'State / Province' }],
   ['state', { inputType: T, autocomplete: 'address-level1' }],
-  ['state', { inputType: 'select', name: 'billing_state', optionsText: 'Select Maharashtra Karnataka Tamil Nadu Gujarat' }],
+  [
+    'state',
+    { inputType: 'select', name: 'billing_state', optionsText: 'Select Maharashtra Karnataka Tamil Nadu Gujarat' },
+  ],
   ['state', { inputType: T, name: 'province' }],
   ['state', { inputType: T, name: 'region', label: 'Region' }],
   ['state', { inputType: 'select', optionsText: 'Choose California Texas New York Florida' }],

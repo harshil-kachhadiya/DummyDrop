@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Constraints</title>
+  </head>
+  <body style="font: 14px system-ui; max-width: 520px; margin: 24px auto">
+    <h1>Strict fields</h1>
+    <form>
+      <label for="c_email" style="display: block; font-weight: 600">Email (max 5 chars)</label>
+      <input id="c_email" name="email" type="email" maxlength="5" style="display: block; width: 300px; padding: 6px" />
+      <label for="c_phone" style="display: block; font-weight: 600; margin-top: 8px">Mobile number (+91 pattern)</label>
+      <input
+        id="c_phone"
+        name="mobile"
+        pattern="\+91[6-9][0-9]{9}"
+        style="display: block; width: 300px; padding: 6px"
+      />
+      <label for="c_age" style="display: block; font-weight: 600; margin-top: 8px">Age (step 5)</label>
+      <input
+        id="c_age"
+        name="age"
+        type="number"
+        min="20"
+        max="60"
+        step="5"
+        style="display: block; width: 300px; padding: 6px"
+      />
+      <label for="c_pin" style="display: block; font-weight: 600; margin-top: 8px">Pincode (4 digits only)</label>
+      <input id="c_pin" name="pincode" maxlength="4" style="display: block; width: 300px; padding: 6px" />
+      <label for="c_pw" style="display: block; font-weight: 600; margin-top: 8px">Password (8 chars max)</label>
+      <input
+        id="c_pw"
+        name="password"
+        type="password"
+        maxlength="8"
+        autocomplete="new-password"
+        style="display: block; width: 300px; padding: 6px"
+      />
+    </form>
+  </body>
+</html>

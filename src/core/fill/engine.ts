@@ -1,15 +1,7 @@
 import { hashSeed, produceValue, Rng } from '../generators';
 import type { FieldScanner } from '../scanner/scanner';
 import type { ScannedField } from '../scanner/types';
-import {
-  restore,
-  writeChecked,
-  writeEditable,
-  writeRadio,
-  writeSelect,
-  writeText,
-  type Snapshot,
-} from './apply';
+import { restore, writeChecked, writeEditable, writeRadio, writeSelect, writeText, type Snapshot } from './apply';
 import { decideCheckbox, pickOption, pickRadio } from './choices';
 import type { FillItem, FillRequest, FillResult } from './types';
 
@@ -85,10 +77,14 @@ export class FillEngine {
 
     const rng = new Rng((req.seed + hashSeed(item.id)) >>> 0);
     switch (field.kind) {
-      case 'select': return this.fillSelect(item, field, elements[0] as HTMLSelectElement, req, rng, snaps);
-      case 'radio': return this.fillRadio(item, field, elements as HTMLInputElement[], rng, snaps);
-      case 'checkbox': return this.fillCheckbox(item, field, elements[0] as HTMLInputElement, snaps);
-      default: return this.fillText(item, field, elements[0] as HTMLElement, req, rng, snaps);
+      case 'select':
+        return this.fillSelect(item, field, elements[0] as HTMLSelectElement, req, rng, snaps);
+      case 'radio':
+        return this.fillRadio(item, field, elements as HTMLInputElement[], rng, snaps);
+      case 'checkbox':
+        return this.fillCheckbox(item, field, elements[0] as HTMLInputElement, snaps);
+      default:
+        return this.fillText(item, field, elements[0] as HTMLElement, req, rng, snaps);
     }
   }
 

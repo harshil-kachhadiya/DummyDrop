@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Shadow DOM test page</title>
+  </head>
+  <body style="font: 14px system-ui; max-width: 760px; margin: 24px auto">
+    <h1>Shadow DOM</h1>
+    <signup-card></signup-card>
+    <script>
+      class PhoneField extends HTMLElement {
+        connectedCallback() {
+          const root = this.attachShadow({ mode: 'open' });
+          root.innerHTML =
+            '<label style="display:block;font-weight:600;margin-top:8px" for="p">Mobile number</label>' +
+            '<input id="p" name="mobile" type="tel" maxlength="10" style="display:block;width:280px;padding:6px" />';
+        }
+      }
+      class SignupCard extends HTMLElement {
+        connectedCallback() {
+          const root = this.attachShadow({ mode: 'open' });
+          root.innerHTML =
+            '<style>label{display:block;font-weight:600;margin-top:8px}input{display:block;width:280px;padding:6px}</style>' +
+            '<form>' +
+            '<label for="e">Email address</label><input id="e" name="email" type="email" />' +
+            '<label for="fn">First name</label><input id="fn" name="first_name" />' +
+            '<phone-field></phone-field>' +
+            '</form>';
+        }
+      }
+      customElements.define('phone-field', PhoneField);
+      customElements.define('signup-card', SignupCard);
+    </script>
+  </body>
+</html>

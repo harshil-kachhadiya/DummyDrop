@@ -57,12 +57,20 @@ export function DataCard({ settings, save, now }: { settings: Settings; save: Sa
                 <span className="flex-1 text-[13px] font-medium">{FIELD_LABELS[t]}</span>
                 {values.length > 0 && <Chip>{values.length} saved</Chip>}
                 <Chip tone={mode === 'dummy' ? 'neutral' : 'accent'}>{MODE_LABEL[mode]}</Chip>
-                <span aria-hidden="true" className={`text-muted transition-transform duration-150 ${expanded ? 'rotate-90' : ''}`}>
+                <span
+                  aria-hidden="true"
+                  className={`text-muted transition-transform duration-150 ${expanded ? 'rotate-90' : ''}`}
+                >
                   ›
                 </span>
               </button>
               {expanded && (
-                <div id={panelId} role="region" aria-label={`${FIELD_LABELS[t]} settings`} className="bg-surface px-4 py-4">
+                <div
+                  id={panelId}
+                  role="region"
+                  aria-label={`${FIELD_LABELS[t]} settings`}
+                  className="bg-surface px-4 py-4"
+                >
                   <div className="mb-4">
                     <Segmented
                       name={`mode-${t}`}

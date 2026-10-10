@@ -1,14 +1,6 @@
 import type { FieldType } from '../types';
 import { gstinCheckChar, verhoeffCheckDigit } from './checksums';
-import {
-  BANK_CODES,
-  COMPANY_WORDS,
-  JOB_TITLES,
-  LOCALES,
-  LOREM_WORDS,
-  type City,
-  type LocaleId,
-} from './locales';
+import { BANK_CODES, COMPANY_WORDS, JOB_TITLES, LOCALES, LOREM_WORDS, type City, type LocaleId } from './locales';
 import type { Rng } from './rng';
 
 export type GeneratedType = Exclude<FieldType, 'unknown'>;
@@ -109,13 +101,7 @@ export function generatePassword(rng: Rng, rules: PasswordRules, length = rules.
 export function generateUsername(rng: Rng, first: string, last: string): string {
   const f = slug(first);
   const l = slug(last);
-  const base = rng.pick([
-    `${f}${l}`,
-    `${f}.${l}`,
-    `${f}_${l}`,
-    `${f.charAt(0)}${l}`,
-    `${f}${l.charAt(0)}`,
-  ]);
+  const base = rng.pick([`${f}${l}`, `${f}.${l}`, `${f}_${l}`, `${f.charAt(0)}${l}`, `${f}${l.charAt(0)}`]);
   const suffix = rng.digits(rng.int(2, 3));
   const trimmed = base.slice(0, 20 - suffix.length).replace(/[._]+$/, '');
   let name = `${trimmed}${suffix}`;
@@ -189,9 +175,7 @@ export function generateIdentity(rng: Rng, opts: GeneratorOptions): Identity {
   const company = `${rng.pick(COMPANY_WORDS)} ${rng.pick(locale.companySuffixes)}`;
   const streetNo = rng.int(1, 240);
   const address1 =
-    opts.locale === 'IN'
-      ? `${streetNo}, ${rng.pick(locale.streets)}`
-      : `${streetNo} ${rng.pick(locale.streets)}`;
+    opts.locale === 'IN' ? `${streetNo}, ${rng.pick(locale.streets)}` : `${streetNo} ${rng.pick(locale.streets)}`;
 
   const values: Record<GeneratedType, string> = {
     firstName,
@@ -234,4 +218,3 @@ export function generateIdentity(rng: Rng, opts: GeneratorOptions): Identity {
     cityInfo,
   };
 }
-

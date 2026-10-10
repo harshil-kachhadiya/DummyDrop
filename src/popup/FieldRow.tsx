@@ -49,12 +49,18 @@ function Confidence({ value, type, manual }: { value: number; type: FieldType; m
 function kindMeta(tf: TrackedField): string {
   const { field } = tf;
   switch (field.kind) {
-    case 'select': return `Dropdown · ${field.options?.filter((o) => !o.placeholder).length ?? 0} options`;
-    case 'radio': return `Radio group · ${field.options?.length ?? 0} options`;
-    case 'checkbox': return 'Checkbox';
-    case 'textarea': return 'Text area';
-    case 'contenteditable': return 'Rich text';
-    default: return field.inputType === 'text' ? 'Text' : field.inputType.replace('-', ' ');
+    case 'select':
+      return `Dropdown · ${field.options?.filter((o) => !o.placeholder).length ?? 0} options`;
+    case 'radio':
+      return `Radio group · ${field.options?.length ?? 0} options`;
+    case 'checkbox':
+      return 'Checkbox';
+    case 'textarea':
+      return 'Text area';
+    case 'contenteditable':
+      return 'Rich text';
+    default:
+      return field.inputType === 'text' ? 'Text' : field.inputType.replace('-', ' ');
   }
 }
 
@@ -166,7 +172,11 @@ function FieldRowImpl({ tf, checked, type, remembered, outcome, hovered, onToggl
           </span>
           <span className="mt-0.5 flex items-center gap-1.5 text-[11px] text-muted">
             {showMeter && (
-              <Confidence value={field.detection.confidence} type={type} manual={remembered || type !== field.detection.type} />
+              <Confidence
+                value={field.detection.confidence}
+                type={type}
+                manual={remembered || type !== field.detection.type}
+              />
             )}
             <span className="truncate">{kindMeta(tf)}</span>
             {field.risk && (

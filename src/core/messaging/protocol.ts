@@ -16,7 +16,13 @@ export type ToFrame =
 /** Frame -> popup. */
 export type FromFrame =
   /** Sent in reply to `scan` and again whenever the page's fields change. */
-  | { t: 'fields'; fields: ScannedField[]; undoCount: number }
+  | {
+      t: 'fields';
+      fields: ScannedField[];
+      undoCount: number;
+      /** Origins of visible iframes from other sites that this frame cannot look into. */
+      blockedFrames: string[];
+    }
   /** The user is hovering a field on the page (null = left it). */
   | { t: 'hover'; id: string | null }
   | { t: 'fill-result'; requestId: string; results: FillResult[] }

@@ -33,9 +33,7 @@ const FORM = `
 const rows = () => screen.findAllByTestId('field-row');
 /** The popup row for a field label (the test page shares the document, so don't search by text alone). */
 const row = (name: string): HTMLElement => {
-  const found = screen
-    .getAllByTestId('field-row')
-    .find((r) => r.querySelector('label span')?.textContent === name);
+  const found = screen.getAllByTestId('field-row').find((r) => r.querySelector('label span')?.textContent === name);
   if (!found) throw new Error(`no row labelled ${name}`);
   return found;
 };
@@ -81,7 +79,9 @@ describe('first run and special states', () => {
   });
 
   it('shows a blocked-site state and lets the user allow the site', async () => {
-    open(FORM, { settings: { ...ONBOARDED, siteRules: { mode: 'blocklist', blocklist: ['example.com'], allowlist: [] } } });
+    open(FORM, {
+      settings: { ...ONBOARDED, siteRules: { mode: 'blocklist', blocklist: ['example.com'], allowlist: [] } },
+    });
     expect(await screen.findByText('DummyDrop is off for shop.example.com')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Allow on this site' }));
     expect(await screen.findAllByTestId('field-row')).toHaveLength(3);
@@ -186,7 +186,9 @@ describe('field list', () => {
   });
 
   it('keeps risky sign-in fields unticked and skips them in Fill all', async () => {
-    open(`<label>Customer ID <input name="cid"></label><input type="password" autocomplete="current-password" aria-label="Password">`);
+    open(
+      `<label>Customer ID <input name="cid"></label><input type="password" autocomplete="current-password" aria-label="Password">`,
+    );
     await rows();
     expect(screen.getAllByText('Sign-in')).toHaveLength(2);
     for (const box of screen.getAllByRole('checkbox')) expect(box).not.toBeChecked();
@@ -256,7 +258,11 @@ describe('filling and undo', () => {
 
   it('uses saved values per the data-source override', async () => {
     open(FORM, {
-      settings: { ...ONBOARDED, modes: { email: 'mine' }, values: { email: ['mine@example.org', 'second@example.org'] } },
+      settings: {
+        ...ONBOARDED,
+        modes: { email: 'mine' },
+        values: { email: ['mine@example.org', 'second@example.org'] },
+      },
     });
     await rows();
     await userEvent.click(screen.getByRole('button', { name: /Fill selected/ }));
@@ -337,5 +343,41 @@ describe('manual type choice', () => {
     await user.click(within(row('Email')).getByRole('button', { name: /Type for Email/ }));
     await user.selectOptions(within(row('Email')).getByRole('combobox'), 'unknown');
     expect(within(row('Email')).getByRole('checkbox')).not.toBeChecked();
+  });
+});
+
+describe('frames from other sites', () => {
+  const PAGE = `<label for="e">Email</label><input id="e" name="email" type="email">
+                <iframe id="pay" src="https://pay.example.net/card" width="300" height="200"></iframe>`;
+
+  function openWithOpaqueFrame(opts: { denyAccess?: boolean } = {}) {
+    current = createTestEnv({ html: PAGE, settings: ONBOARDED, ...opts });
+    Object.defineProperty(page().getElementById('pay') as HTMLIFrameElement, 'contentDocument', { get: () => null });
+    render(<PopupApp env={current.env} />);
+    return current;
+  }
+
+  it('offers per-site access and requests exactly those origins on click', async () => {
+    const t = openWithOpaqueFrame();
+    const notice = await screen.findByTestId('frame-access');
+    expect(notice).toHaveTextContent('pay.example.net');
+    await userEvent.click(within(notice).getByRole('button', { name: 'Allow access' }));
+    expect(t.requested).toEqual([['https://pay.example.net']]);
+    await waitFor(() => expect(screen.queryByTestId('frame-access')).not.toBeInTheDocument());
+  });
+
+  it('explains when access was declined and keeps offering it', async () => {
+    openWithOpaqueFrame({ denyAccess: true });
+    const notice = await screen.findByTestId('frame-access');
+    await userEvent.click(within(notice).getByRole('button', { name: 'Allow access' }));
+    expect(await within(screen.getByTestId('frame-access')).findByRole('alert')).toHaveTextContent(
+      "Access wasn't granted",
+    );
+  });
+
+  it('shows no notice when there are no blocked frames', async () => {
+    open(FORM);
+    await rows();
+    expect(screen.queryByTestId('frame-access')).not.toBeInTheDocument();
   });
 });

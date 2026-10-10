@@ -8,7 +8,9 @@ import { Card, Chip, Field, TextInput } from '../../ui/form';
 import { Button, Dialog } from '../../ui/primitives';
 import type { SaveFn } from '../types';
 
-const PROFILE_TYPES = FIELD_TYPES.filter((t): t is Exclude<FieldType, 'unknown'> => t !== 'unknown' && t !== 'longText');
+const PROFILE_TYPES = FIELD_TYPES.filter(
+  (t): t is Exclude<FieldType, 'unknown'> => t !== 'unknown' && t !== 'longText',
+);
 const MAX_PROFILES = 100;
 
 function uniqueName(base: string, profiles: Profile[]): string {
@@ -268,7 +270,11 @@ export function ProfilesCard({ settings, save, now }: { settings: Settings; save
         )}
       </div>
 
-      <Dialog open={confirmDelete && selected !== null} onClose={() => setConfirmDelete(false)} title="Delete this profile?">
+      <Dialog
+        open={confirmDelete && selected !== null}
+        onClose={() => setConfirmDelete(false)}
+        title="Delete this profile?"
+      >
         <p className="m-0 mt-2 text-[13px] leading-relaxed text-muted">
           “{selected?.name}” and the values saved in it will be removed. This can&apos;t be undone.
         </p>

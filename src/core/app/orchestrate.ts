@@ -1,3 +1,4 @@
+import { decideCheckbox } from '../fill/choices';
 import { planFill, summarize, type FieldOutcome, type FillSummary, type TrackedField } from '../fill';
 import { customValuesForMode, generateIdentity, hashSeed, Rng, type GeneratorOptions } from '../generators';
 import { isCardType } from '../detection';
@@ -30,12 +31,25 @@ export function isDefaultSelected(tf: TrackedField): boolean {
   return field.detection.type !== 'unknown' && !field.detection.needsReview;
 }
 
-/** Keys for "Fill all": every field whose type is known (undetected ones need a manual choice). */
+/** Controls whose own kind says what to put in them, even when the label is unrecognised. */
+const SELF_DESCRIBING_INPUTS = new Set(['date', 'time', 'datetime-local', 'month']);
+
+/**
+ * Keys for "Fill all": every field whose type is known, plus dropdowns, radio groups and
+ * date/time pickers. Undetected text fields need a manual choice first.
+ */
 export function fillAllKeys(fields: TrackedField[], choices: SiteChoices | undefined): Set<string> {
   const keys = new Set<string>();
   for (const tf of fields) {
     const known = effectiveType(tf, choices) !== 'unknown';
-    if (known || tf.field.kind === 'select' || tf.field.kind === 'radio') keys.add(tf.key);
+    const { kind, inputType } = tf.field;
+    // Checkboxes only when their meaning is clear (terms, required, marketing opt-ins).
+    const clearCheckbox =
+      kind === 'checkbox' &&
+      'checked' in decideCheckbox(`${tf.field.label} ${tf.field.name ?? ''}`, Boolean(tf.field.constraints.required));
+    if (known || kind === 'select' || kind === 'radio' || clearCheckbox || SELF_DESCRIBING_INPUTS.has(inputType)) {
+      keys.add(tf.key);
+    }
   }
   return keys;
 }
@@ -93,7 +107,11 @@ export function randomSeed(): number {
 }
 
 /** Do the targeted fields include card details? Used for the one-time warning. */
-export function targetsCardFields(fields: TrackedField[], keys: ReadonlySet<string>, choices: SiteChoices | undefined): boolean {
+export function targetsCardFields(
+  fields: TrackedField[],
+  keys: ReadonlySet<string>,
+  choices: SiteChoices | undefined,
+): boolean {
   return fields.some((tf) => keys.has(tf.key) && isCardType(effectiveType(tf, choices)));
 }
 
@@ -144,6 +162,8 @@ export function reconcileSelection(prev: Selection, fields: TrackedField[]): Sel
     if (isDefaultSelected(tf)) selected.add(tf.key);
   }
   const same =
-    seen.size === prev.seen.size && selected.size === prev.selected.size && [...selected].every((k) => prev.selected.has(k));
+    seen.size === prev.seen.size &&
+    selected.size === prev.selected.size &&
+    [...selected].every((k) => prev.selected.has(k));
   return same ? prev : { selected, seen };
 }

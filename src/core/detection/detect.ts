@@ -1,12 +1,5 @@
 import type { FieldType } from '../types';
-import {
-  AUTOCOMPLETE,
-  INPUT_TYPE_HINTS,
-  OPTION_HINTS,
-  PATTERN_SHAPES,
-  PLACEHOLDER_SHAPES,
-  RULES,
-} from './rules';
+import { AUTOCOMPLETE, INPUT_TYPE_HINTS, OPTION_HINTS, PATTERN_SHAPES, PLACEHOLDER_SHAPES, RULES } from './rules';
 import { normalize, type Candidate, type Detection, type Signals } from './signals';
 
 /** How much we trust each source of text. */
@@ -106,7 +99,7 @@ export function detectFieldType(sig: Signals): Detection {
   }
   const second = scored[1]?.score ?? 0;
   // A close runner-up lowers confidence: the field is ambiguous.
-  const confidence = Math.max(0, Math.min(1, top.score - 0.5 * second));
+  const confidence = Math.max(0, Math.min(1, top.score - 0.35 * second));
   return {
     type: top.type,
     confidence,

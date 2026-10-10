@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Delayed forms</title>
+  </head>
+  <body style="font: 14px system-ui; max-width: 760px; margin: 24px auto">
+    <h1>Forms that appear later</h1>
+    <p id="status">Loading...</p>
+    <div id="slot-1"></div>
+    <button id="show-second" type="button">Show second form</button>
+    <div id="slot-2"></div>
+    <script>
+      setTimeout(function () {
+        document.getElementById('slot-1').innerHTML =
+          '<form><label for="d_email" style="display:block;font-weight:600">Delayed email</label>' +
+          '<input id="d_email" name="email" type="email" style="display:block;width:300px;padding:6px" /></form>';
+        document.getElementById('status').textContent = 'First form loaded';
+      }, 1500);
+      document.getElementById('show-second').addEventListener('click', function () {
+        document.getElementById('slot-2').innerHTML =
+          '<form><label for="d_phone" style="display:block;font-weight:600">Clicked mobile number</label>' +
+          '<input id="d_phone" name="mobile" type="tel" maxlength="10" style="display:block;width:300px;padding:6px" /></form>';
+      });
+    </script>
+  </body>
+</html>

@@ -13,15 +13,20 @@
     "lint": "eslint . --max-warnings 0",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:e2e": "playwright test",
+    "test:e2e": "npm run build:e2e && playwright test",
     "check": "npm run typecheck && npm run lint && npm run test && npm run build",
-    "harness": "vite --config tests/harness/vite.config.ts"
+    "harness": "vite --config tests/harness/vite.config.ts",
+    "build:e2e": "cross-env DD_E2E=1 wxt build",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test:real": "npm run build:e2e && playwright test -c playwright.manual.config.ts"
   },
   "dependencies": {
     "react": "^18.3.1",
     "react-dom": "^18.3.1"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.13.0",
     "@eslint/js": "^9.39.5",
     "@playwright/test": "^1.64.0",
     "@tailwindcss/vite": "^4.3.3",
@@ -30,17 +35,21 @@
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.7",
     "@types/chrome": "^0.3.5",
+    "@types/node": "^22.20.5",
     "@types/react": "^18.3.31",
     "@types/react-dom": "^18.3.7",
     "@wxt-dev/module-react": "^1.2.2",
+    "cross-env": "^10.1.0",
     "eslint": "^9.39.5",
     "eslint-plugin-react-hooks": "^7.1.1",
     "globals": "^17.13.0",
     "jsdom": "^29.1.1",
+    "prettier": "^3.9.10",
     "tailwindcss": "^4.3.3",
     "typescript": "5.7",
     "typescript-eslint": "^8.71.1",
     "vitest": "^5.0.3",
+    "vue": "3.5",
     "wxt": "^0.21.4"
   }
 }

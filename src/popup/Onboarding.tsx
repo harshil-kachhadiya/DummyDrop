@@ -32,7 +32,9 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
         </Button>
       </div>
       <div key={step} className="anim-fade flex flex-1 flex-col items-center justify-center px-9 text-center">
-        <span className="mb-5 grid h-16 w-16 place-items-center rounded-2xl bg-accent-soft text-accent-text">{s.icon}</span>
+        <span className="mb-5 grid h-16 w-16 place-items-center rounded-2xl bg-accent-soft text-accent-text">
+          {s.icon}
+        </span>
         <h1 className="m-0 text-lg font-semibold">{s.title}</h1>
         <p className="m-0 mt-2 text-[13px] leading-relaxed text-muted">{s.body}</p>
       </div>

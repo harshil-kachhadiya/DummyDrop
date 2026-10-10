@@ -23,9 +23,10 @@ describe('field type detection fixtures', () => {
     const desc = JSON.stringify(signals);
     it(`#${i + 1} ${expected} <- ${desc}`, () => {
       const d = detectFieldType(sig(signals));
-      expect(d.type, `got ${d.type} (${d.confidence.toFixed(2)}) alt ${d.alternatives.slice(0, 2).map((a) => a.type)}`).toBe(
-        expected,
-      );
+      expect(
+        d.type,
+        `got ${d.type} (${d.confidence.toFixed(2)}) alt ${d.alternatives.slice(0, 2).map((a) => a.type)}`,
+      ).toBe(expected);
     });
   });
 
@@ -36,6 +37,15 @@ describe('field type detection fixtures', () => {
 });
 
 describe('confidence', () => {
+  it('does not ask for review on clear fields (label plus name or autocomplete agree)', () => {
+    const flagged = FIXTURES.filter(([expected, s]) => {
+      if (expected === 'unknown') return false;
+      const agreeing = [s.label, s.name, s.id, s.ariaLabel].filter(Boolean).length >= 2 || Boolean(s.autocomplete);
+      return agreeing && detectFieldType(sig(s)).needsReview;
+    }).map(([e, s]) => `${e} ${JSON.stringify(s)}`);
+    expect(flagged).toEqual([]);
+  });
+
   it('is high for explicit signals and flags review for weak ones', () => {
     const strong = detectFieldType(sig({ inputType: 'email', name: 'email', label: 'Email', autocomplete: 'email' }));
     expect(strong.confidence).toBeGreaterThan(0.9);

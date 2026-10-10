@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Frames test page</title>
+    <style>
+      body {
+        font: 14px system-ui;
+        max-width: 760px;
+        margin: 24px auto;
+      }
+      label {
+        display: block;
+        margin-top: 8px;
+        font-weight: 600;
+      }
+      input {
+        display: block;
+        width: 300px;
+        padding: 6px;
+      }
+      iframe {
+        display: block;
+        margin: 12px 0;
+        border: 1px solid #888;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Frames</h1>
+    <label for="top_email">Top email</label>
+    <input id="top_email" name="email" type="email" />
+    <h3>Same-origin iframe</h3>
+    <iframe id="same" src="/frame-form.html" width="320" height="200" title="same origin"></iframe>
+    <h3>Cross-origin iframe (different port and host)</h3>
+    <iframe
+      id="cross"
+      src="http://127.0.0.1:4101/frame-form.html"
+      width="320"
+      height="200"
+      title="cross origin"
+    ></iframe>
+    <h3>Nested iframes</h3>
+    <iframe id="nested" src="/frame-nested.html" width="360" height="340" title="nested"></iframe>
+  </body>
+</html>

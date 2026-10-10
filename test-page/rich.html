@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Rich text editor</title>
+  </head>
+  <body style="font: 14px system-ui; max-width: 520px; margin: 24px auto">
+    <h1>Editor</h1>
+    <label id="ed-label" style="display: block; font-weight: 600">Description</label>
+    <div
+      id="editor"
+      contenteditable="true"
+      role="textbox"
+      aria-labelledby="ed-label"
+      style="border: 1px solid #888; min-height: 80px; padding: 6px"
+    ></div>
+    <pre id="model">{}</pre>
+    <script>
+      // A framework-style editor: its model only updates from input events.
+      var model = { text: '', inputEvents: 0, beforeInputEvents: 0 };
+      var ed = document.getElementById('editor');
+      ed.addEventListener('beforeinput', function () {
+        model.beforeInputEvents++;
+      });
+      ed.addEventListener('input', function () {
+        model.text = ed.textContent;
+        model.inputEvents++;
+        render();
+      });
+      function render() {
+        document.getElementById('model').textContent = JSON.stringify(model);
+      }
+      render();
+    </script>
+  </body>
+</html>

@@ -4,7 +4,9 @@ import reactHooks from 'eslint-plugin-react-hooks';
 import globals from 'globals';
 
 export default tseslint.config(
-  { ignores: ['.output', '.wxt', 'node_modules', 'test-page', 'playwright-report'] },
+  {
+    ignores: ['.output', '.output-e2e', '.wxt', 'node_modules', 'test-page', 'test-results', 'playwright-report'],
+  },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
@@ -16,5 +18,15 @@ export default tseslint.config(
       'no-console': 'error',
       'no-alert': 'error',
     },
+  },
+  {
+    // Playwright fixtures are not React: `use(...)` and `({}, use)` are its documented API.
+    files: ['tests/e2e/**/*.ts'],
+    rules: { 'react-hooks/rules-of-hooks': 'off', 'no-empty-pattern': 'off' },
+  },
+  {
+    // Node tooling scripts may print to the terminal.
+    files: ['scripts/**/*.mjs'],
+    languageOptions: { globals: { ...globals.node, ...globals.browser, chrome: 'readonly' } },
   },
 );

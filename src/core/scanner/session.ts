@@ -86,7 +86,12 @@ export class FrameSession {
   }
 
   private fieldsMessage(): FromFrame {
-    return { t: 'fields', fields: this.scanner.scan(), undoCount: this.engine.undoCount };
+    return {
+      t: 'fields',
+      fields: this.scanner.scan(),
+      undoCount: this.engine.undoCount,
+      blockedFrames: this.scanner.blockedFrames(),
+    };
   }
 
   private sendFields(): void {

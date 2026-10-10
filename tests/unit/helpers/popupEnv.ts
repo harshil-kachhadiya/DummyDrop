@@ -10,7 +10,7 @@ function linkedPorts() {
   const toPopup: ((m: FromFrame) => void)[] = [];
   const popupDisc: (() => void)[] = [];
   const frameDisc: (() => void)[] = [];
-  const copy = <T,>(m: T): T => JSON.parse(JSON.stringify(m)) as T;
+  const copy = <T>(m: T): T => JSON.parse(JSON.stringify(m)) as T;
   const popup: FramePort = {
     postMessage: (m) => queueMicrotask(() => toFrame.forEach((cb) => cb(copy(m)))),
     disconnect: () => frameDisc.forEach((cb) => cb()),
@@ -32,6 +32,8 @@ export interface TestEnv {
   env: PopupEnv;
   kv: KV;
   openOptions: ReturnType<typeof vi.fn>;
+  /** Origin lists passed to frameAccess.request(). */
+  requested: string[][];
   destroy(): void;
 }
 
@@ -40,7 +42,14 @@ export interface TestEnv {
  * FrameSession and message protocol (as the real scanner would be).
  */
 export function createTestEnv(
-  opts: { html?: string; url?: string; kv?: KV; settings?: Record<string, unknown>; hangScan?: boolean } = {},
+  opts: {
+    html?: string;
+    url?: string;
+    kv?: KV;
+    settings?: Record<string, unknown>;
+    hangScan?: boolean;
+    denyAccess?: boolean;
+  } = {},
 ): TestEnv {
   const frame = document.createElement('iframe');
   document.body.appendChild(frame);
@@ -64,18 +73,30 @@ export function createTestEnv(
     },
   };
   const openOptions = vi.fn();
+  const granted = new Set<string>();
+  const requested: string[][] = [];
   const env: PopupEnv = {
     getActiveTab: () => Promise.resolve({ id: 1, url: opts.url ?? 'https://shop.example.com/signup' }),
     tabApi,
     settings: new SettingsStore(kv),
     sites: new SitesStore(kv),
     openOptions,
+    frameAccess: {
+      has: (origin) => Promise.resolve(granted.has(origin)),
+      request: (origins) => {
+        requested.push(origins);
+        if (opts.denyAccess) return Promise.resolve(false);
+        origins.forEach((o) => granted.add(o));
+        return Promise.resolve(true);
+      },
+    },
   };
   return {
     page,
     env,
     kv,
     openOptions,
+    requested,
     destroy: () => {
       session.destroy();
       frame.remove();

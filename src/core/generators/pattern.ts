@@ -27,21 +27,31 @@ const UNBOUNDED = Number.POSITIVE_INFINITY;
 
 function classChars(esc: string): string | null {
   switch (esc) {
-    case 'd': return '0123456789';
-    case 'w': return `${ALNUM}_`;
-    case 's': return ' ';
-    case 'D': return ALNUM.replace(/[0-9]/g, '');
-    case 'W': return '-.@!#';
-    case 'S': return ALNUM;
-    default: return null;
+    case 'd':
+      return '0123456789';
+    case 'w':
+      return `${ALNUM}_`;
+    case 's':
+      return ' ';
+    case 'D':
+      return ALNUM.replace(/[0-9]/g, '');
+    case 'W':
+      return '-.@!#';
+    case 'S':
+      return ALNUM;
+    default:
+      return null;
   }
 }
 
 function escapedLiteral(c: string): string {
   switch (c) {
-    case 'n': return '\n';
-    case 't': return '\t';
-    default: return c;
+    case 'n':
+      return '\n';
+    case 't':
+      return '\t';
+    default:
+      return c;
   }
 }
 
@@ -81,10 +91,19 @@ class Parser {
     const c = this.src[this.i];
     let min: number;
     let max: number;
-    if (c === '*') { min = 0; max = UNBOUNDED; this.i++; }
-    else if (c === '+') { min = 1; max = UNBOUNDED; this.i++; }
-    else if (c === '?') { min = 0; max = 1; this.i++; }
-    else if (c === '{') {
+    if (c === '*') {
+      min = 0;
+      max = UNBOUNDED;
+      this.i++;
+    } else if (c === '+') {
+      min = 1;
+      max = UNBOUNDED;
+      this.i++;
+    } else if (c === '?') {
+      min = 0;
+      max = 1;
+      this.i++;
+    } else if (c === '{') {
       const m = /^\{(\d+)(,(\d*))?\}/.exec(this.src.slice(this.i));
       if (!m) return node;
       min = Number(m[1]);
@@ -144,7 +163,10 @@ class Parser {
 
   private charClass(): Node {
     let negate = false;
-    if (this.src[this.i] === '^') { negate = true; this.i++; }
+    if (this.src[this.i] === '^') {
+      negate = true;
+      this.i++;
+    }
     let chars = '';
     let first = true;
     while (this.i < this.src.length && (this.src[this.i] !== ']' || first)) {
@@ -153,13 +175,18 @@ class Parser {
       if (c === '\\') {
         const e = this.src.charAt(this.i++);
         const set = classChars(e);
-        if (set !== null) { chars += set; continue; }
+        if (set !== null) {
+          chars += set;
+          continue;
+        }
         c = escapedLiteral(e);
       }
       if (this.src[this.i] === '-' && this.src[this.i + 1] !== ']' && this.i + 1 < this.src.length) {
         let end = this.src.charAt(this.i + 1);
         this.i += 2;
-        if (end === '\\') { end = escapedLiteral(this.src.charAt(this.i++)); }
+        if (end === '\\') {
+          end = escapedLiteral(this.src.charAt(this.i++));
+        }
         for (let code = c.charCodeAt(0); code <= end.charCodeAt(0); code++) chars += String.fromCharCode(code);
       } else chars += c;
     }

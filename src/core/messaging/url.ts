@@ -1,10 +1,19 @@
 export type PageStatus =
-  | { ok: true }
-  | { ok: false; kind: 'restricted' | 'pdf' | 'file' | 'none'; title: string; message: string };
+  { ok: true } | { ok: false; kind: 'restricted' | 'pdf' | 'file' | 'none'; title: string; message: string };
 
 const RESTRICTED_SCHEMES = new Set([
-  'chrome:', 'chrome-extension:', 'chrome-search:', 'chrome-untrusted:', 'edge:', 'brave:',
-  'about:', 'devtools:', 'view-source:', 'data:', 'blob:', 'chrome-error:',
+  'chrome:',
+  'chrome-extension:',
+  'chrome-search:',
+  'chrome-untrusted:',
+  'edge:',
+  'brave:',
+  'about:',
+  'devtools:',
+  'view-source:',
+  'data:',
+  'blob:',
+  'chrome-error:',
 ]);
 
 const STORE_HOSTS = [
@@ -16,20 +25,31 @@ const STORE_HOSTS = [
 /** Decide whether the extension can run on a tab's URL, with a friendly explanation if not. */
 export function classifyUrl(url: string | undefined): PageStatus {
   if (!url) {
-    return { ok: false, kind: 'none', title: 'No page to scan', message: 'Open a web page in this tab, then try again.' };
+    return {
+      ok: false,
+      kind: 'none',
+      title: 'No page to scan',
+      message: 'Open a web page in this tab, then try again.',
+    };
   }
   let u: URL;
   try {
     u = new URL(url);
   } catch {
-    return { ok: false, kind: 'restricted', title: "Can't scan this page", message: 'This address is not a regular web page.' };
+    return {
+      ok: false,
+      kind: 'restricted',
+      title: "Can't scan this page",
+      message: 'This address is not a regular web page.',
+    };
   }
   if (u.protocol === 'file:') {
     return {
       ok: false,
       kind: 'file',
       title: 'Local files need extra access',
-      message: 'To use DummyDrop on a local file, turn on "Allow access to file URLs" in the extension\'s details page.',
+      message:
+        'To use DummyDrop on a local file, turn on "Allow access to file URLs" in the extension\'s details page.',
     };
   }
   const isStore =
@@ -45,14 +65,20 @@ export function classifyUrl(url: string | undefined): PageStatus {
     };
   }
   if (u.protocol !== 'http:' && u.protocol !== 'https:') {
-    return { ok: false, kind: 'restricted', title: "Can't scan this page", message: 'DummyDrop works on http and https pages.' };
+    return {
+      ok: false,
+      kind: 'restricted',
+      title: "Can't scan this page",
+      message: 'DummyDrop works on http and https pages.',
+    };
   }
   if (u.pathname.toLowerCase().endsWith('.pdf')) {
     return {
       ok: false,
       kind: 'pdf',
       title: "PDFs can't be filled",
-      message: "The browser's PDF viewer doesn't let extensions interact with its form fields. Open a web form instead.",
+      message:
+        "The browser's PDF viewer doesn't let extensions interact with its form fields. Open a web form instead.",
     };
   }
   return { ok: true };

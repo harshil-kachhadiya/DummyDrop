@@ -1,5 +1,6 @@
 import { assessRisk, detectFieldType, normalize } from '../detection';
 import {
+  blockedFrameOrigins,
   collectControls,
   collectRoots,
   isFillable,
@@ -69,6 +70,11 @@ export class FieldScanner {
     this.observer = null;
     if (this.timer) clearTimeout(this.timer);
     this.listeners.clear();
+  }
+
+  /** Cross-origin iframes this frame cannot look into (see blockedFrameOrigins). */
+  blockedFrames(): string[] {
+    return blockedFrameOrigins(this.doc, this.checkLayout);
   }
 
   /** The last-scanned description and element(s) for a field id. */
@@ -156,26 +162,50 @@ export class FieldScanner {
 
   private inputTypeOf(el: Control): string {
     switch (el.tagName) {
-      case 'TEXTAREA': return 'textarea';
-      case 'SELECT': return 'select';
-      case 'INPUT': return (el as HTMLInputElement).type || 'text';
-      default: return 'contenteditable';
+      case 'TEXTAREA':
+        return 'textarea';
+      case 'SELECT':
+        return 'select';
+      case 'INPUT':
+        return (el as HTMLInputElement).type || 'text';
+      default:
+        return 'contenteditable';
     }
   }
 
-  private fingerprint(inputType: string, name: string | undefined, id: string | undefined, label: string, placeholder?: string): string {
-    const key = name ? `n:${name}` : label ? `l:${normalize(label)}` : placeholder ? `p:${normalize(placeholder)}` : `i:${id ?? ''}`;
+  private fingerprint(
+    inputType: string,
+    name: string | undefined,
+    id: string | undefined,
+    label: string,
+    placeholder?: string,
+  ): string {
+    const key = name
+      ? `n:${name}`
+      : label
+        ? `l:${normalize(label)}`
+        : placeholder
+          ? `p:${normalize(placeholder)}`
+          : `i:${id ?? ''}`;
     return `${inputType}|${key}`;
   }
 
-  private bestLabel(el: Element, signals: { label?: string; ariaLabel?: string; placeholder?: string; name?: string; id?: string }): string {
+  private bestLabel(
+    el: Element,
+    signals: { label?: string; ariaLabel?: string; placeholder?: string; name?: string; id?: string },
+  ): string {
+    const placeholder = signals.placeholder && !looksLikeExample(signals.placeholder) ? signals.placeholder : '';
+    const nearby = nearbyText(el);
     return (
       signals.label ||
       signals.ariaLabel ||
+      placeholder ||
+      // Text beside the control (e.g. a label in the neighbouring column) beats an attribute name.
+      (nearby.length <= 40 ? nearby : '') ||
       signals.placeholder ||
       prettify(signals.name) ||
       prettify(signals.id) ||
-      nearbyText(el) ||
+      nearby ||
       'Unlabeled field'
     );
   }
@@ -211,11 +241,7 @@ export class FieldScanner {
       label: labelText(r) || r.getAttribute('aria-label') || r.value,
     }));
     const label =
-      (legend ?? '').replace(/\s+/g, ' ').trim() ||
-      groupAria ||
-      nearbyText(first) ||
-      prettify(first.name) ||
-      'Choice';
+      (legend ?? '').replace(/\s+/g, ' ').trim() || groupAria || nearbyText(first) || prettify(first.name) || 'Choice';
     const signals = readSignals(first, 'radio');
     return {
       id,
@@ -291,6 +317,11 @@ export class FieldScanner {
       for (const cb of this.listeners) cb();
     }, this.debounceMs);
   }
+}
+
+/** Placeholders like "name@example.com" or "e.g. 12345" are sample data, not a description of the field. */
+function looksLikeExample(s: string): boolean {
+  return /@|^\+?\d|^e\.g\.|^eg\s|example|^https?:\/\//i.test(s.trim());
 }
 
 /** "billing[first_name]" -> "billing first name" for a last-resort label. */

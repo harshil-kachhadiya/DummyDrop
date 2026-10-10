@@ -67,7 +67,8 @@ export const DEFAULT_SETTINGS: Settings = {
 export const EMAIL_DOMAIN_PRESETS = { safe: SAFE_EMAIL_DOMAINS, common: COMMON_EMAIL_DOMAINS };
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
-const isFieldType = (v: unknown): v is FieldType => typeof v === 'string' && (FIELD_TYPES as readonly string[]).includes(v);
+const isFieldType = (v: unknown): v is FieldType =>
+  typeof v === 'string' && (FIELD_TYPES as readonly string[]).includes(v);
 const strings = (v: unknown, max = 200): string[] =>
   Array.isArray(v) ? v.filter((s): s is string => typeof s === 'string' && s.length <= 5000).slice(0, max) : [];
 
@@ -107,7 +108,9 @@ export function normalizeSettings(raw: unknown): Settings {
     typeof raw.activeProfileId === 'string' && profiles.some((p) => p.id === raw.activeProfileId)
       ? raw.activeProfileId
       : null;
-  const domains = strings(raw.emailDomains, 20).filter((s) => /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/i.test(s));
+  const domains = strings(raw.emailDomains, 20).filter((s) =>
+    /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/i.test(s),
+  );
   const num = (v: unknown, fallback: number, lo: number, hi: number): number =>
     typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, Math.round(v))) : fallback;
   const bool = (v: unknown, fallback: boolean): boolean => (typeof v === 'boolean' ? v : fallback);

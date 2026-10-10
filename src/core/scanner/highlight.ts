@@ -82,7 +82,7 @@ export class Highlighter {
     const box = this.doc.createElement('div');
     box.className = 'box';
     shadow.append(style, box);
-    (this.doc.documentElement).appendChild(host);
+    this.doc.documentElement.appendChild(host);
     this.host = host;
     this.box = box;
   }

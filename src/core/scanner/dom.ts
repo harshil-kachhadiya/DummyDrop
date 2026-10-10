@@ -3,19 +3,24 @@ import type { Constraints } from '../types';
 import type { FieldOption } from './types';
 
 /** Input types we never offer for filling. */
-const SKIP_INPUT_TYPES = new Set([
-  'hidden', 'submit', 'button', 'reset', 'image', 'file', 'color', 'range', 'search',
-]);
+const SKIP_INPUT_TYPES = new Set(['hidden', 'submit', 'button', 'reset', 'image', 'file', 'color', 'range', 'search']);
 
 export type Control = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement | HTMLElement;
 
 const SELECTOR = 'input, textarea, select, [contenteditable]';
 
 const clean = (s: string | null | undefined, max = 120): string =>
-  (s ?? '').replace(/\s+/g, ' ').replace(/[\s*:]+$/, '').trim().slice(0, max);
+  (s ?? '')
+    .replace(/\s+/g, ' ')
+    .replace(/[\s*:]+$/, '')
+    .trim()
+    .slice(0, max);
 
 /** Every root (document + open shadow roots) reachable from `root`, depth-first. */
-export function collectRoots(root: Document | ShadowRoot, out: (Document | ShadowRoot)[] = []): (Document | ShadowRoot)[] {
+export function collectRoots(
+  root: Document | ShadowRoot,
+  out: (Document | ShadowRoot)[] = [],
+): (Document | ShadowRoot)[] {
   out.push(root);
   for (const el of root.querySelectorAll('*')) {
     if (el.shadowRoot) collectRoots(el.shadowRoot, out);
@@ -191,4 +196,38 @@ export function readSignals(el: Control, kindType: string): Signals {
     set('optionsText', normalize(labels));
   }
   return sig;
+}
+
+/**
+ * Visible iframes from another origin. Without host access to that origin the
+ * extension cannot run inside them, so their fields stay hidden from the scan;
+ * the popup uses this list to offer a per-site "Allow access" button.
+ */
+export function blockedFrameOrigins(doc: Document, checkLayout: boolean): string[] {
+  const out = new Set<string>();
+  const here = doc.location?.origin;
+  for (const root of collectRoots(doc)) {
+    for (const frame of root.querySelectorAll('iframe')) {
+      if (frame.contentDocument) continue; // same origin: reachable
+      const src = frame.getAttribute('src');
+      if (!src) continue;
+      let origin: string;
+      try {
+        const u = new URL(src, doc.baseURI);
+        if (u.protocol !== 'http:' && u.protocol !== 'https:') continue;
+        origin = u.origin;
+      } catch {
+        continue;
+      }
+      if (origin === here) continue;
+      if (!isVisible(frame, checkLayout)) continue;
+      // Tracking pixels and 1x1 widgets are not forms.
+      if (checkLayout) {
+        const r = frame.getBoundingClientRect();
+        if (r.width < 24 || r.height < 24) continue;
+      }
+      out.add(origin);
+    }
+  }
+  return [...out];
 }

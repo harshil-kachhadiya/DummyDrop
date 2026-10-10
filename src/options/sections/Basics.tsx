@@ -101,7 +101,10 @@ export function EmailCard({ settings, save }: { settings: Settings; save: SaveFn
       </div>
       <ul className="m-0 mb-3 flex list-none flex-wrap gap-2 p-0" aria-label="Email domains in use">
         {domains.map((d) => (
-          <li key={d} className="inline-flex items-center gap-1 rounded-full border border-line bg-surface py-0.5 pl-3 pr-1 text-[13px]">
+          <li
+            key={d}
+            className="inline-flex items-center gap-1 rounded-full border border-line bg-surface py-0.5 pl-3 pr-1 text-[13px]"
+          >
             {d}
             <IconButton
               label={`Remove ${d}`}
@@ -144,7 +147,10 @@ export function EmailCard({ settings, save }: { settings: Settings; save: SaveFn
       {hasReal && (
         <p className="m-0 mt-3 flex items-start gap-2 text-xs text-warn">
           <Chip tone="warn">Heads up</Chip>
-          <span>Real mail providers (like gmail.com) are open to the public: a generated address might belong to a real person.</span>
+          <span>
+            Real mail providers (like gmail.com) are open to the public: a generated address might belong to a real
+            person.
+          </span>
         </p>
       )}
     </Card>

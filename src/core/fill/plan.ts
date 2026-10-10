@@ -100,11 +100,7 @@ export function summarize(outcomes: FieldOutcome[]): FillSummary {
   };
 }
 
-export function outcomesFrom(
-  fields: TrackedField[],
-  frameId: number,
-  results: FillResult[],
-): FieldOutcome[] {
+export function outcomesFrom(fields: TrackedField[], frameId: number, results: FillResult[]): FieldOutcome[] {
   return results.map((r) => {
     const tf = fields.find((f) => f.frameId === frameId && f.field.id === r.id);
     return {

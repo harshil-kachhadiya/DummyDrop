@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>React controlled form</title>
+  </head>
+  <body style="font: 14px system-ui; max-width: 620px; margin: 24px auto">
+    <h1>React-controlled form</h1>
+    <div id="root"></div>
+    <script src="/vendor/react.js"></script>
+    <script src="/vendor/react-dom.js"></script>
+    <script>
+      var h = React.createElement;
+      var field = { display: 'block', width: 300, padding: 6, marginTop: 4 };
+      var lbl = { display: 'block', fontWeight: 600, marginTop: 10 };
+
+      function App() {
+        var s = React.useState({
+          values: { name: '', email: '', phone: '', country: '', terms: false, plan: '', note: '' },
+          touched: {},
+        });
+        var state = s[0];
+        var setState = s[1];
+        function set(name, value) {
+          setState(function (prev) {
+            return {
+              values: Object.assign(
+                {},
+                prev.values,
+                (function () {
+                  var o = {};
+                  o[name] = value;
+                  return o;
+                })(),
+              ),
+              touched: prev.touched,
+            };
+          });
+        }
+        function touch(name) {
+          setState(function (prev) {
+            return {
+              values: prev.values,
+              touched: Object.assign(
+                {},
+                prev.touched,
+                (function () {
+                  var o = {};
+                  o[name] = true;
+                  return o;
+                })(),
+              ),
+            };
+          });
+        }
+        function text(name, label, type, extra) {
+          return h(
+            'div',
+            { key: name },
+            h('label', { htmlFor: name, style: lbl }, label),
+            h(
+              'input',
+              Object.assign(
+                {
+                  id: name,
+                  name: name,
+                  type: type || 'text',
+                  style: field,
+                  value: state.values[name],
+                  onChange: function (e) {
+                    set(name, e.target.value);
+                  },
+                  onBlur: function () {
+                    touch(name);
+                  },
+                },
+                extra || {},
+              ),
+            ),
+          );
+        }
+        return h(
+          'form',
+          {
+            onSubmit: function (e) {
+              e.preventDefault();
+              window.__submitted = (window.__submitted || 0) + 1;
+            },
+          },
+          text('name', 'Full name'),
+          text('email', 'Email address', 'email'),
+          text('phone', 'Mobile number', 'tel', { maxLength: 10 }),
+          h(
+            'div',
+            null,
+            h('label', { htmlFor: 'country', style: lbl }, 'Country'),
+            h(
+              'select',
+              {
+                id: 'country',
+                name: 'country',
+                style: field,
+                value: state.values.country,
+                onChange: function (e) {
+                  set('country', e.target.value);
+                },
+                onBlur: function () {
+                  touch('country');
+                },
+              },
+              h('option', { value: '' }, 'Select country'),
+              h('option', { value: 'IN' }, 'India'),
+              h('option', { value: 'US' }, 'United States'),
+            ),
+          ),
+          h(
+            'div',
+            null,
+            h('label', { htmlFor: 'note', style: lbl }, 'Message'),
+            h('textarea', {
+              id: 'note',
+              name: 'note',
+              style: field,
+              value: state.values.note,
+              onChange: function (e) {
+                set('note', e.target.value);
+              },
+              onBlur: function () {
+                touch('note');
+              },
+            }),
+          ),
+          h(
+            'div',
+            { style: { marginTop: 10 } },
+            h(
+              'label',
+              null,
+              h('input', {
+                type: 'checkbox',
+                id: 'terms',
+                name: 'terms',
+                checked: state.values.terms,
+                onChange: function (e) {
+                  set('terms', e.target.checked);
+                },
+              }),
+              ' I accept the terms',
+            ),
+          ),
+          h(
+            'fieldset',
+            { style: { marginTop: 10, width: 300 } },
+            h('legend', null, 'Plan'),
+            ['free', 'pro'].map(function (p) {
+              return h(
+                'label',
+                { key: p, style: { marginRight: 12 } },
+                h('input', {
+                  type: 'radio',
+                  name: 'plan',
+                  value: p,
+                  checked: state.values.plan === p,
+                  onChange: function () {
+                    set('plan', p);
+                  },
+                }),
+                ' ' + p,
+              );
+            }),
+          ),
+          h('pre', { id: 'state' }, JSON.stringify(state)),
+        );
+      }
+      ReactDOM.render(h(App), document.getElementById('root'));
+    </script>
+  </body>
+</html>

@@ -47,12 +47,20 @@ export function SitesCard({ settings, save }: { settings: Settings; save: SaveFn
         onChange={(m) => save((s) => void (s.siteRules.mode = m))}
       />
       {rules.mode === 'allowlist' && list.length === 0 && (
-        <p className="m-0 mt-3 text-xs text-warn">The list is empty, so DummyDrop is turned off everywhere. Add a site to use it.</p>
+        <p className="m-0 mt-3 text-xs text-warn">
+          The list is empty, so DummyDrop is turned off everywhere. Add a site to use it.
+        </p>
       )}
-      <ul className="m-0 my-3 flex list-none flex-wrap gap-2 p-0" aria-label={rules.mode === 'allowlist' ? 'Allowed sites' : 'Blocked sites'}>
+      <ul
+        className="m-0 my-3 flex list-none flex-wrap gap-2 p-0"
+        aria-label={rules.mode === 'allowlist' ? 'Allowed sites' : 'Blocked sites'}
+      >
         {list.length === 0 && rules.mode === 'blocklist' && <li className="text-xs text-muted">No blocked sites.</li>}
         {list.map((h) => (
-          <li key={h} className="inline-flex items-center gap-1 rounded-full border border-line bg-surface py-0.5 pl-3 pr-1 text-[13px]">
+          <li
+            key={h}
+            className="inline-flex items-center gap-1 rounded-full border border-line bg-surface py-0.5 pl-3 pr-1 text-[13px]"
+          >
             {h}
             <IconButton
               label={`Remove ${h}`}
@@ -129,7 +137,9 @@ export function ShortcutsCard({ env }: { env: OptionsEnv }) {
                 <dt className="text-[13px]">{COMMAND_NAMES[s.name]}</dt>
                 <dd className="m-0">
                   {s.shortcut ? (
-                    <kbd className="rounded-md border border-line bg-surface px-2 py-0.5 font-mono text-xs">{s.shortcut}</kbd>
+                    <kbd className="rounded-md border border-line bg-surface px-2 py-0.5 font-mono text-xs">
+                      {s.shortcut}
+                    </kbd>
                   ) : (
                     <span className="text-xs text-muted">Not set</span>
                   )}

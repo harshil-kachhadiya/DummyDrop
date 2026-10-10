@@ -13,7 +13,11 @@ const kv = memoryKV({
     modes: { phone: 'mine', email: 'randomMine' },
     values: { phone: ['9876543210', '9123456780'], email: ['hello@example.com'] },
     profiles: [
-      { id: 'p1', name: 'Test User 1', values: { firstName: 'Aarav', lastName: 'Sharma', email: 'aarav@example.com', phone: '9876543210' } },
+      {
+        id: 'p1',
+        name: 'Test User 1',
+        values: { firstName: 'Aarav', lastName: 'Sharma', email: 'aarav@example.com', phone: '9876543210' },
+      },
       { id: 'p2', name: 'Client Demo', values: {} },
     ],
     activeProfileId: 'p1',
