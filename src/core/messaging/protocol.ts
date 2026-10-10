@@ -1,0 +1,23 @@
+import type { FillRequest, FillResult } from '../fill/types';
+import type { ScannedField } from '../scanner/types';
+
+/** Port name used between the popup and each frame's scanner. */
+export const PORT_NAME = 'dummydrop';
+
+/** Popup -> frame. */
+export type ToFrame =
+  | { t: 'scan' }
+  /** Outline a field (and scroll it into view); null clears. */
+  | { t: 'highlight'; id: string | null }
+  | { t: 'fill'; request: FillRequest }
+  /** Restore the previous values of this frame's last fill. */
+  | { t: 'undo'; requestId: string };
+
+/** Frame -> popup. */
+export type FromFrame =
+  /** Sent in reply to `scan` and again whenever the page's fields change. */
+  | { t: 'fields'; fields: ScannedField[]; undoCount: number }
+  /** The user is hovering a field on the page (null = left it). */
+  | { t: 'hover'; id: string | null }
+  | { t: 'fill-result'; requestId: string; results: FillResult[] }
+  | { t: 'undo-result'; requestId: string; restored: number };

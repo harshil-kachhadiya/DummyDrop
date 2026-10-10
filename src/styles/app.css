@@ -1,0 +1,8 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --dd-accent: #5b5bd6;
+  --dd-accent-fg: #ffffff;
+}
