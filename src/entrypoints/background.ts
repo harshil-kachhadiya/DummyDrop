@@ -1,7 +1,8 @@
 import { browser } from 'wxt/browser';
 import { activeProfile, executeFill, fillAllKeys, isSiteAllowed } from '../core/app';
 import { chromeTabApi, classifyUrl, TabSession } from '../core/messaging';
-import { chromeKV, normalizeHost, SettingsStore, SitesStore } from '../core/storage';
+import { isWhoAmI, type WhoAmIReply } from '../floating/messages';
+import { chromeKV, normalizeHost, SettingsStore, SitesStore, type OpenStyle, type Settings } from '../core/storage';
 
 const FILL_COMMAND = 'fill-all-active-profile';
 const BADGE_CLEAR_MS = 3000;
@@ -55,8 +56,11 @@ async function fillAllWithActiveProfile(tab: { id?: number; url?: string }): Pro
   }
 }
 
+declare const __DD_E2E__: boolean;
+
 interface SidePanelApi {
   open(options: { windowId: number }): Promise<void>;
+  setOptions(options: { enabled: boolean }): Promise<void>;
   setPanelBehavior(behavior: { openPanelOnActionClick: boolean }): Promise<void>;
 }
 const sidePanelApi = (): SidePanelApi | undefined => (chrome as unknown as { sidePanel?: SidePanelApi }).sidePanel;
@@ -69,17 +73,52 @@ const sidePanelApi = (): SidePanelApi | undefined => (chrome as unknown as { sid
  * panel without granting `activeTab` (the page stays unreadable) and a second click closes the panel.
  * `onClicked` grants `activeTab` and lets us reopen idempotently.
  */
-async function applyActionMode(keepOpen: boolean): Promise<void> {
+async function applyActionMode(settings: Pick<Settings, 'keepOpen' | 'openStyle'>): Promise<void> {
   try {
-    await browser.action.setPopup({ popup: keepOpen ? '' : 'popup.html' });
+    await browser.action.setPopup({ popup: settings.keepOpen ? '' : 'popup.html' });
     await sidePanelApi()?.setPanelBehavior({ openPanelOnActionClick: false });
+    // The floating window replaces the docked panel, so switch the panel off. That is what lets a click open
+    // the panel before the style is known (see handleActionClick) without it appearing for floating users.
+    await sidePanelApi()?.setOptions({ enabled: !(settings.keepOpen && settings.openStyle === 'floating') });
   } catch {
     // An older browser without the side panel keeps the popup.
   }
 }
 
+/** Cached so a warm service worker knows the style without reading storage. */
+let cachedStyle: OpenStyle | null = null;
+
+function handleActionClick(tab: { id?: number; windowId?: number }): void {
+  const tabId = tab.id;
+  const windowId = tab.windowId;
+  // `sidePanel.open` only works inside the click's user gesture, and awaiting storage (a cold service worker
+  // has nothing cached) ends it - so it is called first, before the style is known. When the floating window
+  // is the chosen style the panel is disabled (see applyActionMode), which makes this a no-op.
+  const opening =
+    windowId !== undefined && cachedStyle !== 'floating'
+      ? sidePanelApi()
+          ?.open({ windowId })
+          .catch(() => undefined)
+      : undefined;
+  void (async () => {
+    const style = cachedStyle ?? (await new SettingsStore(chromeKV).load()).openStyle;
+    cachedStyle = style;
+    if (style === 'floating' && tabId !== undefined) {
+      // activeTab outlives the click, so this does not need the gesture.
+      await browser.scripting
+        .executeScript({ target: { tabId }, files: ['/floating-shell.js'] })
+        .catch(() => undefined);
+    }
+    await opening;
+    // Tell an already-open panel that this tab is now readable (the grant itself is silent).
+    void browser.runtime.sendMessage({ t: 'granted', tabId }).catch(() => undefined);
+  })();
+}
+
 async function syncActionMode(): Promise<void> {
-  await applyActionMode((await new SettingsStore(chromeKV).load()).keepOpen);
+  const settings = await new SettingsStore(chromeKV).load();
+  cachedStyle = settings.openStyle;
+  await applyActionMode(settings);
 }
 
 export default defineBackground(() => {
@@ -87,17 +126,31 @@ export default defineBackground(() => {
   void syncActionMode();
   browser.runtime.onStartup.addListener(() => void syncActionMode());
   browser.runtime.onInstalled.addListener(() => void syncActionMode());
-  new SettingsStore(chromeKV).subscribe((s) => void applyActionMode(s.keepOpen));
+  new SettingsStore(chromeKV).subscribe((s) => {
+    cachedStyle = s.openStyle;
+    void applyActionMode(s);
+  });
 
   // Icon click / Alt+Shift+F while "keep open" is on (there is no popup to open).
-  browser.action.onClicked.addListener((tab) => {
-    // Open straight away: the browser only allows it inside the click's user gesture.
-    if (tab.windowId !== undefined)
-      void sidePanelApi()
-        ?.open({ windowId: tab.windowId })
-        .catch(() => undefined);
-    // Tell an already-open panel that this tab is now readable (the grant itself is silent).
-    void browser.runtime.sendMessage({ t: 'granted', tabId: tab.id }).catch(() => undefined);
+  browser.action.onClicked.addListener((tab) => handleActionClick(tab));
+
+  // The floating window's embedded UI asks which tab hosts it (extension frames have no `tabs.getCurrent`).
+  browser.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+    // Test build only: simulate a cold service worker (no cached open style) so the click path that
+    // must read storage before opening the panel can be exercised with a real shortcut.
+    if (__DD_E2E__ && (msg as { dd?: string } | null)?.dd === 'test-cold-cache') {
+      cachedStyle = null;
+      sendResponse(true);
+      return undefined;
+    }
+    if (!isWhoAmI(msg)) return undefined;
+    const reply: WhoAmIReply = {
+      ...(typeof sender.tab?.id === 'number' ? { id: sender.tab.id } : {}),
+      ...(typeof sender.tab?.windowId === 'number' ? { windowId: sender.tab.windowId } : {}),
+      ...(sender.tab?.url ? { url: sender.tab.url } : {}),
+    };
+    sendResponse(reply);
+    return undefined;
   });
 
   browser.commands.onCommand.addListener((command, tab) => {

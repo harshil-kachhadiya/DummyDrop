@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Strict CSP page</title>
+    <style>
+      body {
+        font: 14px system-ui;
+        max-width: 480px;
+        margin: 24px auto;
+      }
+      label {
+        display: block;
+        margin-top: 10px;
+        font-weight: 600;
+      }
+      input {
+        display: block;
+        width: 300px;
+        padding: 6px;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Strict security headers</h1>
+    <p>This page forbids all frames (<code>frame-src 'none'</code>, <code>X-Frame-Options: DENY</code>).</p>
+    <form>
+      <label for="s_email">Email address</label>
+      <input id="s_email" name="email" type="email" />
+      <label for="s_phone">Mobile number</label>
+      <input id="s_phone" name="mobile" type="tel" maxlength="10" />
+    </form>
+  </body>
+</html>

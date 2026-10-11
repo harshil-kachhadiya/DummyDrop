@@ -10,7 +10,8 @@ export default defineConfig({
   srcDir: 'src',
   outDir: e2e ? '.output-e2e' : '.output',
   modules: ['@wxt-dev/module-react'],
-  vite: () => ({ plugins: [tailwindcss()] }),
+  // __DD_E2E__ is true only in the test build, where the floating window's shadow root is left open so tests can look inside.
+  vite: () => ({ plugins: [tailwindcss()], define: { __DD_E2E__: JSON.stringify(e2e) } }),
   manifest: {
     name: 'DummyDrop',
     description:
@@ -22,6 +23,11 @@ export default defineConfig({
     // Asked only when the user clicks "Allow access" for an iframe from another site.
     optional_host_permissions: ['https://*/*', 'http://*/*'],
     ...(e2e ? { host_permissions: ['<all_urls>'] } : {}),
+    // The floating window embeds floating.html in the page being filled. The URL is randomised per
+    // session (use_dynamic_url), so sites can't probe for it; only DummyDrop's own script knows it.
+    web_accessible_resources: [
+      { resources: ['floating.html'], matches: ['http://*/*', 'https://*/*'], use_dynamic_url: true },
+    ],
     commands: {
       _execute_action: {
         suggested_key: { default: 'Alt+Shift+F' },

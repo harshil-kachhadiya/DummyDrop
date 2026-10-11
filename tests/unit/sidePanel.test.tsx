@@ -238,3 +238,69 @@ describe('keeping DummyDrop active on a site', () => {
     await waitFor(() => expect(t.getActiveTab.mock.calls.length).toBeGreaterThan(calls), { timeout: 3000 });
   });
 });
+
+describe('the floating window style', () => {
+  const FLOAT = { ...ONBOARDED, openStyle: 'floating' };
+
+  it('pins into a floating window (not the side panel) from the popup', async () => {
+    const t = open('popup', { settings: FLOAT });
+    await rows();
+    await userEvent.click(screen.getByRole('button', { name: 'Keep open in floating window' }));
+    await waitFor(() => expect(t.closeSelf).toHaveBeenCalled());
+    expect(t.floatingOpen).toHaveBeenCalledTimes(1);
+    expect(t.panelOpen).not.toHaveBeenCalled();
+    expect((await stored(t)).keepOpen).toBe(true);
+  });
+
+  it('says "floating window" when it cannot open, and keeps the popup', async () => {
+    const t = open('popup', { settings: FLOAT });
+    t.floatingOpen.mockRejectedValueOnce(new Error('blocked'));
+    await rows();
+    await userEvent.click(screen.getByRole('button', { name: 'Keep open in floating window' }));
+    expect(await screen.findByTestId('toast')).toHaveTextContent("Couldn't open the floating window");
+    expect(t.closeSelf).not.toHaveBeenCalled();
+  });
+
+  it('unpinning from inside the floating window closes it on the spot', async () => {
+    const t = open('floating', { settings: { ...FLOAT, keepOpen: true } });
+    await rows();
+    const pin = screen.getByRole('button', { name: 'Unpin from floating window' });
+    expect(pin).toHaveAttribute('aria-pressed', 'true');
+    await userEvent.click(pin);
+    await waitFor(async () => expect((await stored(t)).keepOpen).toBe(false));
+    expect(t.floatingCommands).toContainEqual({ cmd: 'close' });
+  });
+
+  it('fades the window while a field row is pointed at, and restores it on leaving', async () => {
+    const t = open('floating', { settings: FLOAT });
+    await rows();
+    await userEvent.hover(screen.getAllByTestId('field-row')[0] as HTMLElement);
+    await waitFor(() => expect(t.floatingCommands).toContainEqual({ cmd: 'peek', on: true }));
+    await userEvent.unhover(screen.getAllByTestId('field-row')[0] as HTMLElement);
+    await waitFor(() => expect(t.floatingCommands.at(-1)).toEqual({ cmd: 'peek', on: false }));
+  });
+
+  it('does not fade when the user turned that off', async () => {
+    const t = open('floating', { settings: { ...FLOAT, floatingFade: false } });
+    await rows();
+    await userEvent.hover(screen.getAllByTestId('field-row')[0] as HTMLElement);
+    await new Promise((r) => setTimeout(r, 200));
+    expect(t.floatingCommands.filter((c) => c.cmd === 'peek')).toEqual([]);
+  });
+
+  it('never fades the popup or the side panel (they cannot be see-through)', async () => {
+    const t = open('panel', { settings: FLOAT });
+    await rows();
+    await userEvent.hover(screen.getAllByTestId('field-row')[0] as HTMLElement);
+    await new Promise((r) => setTimeout(r, 200));
+    expect(t.floatingCommands).toEqual([]);
+  });
+
+  it('the side panel style still pins to the panel', async () => {
+    const t = open('popup', { settings: { ...ONBOARDED, openStyle: 'panel' } });
+    await rows();
+    await userEvent.click(screen.getByRole('button', { name: 'Keep open in side panel' }));
+    await waitFor(() => expect(t.panelOpen).toHaveBeenCalled());
+    expect(t.floatingOpen).not.toHaveBeenCalled();
+  });
+});

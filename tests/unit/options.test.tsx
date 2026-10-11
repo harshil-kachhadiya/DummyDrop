@@ -104,13 +104,39 @@ describe('layout and general settings', () => {
   it('turns the side panel on and off with one checkbox', async () => {
     const h = setup();
     const user = userEvent.setup();
-    const box = await screen.findByRole('checkbox', { name: /Keep DummyDrop open in a side panel/ });
+    const box = await screen.findByRole('checkbox', { name: /Keep DummyDrop open/ });
     expect(box).not.toBeChecked();
     await user.click(box);
     await waitFor(async () => expect((await h.stored()).keepOpen).toBe(true));
     expect(box).toBeChecked();
     await user.click(box);
     await waitFor(async () => expect((await h.stored()).keepOpen).toBe(false));
+  });
+
+  it('offers the floating window only while "keep open" is on, with an explanation of each style', async () => {
+    const h = setup();
+    const user = userEvent.setup();
+    const general = await screen.findByRole('region', { name: 'General' });
+    const floating = within(general).getByRole('radio', { name: 'Floating window' });
+    const fade = within(general).getByRole('checkbox', { name: /Fade the window while I point at a field/ });
+    expect(floating).toBeDisabled();
+    expect(fade).toBeDisabled();
+    expect(within(general).getByText(/docked beside the page/)).toBeInTheDocument();
+
+    await user.click(within(general).getByRole('checkbox', { name: /^Keep DummyDrop open/ }));
+    expect(floating).toBeEnabled();
+    expect(fade).toBeDisabled(); // only meaningful for the floating style
+    await user.click(within(general).getByText('Floating window'));
+    await waitFor(async () => expect((await h.stored()).openStyle).toBe('floating'));
+    expect(within(general).getByText(/Drag it anywhere/)).toBeInTheDocument();
+    expect(fade).toBeEnabled();
+    expect(fade).toBeChecked(); // on by default
+
+    await user.click(fade);
+    await waitFor(async () => expect((await h.stored()).floatingFade).toBe(false));
+    await user.click(within(general).getByText('Side panel'));
+    await waitFor(async () => expect((await h.stored()).openStyle).toBe('panel'));
+    expect(fade).toBeDisabled();
   });
 
   it('reflects changes made elsewhere (e.g. the popup) instantly', async () => {

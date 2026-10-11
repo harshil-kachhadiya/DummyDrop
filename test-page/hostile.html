@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Hostile styles page</title>
+    <style>
+      /* A page that tries hard to break overlays. */
+      * {
+        box-sizing: content-box !important;
+      }
+      div,
+      button,
+      iframe,
+      svg,
+      span {
+        display: none !important;
+        visibility: hidden !important;
+      }
+      iframe {
+        opacity: 0 !important;
+      }
+      dummydrop-floating {
+        display: none !important;
+        opacity: 0 !important;
+        position: static !important;
+        width: 9999px !important;
+      }
+      body {
+        font: 14px system-ui;
+        max-width: 480px;
+        margin: 24px auto;
+      }
+      label {
+        display: block;
+        margin-top: 10px;
+        font-weight: 600;
+      }
+      input {
+        display: block;
+        width: 300px;
+        padding: 6px;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Hostile styles</h1>
+    <form>
+      <label for="h_email">Email address</label>
+      <input id="h_email" name="email" type="email" />
+      <label for="h_first">First name</label>
+      <input id="h_first" name="first_name" />
+    </form>
+    <script>
+      // ...and a script that tries to intercept everything.
+      window.__events = [];
+      for (const t of ['click', 'pointerdown', 'keydown', 'focusin', 'message']) {
+        window.addEventListener(t, (e) => window.__events.push(e.type), true);
+      }
+      window.addEventListener('message', (e) => e.stopImmediatePropagation(), true);
+    </script>
+  </body>
+</html>

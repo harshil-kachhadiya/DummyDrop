@@ -14,6 +14,7 @@ export const SCHEMA_VERSION = 1;
 
 export type Theme = 'system' | 'light' | 'dark';
 export type SiteRuleMode = 'blocklist' | 'allowlist';
+export type OpenStyle = 'panel' | 'floating';
 
 /** A named identity: one value per field type. */
 export interface Profile {
@@ -46,6 +47,10 @@ export interface Settings {
   cardWarningAck: boolean;
   /** Toolbar icon / shortcut opens a docked side panel (stays open) instead of the popup. */
   keepOpen: boolean;
+  /** Where "keep open" opens: the docked side panel, or a floating window the user can drag anywhere. */
+  openStyle: OpenStyle;
+  /** Floating window: fade while the pointer is on a field row, so the field behind it can be seen. */
+  floatingFade: boolean;
 }
 
 /** Remembered manual type choices: hostname -> field fingerprint -> type. */
@@ -65,6 +70,8 @@ export const DEFAULT_SETTINGS: Settings = {
   onboarded: false,
   cardWarningAck: false,
   keepOpen: false,
+  openStyle: 'panel',
+  floatingFade: true,
 };
 
 export const EMAIL_DOMAIN_PRESETS = { safe: SAFE_EMAIL_DOMAINS, common: COMMON_EMAIL_DOMAINS };
@@ -146,6 +153,8 @@ export function normalizeSettings(raw: unknown): Settings {
     onboarded: bool(raw.onboarded, false),
     cardWarningAck: bool(raw.cardWarningAck, false),
     keepOpen: bool(raw.keepOpen, false),
+    openStyle: raw.openStyle === 'floating' ? 'floating' : 'panel',
+    floatingFade: bool(raw.floatingFade, true),
   };
 }
 

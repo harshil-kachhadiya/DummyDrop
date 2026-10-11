@@ -31,7 +31,7 @@ const server = http
   .listen(4180);
 
 const ext = fs.mkdtempSync(path.join(os.tmpdir(), 'dd-prod-'));
-fs.cpSync(path.join(root, '.output/chrome-mv3'), ext, { recursive: true });
+fs.cpSync(path.join(root, process.env.DD_BUILD ?? '.output/chrome-mv3'), ext, { recursive: true });
 const context = await chromium.launchPersistentContext(fs.mkdtempSync(path.join(os.tmpdir(), 'dd-profile-')), {
   channel: process.env.DD_BROWSER ?? 'chrome',
   headless: false,
@@ -164,6 +164,70 @@ try {
   // Newly loaded extensions need a moment before the browser routes their shortcuts.
   await sleep(Number(process.env.DD_SETTLE ?? 1200));
   log(`extension ${id}; popup url while keepOpen: "${await worker.evaluate(() => chrome.action.getPopup({}))}"`);
+
+  const cold = process.argv.includes('--cold');
+  // A worker cannot message itself, so ask from an extension page (test build only), then return to the page.
+  const goCold = async (page) => {
+    const helper = await context.newPage();
+    await helper.goto(`chrome-extension://${id}/options.html`);
+    log(`cache cleared: ${await helper.evaluate(() => chrome.runtime.sendMessage({ dd: 'test-cold-cache' }))}`);
+    await helper.close();
+    await page.bringToFront();
+    await sleep(600);
+  };
+
+  if (cold && !process.argv.includes('--floating')) {
+    // The service worker has no cached open style (as after waking from sleep): it must read storage
+    // before opening the panel. Needs the test build: DD_BUILD=.output-e2e/chrome-mv3
+    await worker.evaluate(() =>
+      chrome.storage.local.set({ 'dd:settings': { onboarded: true, keepOpen: true, openStyle: 'panel' } }),
+    );
+    await sleep(1500);
+    const a = await context.newPage();
+    await a.goto('http://localhost:4180/a');
+    await a.bringToFront();
+    await sleep(600);
+    if (!process.env.DD_WARM) await goCold(a);
+    log(`1) shortcut with a cold cache (panel style): ${await press('DD-PAGE-A')}`);
+    await sleep(3000);
+    await describe('   panel');
+    await context.close();
+    server.close();
+    process.exit(0);
+  }
+
+  if (process.argv.includes('--floating')) {
+    // Floating style with the real shortcut and the production permissions (activeTab only).
+    await worker.evaluate(() =>
+      chrome.storage.local.set({ 'dd:settings': { onboarded: true, keepOpen: true, openStyle: 'floating' } }),
+    );
+    await sleep(1500);
+    log(`popup url while kept open: "${await worker.evaluate(() => chrome.action.getPopup({}))}"`);
+    const a = await context.newPage();
+    await a.goto('http://localhost:4180/a');
+    await a.bringToFront();
+    await sleep(600);
+    if (cold) await goCold(a);
+    log(`1) shortcut${cold ? ' (cold cache)' : ''}: ${await press('DD-PAGE-A')}`);
+    await sleep(3500);
+    await describe('   docked panel (should stay closed)');
+    log(`   floating host on the page: ${await a.locator('dummydrop-floating').count()}`);
+    const frame = a.frames().find((f) => f.url().includes('floating.html'));
+    log(`   embedded UI frame: ${frame ? 'yes' : 'NO'}`);
+    if (frame) log(`   UI text: ${(await frame.locator('body').innerText()).replace(/\s+/g, ' ').slice(0, 170)}`);
+    log(`2) shortcut again (toggle): ${await press('DD-PAGE-A')}`);
+    await sleep(1500);
+    const box = await a
+      .locator('dummydrop-floating')
+      .boundingBox()
+      .catch(() => null);
+    log(`   page still has the host: ${await a.locator('dummydrop-floating').count()}`);
+    await a.screenshot({ path: path.join(process.env.DD_SHOTS ?? os.tmpdir(), 'floating.png') });
+    void box;
+    await context.close();
+    server.close();
+    process.exit(0);
+  }
 
   if (process.argv.includes('--site')) {
     // "Keep active on this site": grant one host, then move around without clicking the icon.

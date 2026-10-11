@@ -116,13 +116,16 @@ export function PopupApp({ env, variant = 'popup' }: { env: PopupEnv; variant?: 
   );
 
   // ---- hover highlight (popup -> page) ----
+  const fadeOnHover = settings?.floatingFade ?? false;
   const hoverTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const onHover = useCallback(
     (key: string | null) => {
       if (hoverTimer.current) clearTimeout(hoverTimer.current);
       hoverTimer.current = setTimeout(() => getSession()?.highlight(key), key === null ? 0 : HOVER_DELAY_MS);
+      // Floating window: fade while pointing at a field so the page behind it shows through.
+      if (variant === 'floating' && fadeOnHover) env.floating.command('peek', key !== null);
     },
-    [getSession],
+    [getSession, variant, fadeOnHover, env],
   );
   useEffect(
     () => () => {
@@ -286,32 +289,42 @@ export function PopupApp({ env, variant = 'popup' }: { env: PopupEnv; variant?: 
   // Pin / unpin: keep DummyDrop open in the docked side panel instead of the popup.
   const togglePin = (): void => {
     if (!settings) return;
+    const floating = settings.openStyle === 'floating';
+    const where = floating ? 'the floating window' : 'the side panel';
     if (!settings.keepOpen && variant === 'popup') {
-      // The panel must be opened inside this click (browser requirement), then the popup is no longer needed.
-      env.panel
-        .open()
+      // Opening must start inside this click (browser requirement). The popup may only go away once
+      // the choice is also saved: closing a page cancels writes that are still in flight.
+      const opened = floating ? env.floating.open() : env.panel.open();
+      const saved = update((s) => void (s.keepOpen = true));
+      Promise.all([opened, saved])
         .then(() => env.closeSelf())
         .catch(() =>
           showToast({
             tone: 'none',
-            headline: "Couldn't open the side panel",
+            headline: `Couldn't open ${where}`,
             detail: 'Your browser may not support it. DummyDrop will keep using the popup.',
           }),
         );
-      void update((s) => void (s.keepOpen = true));
       return;
     }
-    void update((s) => void (s.keepOpen = !s.keepOpen));
-    if (variant === 'panel' && settings.keepOpen) {
-      void env.panel.close().then((closed) => {
-        if (!closed) {
-          showToast({
-            tone: 'info',
-            headline: 'The icon opens the popup again',
-            detail: 'Close this panel with the ✕ at the top of the side panel.',
-          });
-        }
-      });
+    const saved = update((s) => void (s.keepOpen = !s.keepOpen));
+    if (!settings.keepOpen) return;
+    // Unpinning from inside the persistent UI: take it away, but only after the change is stored,
+    // because closing the window destroys this page (and any write still pending).
+    if (variant === 'floating') {
+      void saved.then(() => env.floating.command('close'));
+    } else if (variant === 'panel') {
+      void saved
+        .then(() => env.panel.close())
+        .then((closed) => {
+          if (!closed) {
+            showToast({
+              tone: 'info',
+              headline: 'The icon opens the popup again',
+              detail: 'Close this panel with the ✕ at the top of the side panel.',
+            });
+          }
+        });
     }
   };
 
@@ -450,9 +463,9 @@ export function PopupApp({ env, variant = 'popup' }: { env: PopupEnv; variant?: 
               <ShieldIcon size={15} />
             </IconButton>
           )}
-          {env.panel.supported && (
+          {(settings.openStyle === 'floating' ? env.floating.supported : env.panel.supported) && (
             <IconButton
-              label={settings.keepOpen ? 'Unpin from side panel' : 'Keep open in side panel'}
+              label={`${settings.keepOpen ? 'Unpin from' : 'Keep open in'} ${settings.openStyle === 'floating' ? 'floating window' : 'side panel'}`}
               aria-pressed={settings.keepOpen}
               onClick={togglePin}
               className={settings.keepOpen ? 'bg-accent-soft text-accent-text' : ''}

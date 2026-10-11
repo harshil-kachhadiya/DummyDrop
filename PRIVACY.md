@@ -22,6 +22,8 @@ _Last updated: 2026-10-11_
 
 `activeTab`, `scripting`, `storage` and `sidePanel` (an opt-in docked view that grants no site access), plus an _optional_ per-site host permission that you grant explicitly (see the README for the reason for each).
 
+The optional floating window shows the extension's own page in a frame on the page you chose. It uses no extra permission and sends nothing anywhere; the only thing it stores is where you last left it, on your device.
+
 ## Contact
 
 Questions about this policy: open an issue in the project repository.

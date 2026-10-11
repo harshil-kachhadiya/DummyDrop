@@ -7,11 +7,16 @@ import {
   Rng,
   SAFE_EMAIL_DOMAINS,
 } from '../../core/generators';
-import { isValidEmailDomain, type Settings, type Theme } from '../../core/storage';
+import { isValidEmailDomain, type OpenStyle, type Settings, type Theme } from '../../core/storage';
 import { XIcon } from '../../ui/icons';
 import { Card, Chip, Field, Segmented, SelectInput, TextInput } from '../../ui/form';
 import { Button, IconButton } from '../../ui/primitives';
 import type { SaveFn } from '../types';
+
+const OPEN_STYLES: { value: OpenStyle; label: string }[] = [
+  { value: 'panel', label: 'Side panel' },
+  { value: 'floating', label: 'Floating window' },
+];
 
 const THEMES: { value: Theme; label: string }[] = [
   { value: 'system', label: 'System' },
@@ -65,13 +70,51 @@ export function GeneralCard({ settings, save }: { settings: Settings; save: Save
           }}
         />
         <span>
-          <span className="block text-[13px] font-medium">Keep DummyDrop open in a side panel</span>
+          <span className="block text-[13px] font-medium">Keep DummyDrop open</span>
           <span className="block max-w-[560px] text-xs leading-relaxed text-muted">
-            The toolbar icon and Alt+Shift+F open a panel beside the page that stays open while you click around. Turn
-            this off to use the popup, which closes when you click elsewhere.
+            The toolbar icon and Alt+Shift+F open a window that stays open while you click around. Turn this off to use
+            the popup, which closes when you click elsewhere.
           </span>
         </span>
       </label>
+      <div className="ml-7 mt-3">
+        <p className="m-0 mb-1.5 text-[13px] font-medium" id="open-style-label">
+          Where it opens
+        </p>
+        <Segmented
+          name="open-style"
+          label="Where DummyDrop opens when kept open"
+          value={settings.openStyle}
+          disabled={!settings.keepOpen}
+          options={OPEN_STYLES}
+          onChange={(v) => save((s) => void (s.openStyle = v))}
+        />
+        <p className="m-0 mt-1.5 max-w-[520px] text-xs leading-relaxed text-muted">
+          {settings.openStyle === 'floating'
+            ? 'A small icon appears on the page. Drag it anywhere; click it to open a window you can also drag.'
+            : 'A panel docked beside the page. It never covers the form.'}
+        </p>
+        <label
+          className={`mt-3 flex items-start gap-3 ${settings.keepOpen && settings.openStyle === 'floating' ? 'cursor-pointer' : 'cursor-not-allowed opacity-50'}`}
+        >
+          <input
+            type="checkbox"
+            checked={settings.floatingFade}
+            disabled={!settings.keepOpen || settings.openStyle !== 'floating'}
+            className="mt-0.5 h-4 w-4 [accent-color:var(--dd-accent)]"
+            onChange={(e) => {
+              const floatingFade = e.target.checked;
+              save((s) => void (s.floatingFade = floatingFade));
+            }}
+          />
+          <span>
+            <span className="block text-[13px] font-medium">Fade the window while I point at a field</span>
+            <span className="block max-w-[520px] text-xs leading-relaxed text-muted">
+              Hover a field in the list and the window turns see-through, so you can see the field behind it.
+            </span>
+          </span>
+        </label>
+      </div>
     </Card>
   );
 }

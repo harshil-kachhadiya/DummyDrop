@@ -94,6 +94,7 @@ export function Segmented<T extends string>({
   onChange,
   name,
   compact = false,
+  disabled = false,
 }: {
   label: string;
   value: T;
@@ -101,18 +102,20 @@ export function Segmented<T extends string>({
   onChange: (v: T) => void;
   name: string;
   compact?: boolean;
+  disabled?: boolean;
 }) {
   return (
     <fieldset className="m-0 min-w-0 border-0 p-0">
       <legend className="sr-only">{label}</legend>
       <div className="inline-flex rounded-control border border-line bg-surface p-0.5">
         {options.map((o) => (
-          <label key={o.value} className="relative cursor-pointer">
+          <label key={o.value} className={`relative ${disabled ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'}`}>
             <input
               type="radio"
               name={name}
               value={o.value}
               checked={value === o.value}
+              disabled={disabled}
               onChange={() => onChange(o.value)}
               className="peer sr-only"
             />

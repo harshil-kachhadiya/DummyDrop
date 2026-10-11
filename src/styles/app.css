@@ -120,11 +120,13 @@
   }
 
   /* The docked side panel: the browser sets its width (user-resizable); it fills the full height. */
-  html:has(body.panel),
-  body.panel {
+  html:has(body.panel, body.floating),
+  body.panel,
+  body.floating {
     height: 100%;
   }
-  body.panel {
+  body.panel,
+  body.floating {
     min-width: 300px;
     overflow: hidden;
   }

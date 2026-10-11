@@ -13,6 +13,15 @@ const VENDOR: Record<string, string> = {
   '/vendor/vue.js': 'node_modules/vue/dist/vue.global.js',
 };
 
+/** Pages served with their own security headers (to prove the floating window works under them). */
+const HEADERS: Record<string, Record<string, string>> = {
+  '/strict-csp.html': {
+    'content-security-policy':
+      "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; frame-src 'none'; child-src 'none'",
+    'x-frame-options': 'DENY',
+  },
+};
+
 const TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
@@ -37,6 +46,7 @@ function handler(req: http.IncomingMessage, res: http.ServerResponse): void {
     res.writeHead(200, {
       'content-type': TYPES[path.extname(file)] ?? 'application/octet-stream',
       'cache-control': 'no-store',
+      ...(HEADERS[url.pathname] ?? {}),
     });
     res.end(data);
   });

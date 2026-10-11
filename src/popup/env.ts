@@ -1,5 +1,6 @@
 import { browser } from 'wxt/browser';
 import { chromeTabApi, type TabApi } from '../core/messaging';
+import type { FloatingCommandName, WhoAmIReply } from '../floating/messages';
 import { chromeKV, SettingsStore, SitesStore } from '../core/storage';
 
 export interface TabInfo {
@@ -9,8 +10,11 @@ export interface TabInfo {
   url?: string;
 }
 
-/** `popup`: the toolbar popup (closes when you click away). `panel`: the docked side panel (stays open). */
-export type Variant = 'popup' | 'panel';
+/**
+ * `popup`: the toolbar popup (closes when you click away). `panel`: the docked side panel (stays open).
+ * `floating`: embedded in a draggable window on the page (stays open, movable, can fade).
+ */
+export type Variant = 'popup' | 'panel' | 'floating';
 
 export interface TabEvent {
   tabId: number;
@@ -54,6 +58,14 @@ export interface PopupEnv {
     /** Close the panel if the browser supports it; resolves false when it can't. */
     close(): Promise<boolean>;
   };
+  /** The floating window on the page. */
+  floating: {
+    supported: boolean;
+    /** Show the draggable icon and window on the active tab. Needs a click or an always-on site. */
+    open(): Promise<void>;
+    /** Tell the window shell on this tab what to do (from the embedded UI). */
+    command(cmd: FloatingCommandName, on?: boolean): void;
+  };
   /** Side panel only: fires when the active tab changes or starts navigating. */
   onTabChange?(cb: (e: TabEvent) => void): () => void;
   /** Close this popup window (no-op in the side panel). */
@@ -63,13 +75,29 @@ export interface PopupEnv {
 export function createChromeEnv(variant: Variant = 'popup'): PopupEnv {
   // Remembered so `panel.open()` can run synchronously inside the click that asked for it.
   let windowId: number | undefined;
+  let hostTabId: number | undefined;
+  let activeTabId: number | undefined;
   const sidePanel = (chrome as unknown as { sidePanel?: SidePanelApi }).sidePanel;
 
   return {
     async getActiveTab() {
+      if (variant === 'floating') {
+        // Embedded in one page: this is that page's tab, whichever tab happens to be active.
+        const me = (await browser.runtime.sendMessage({ dd: 'whoami' }).catch(() => undefined)) as
+          WhoAmIReply | undefined;
+        if (!me || typeof me.id !== 'number') return undefined;
+        hostTabId = me.id;
+        windowId = me.windowId;
+        return {
+          id: me.id,
+          ...(typeof me.windowId === 'number' ? { windowId: me.windowId } : {}),
+          ...(me.url ? { url: me.url } : {}),
+        };
+      }
       const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
       if (!tab || typeof tab.id !== 'number') return undefined;
       windowId = tab.windowId;
+      activeTabId = tab.id;
       return {
         id: tab.id,
         ...(typeof tab.windowId === 'number' ? { windowId: tab.windowId } : {}),
@@ -99,6 +127,20 @@ export function createChromeEnv(variant: Variant = 'popup'): PopupEnv {
     frameAccess: {
       has: (origin) => browser.permissions.contains({ origins: [`${origin}/*`] }),
       request: (origins) => browser.permissions.request({ origins: origins.map((o) => `${o}/*`) }),
+    },
+    floating: {
+      supported: typeof chrome.scripting?.executeScript === 'function',
+      async open() {
+        if (activeTabId === undefined) throw new Error('No tab to open the floating window on');
+        await browser.scripting.executeScript({ target: { tabId: activeTabId }, files: ['/floating-shell.js'] });
+      },
+      command(cmd, on) {
+        const tabId = variant === 'floating' ? hostTabId : activeTabId;
+        if (tabId === undefined) return;
+        void browser.tabs
+          .sendMessage(tabId, { dd: 'floating', cmd, ...(on === undefined ? {} : { on }) })
+          .catch(() => undefined);
+      },
     },
     panel: {
       supported: typeof sidePanel?.open === 'function',

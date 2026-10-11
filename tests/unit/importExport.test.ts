@@ -241,6 +241,34 @@ describe('device-level settings', () => {
     expect(normalizeSettings({ keepOpen: true }).keepOpen).toBe(true);
   });
 
+  it('opens in the side panel by default, fades by default, and repairs bad values', () => {
+    const d = normalizeSettings({});
+    expect([d.openStyle, d.floatingFade]).toEqual(['panel', true]);
+    expect(normalizeSettings({ openStyle: 'window', floatingFade: 'no' })).toMatchObject({
+      openStyle: 'panel',
+      floatingFade: true,
+    });
+    expect(normalizeSettings({ openStyle: 'floating', floatingFade: false })).toMatchObject({
+      openStyle: 'floating',
+      floatingFade: false,
+    });
+  });
+
+  it('keeps the open style and fade out of backups, and imports never change them', () => {
+    const settings = normalizeSettings({ ...sample(), openStyle: 'floating', floatingFade: false });
+    const file = buildExport(settings, {}, new Date(NOW));
+    expect(file.settings).not.toHaveProperty('openStyle');
+    expect(file.settings).not.toHaveProperty('floatingFade');
+    const r = parseImport(serializeExport(file), NOW);
+    if (!r.ok) throw new Error('bad fixture');
+    for (const mode of ['replace', 'merge'] as const) {
+      expect(applyImport(settings, {}, r.data, mode).settings).toMatchObject({
+        openStyle: 'floating',
+        floatingFade: false,
+      });
+    }
+  });
+
   it('is not exported, and an import never changes it', () => {
     const settings = normalizeSettings({ ...sample(), keepOpen: true });
     const file = buildExport(settings, {}, new Date(NOW));

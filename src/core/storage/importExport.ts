@@ -23,7 +23,11 @@ export const MAX_VALUES_PER_TYPE = 50;
 const MAX_ERRORS = 15;
 
 /** Settings that travel in an export (first-run and warning flags stay local). */
-export type ExportedSettings = Omit<Settings, 'version' | 'onboarded' | 'cardWarningAck' | 'keepOpen'>;
+/** Device-level choices (first run, warnings, where the UI opens) stay on the device. */
+export type ExportedSettings = Omit<
+  Settings,
+  'version' | 'onboarded' | 'cardWarningAck' | 'keepOpen' | 'openStyle' | 'floatingFade'
+>;
 
 export interface ExportFile {
   app: typeof EXPORT_APP;
@@ -50,11 +54,16 @@ export interface ParsedImport {
 export type ImportResult = { ok: true; data: ParsedImport } | { ok: false; errors: string[] };
 
 export function buildExport(settings: Settings, sites: SiteMemory, now: Date = new Date()): ExportFile {
-  const { version: _v, onboarded: _o, cardWarningAck: _c, keepOpen: _k, ...exported } = settings;
-  void _v;
-  void _o;
-  void _c;
-  void _k;
+  const {
+    version: _v,
+    onboarded: _o,
+    cardWarningAck: _c,
+    keepOpen: _k,
+    openStyle: _s,
+    floatingFade: _f,
+    ...exported
+  } = settings;
+  void [_v, _o, _c, _k, _s, _f];
   return {
     app: EXPORT_APP,
     schemaVersion: SCHEMA_VERSION,
@@ -334,7 +343,13 @@ export function applyImport(
   newId: () => string = () => crypto.randomUUID(),
 ): { settings: Settings; sites: SiteMemory } {
   // Device-level flags are never overwritten by a backup.
-  const flags = { onboarded: true, cardWarningAck: current.cardWarningAck, keepOpen: current.keepOpen };
+  const flags = {
+    onboarded: true,
+    cardWarningAck: current.cardWarningAck,
+    keepOpen: current.keepOpen,
+    openStyle: current.openStyle,
+    floatingFade: current.floatingFade,
+  };
   if (mode === 'replace') {
     return {
       settings: normalizeSettings({ ...imported.settings, version: SCHEMA_VERSION, ...flags }),

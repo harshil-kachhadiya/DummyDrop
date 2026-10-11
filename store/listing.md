@@ -50,6 +50,7 @@ Iframes, open shadow DOM, and forms that appear after the page loads. Dropdowns,
 - Site block/allow lists, light/dark themes, import and export as JSON
 - Optional "always-on" sites you choose, so you don't have to click the icon again on sites you use a lot
 - Optional side panel: keep DummyDrop open beside the page while you click around
+- Optional floating window: a draggable icon opens a movable window that fades while you point at a field, so the field behind it stays visible
 
 **Safe by design**
 
@@ -71,6 +72,7 @@ Fill the web-form fields that the user selects with realistic, validation-safe d
 | `scripting`                                             | Injects the field scanner and filler into the active tab and its frames at that moment. The extension declares no always-on content scripts.                                                                                                                                                                                                                                                                                                |
 | `storage`                                               | Saves the user's settings, saved values, profiles and remembered field types locally (`chrome.storage.local`).                                                                                                                                                                                                                                                                                                                              |
 | `sidePanel`                                             | Optional setting that lets the user keep the extension open in Chrome's docked side panel instead of the popup, so it stays visible while they work on the page. It grants no access to any website.                                                                                                                                                                                                                                        |
+| `web_accessible_resources` (`floating.html`)            | Not a permission. The optional floating window shows the extension's own page in a frame on the page the user opened it on. It is limited to web pages, uses a dynamic URL so sites cannot probe for the extension, and exposes no user data.                                                                                                                                                                                               |
 | Optional host permissions (`http://*/*`, `https://*/*`) | Not requested at install. Requested per site and only when the user clicks for it: either **Keep active on this site** (so the extension works on sites the user uses often without clicking its icon each time) or **Allow access** for a specific iframe origin (for example an embedded payment form), because `activeTab` cannot reach cross-origin frames. Each grant is user-approved and can be removed in the extension's settings. |
 
 ## Data usage disclosures (Privacy practices tab)

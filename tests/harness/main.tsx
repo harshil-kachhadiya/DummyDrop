@@ -89,6 +89,7 @@ iframe.addEventListener('load', () => {
     openOptions: () => undefined,
     panel: { supported: true, open: () => Promise.resolve(), close: () => Promise.resolve(false) },
     closeSelf: () => undefined,
+    floating: { supported: true, open: () => Promise.resolve(), command: () => undefined },
     siteAccess: {
       has: () => Promise.resolve(false),
       request: () => Promise.resolve(true),

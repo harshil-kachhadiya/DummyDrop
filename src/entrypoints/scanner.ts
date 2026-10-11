@@ -21,6 +21,8 @@ function runtimeAlive(): boolean {
 // instance is a no-op (the popup re-injects to catch frames added later);
 // an instance orphaned by an extension reload is replaced.
 export default defineUnlistedScript(() => {
+  // Never scan the extension's own pages (the floating window is one, embedded in the host page).
+  if (location.protocol === 'chrome-extension:') return;
   const g = globalThis as unknown as Record<string, Installed | undefined>;
   const existing = g[KEY];
   if (existing) {

@@ -62,11 +62,23 @@ Good to know:
 
 By default DummyDrop opens as a popup, which closes as soon as you click anywhere else. If you want it to stay open:
 
-1. Click the **pin** button at the top of the popup (or tick **Keep DummyDrop open in a side panel** in the settings).
+1. Click the **pin** button at the top of the popup (or tick **Keep DummyDrop open** in the settings and leave **Where it opens** on _Side panel_).
 2. From then on the toolbar icon and **Alt+Shift+F** open a panel docked beside the page. It stays open while you click, scroll and switch tabs, and it never covers the form.
 3. The panel follows the tab you are on. On a tab you haven't clicked it asks you to click the DummyDrop icon once, because the browser only gives the extension access to a page after you click it (access carries over when you navigate within the same site).
 4. For sites you use often, turn on the shield (see _Always-on sites_ below) so you don't need to click the icon again.
 5. To go back to the popup, press the pin again (or untick the setting) and close the panel with the ✕ at its top.
+
+### Floating window (optional, movable)
+
+If you would rather have DummyDrop float over the page, so you can move it out of the way:
+
+1. Open the settings, tick **Keep DummyDrop open**, and under **Where it opens** choose **Floating window**. (Or press the pin in the popup, which uses your last choice.)
+2. Click the toolbar icon or press **Alt+Shift+F**. A small DummyDrop icon appears on the page. Click it to open the window, and click again (or the minus button) to fold it back into the icon.
+3. **Drag** the icon or the window's top bar anywhere you like. With the bar focused, the arrow keys move it (Shift for bigger steps). It always stays on screen, remembers where you left it, and shrinks on small windows.
+4. Tick **Fade the window while I point at a field** and the window turns see-through while your mouse is over a field row, so you can see the real field behind it.
+5. Press Alt+Shift+F again to hide it. The pin inside the window (or the settings) switches back to the popup or the side panel.
+
+It can't appear on pages the browser keeps extensions out of (`chrome://`, the web store, PDFs).
 
 ### Always-on sites (optional)
 

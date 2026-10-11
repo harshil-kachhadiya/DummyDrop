@@ -33,6 +33,8 @@ export interface TestEnv {
   kv: KV;
   openOptions: ReturnType<typeof vi.fn>;
   panelOpen: ReturnType<typeof vi.fn>;
+  floatingOpen: ReturnType<typeof vi.fn>;
+  floatingCommands: { cmd: string; on?: boolean }[];
   closeSelf: ReturnType<typeof vi.fn>;
   /** Origin lists passed to frameAccess.request(). */
   requested: string[][];
@@ -91,6 +93,8 @@ export function createTestEnv(
   const openOptions = vi.fn();
   const panelOpen = vi.fn(() => Promise.resolve());
   const closeSelf = vi.fn();
+  const floatingOpen = vi.fn(() => Promise.resolve());
+  const floatingCommands: { cmd: string; on?: boolean }[] = [];
   const granted = new Set<string>();
   const requested: string[][] = [];
   const siteGrants = new Set<string>(opts.siteGrants ?? []);
@@ -111,6 +115,11 @@ export function createTestEnv(
     openOptions,
     panel: { supported: true, open: panelOpen, close: () => Promise.resolve(opts.closePanelWorks === true) },
     closeSelf,
+    floating: {
+      supported: true,
+      open: floatingOpen,
+      command: (cmd, on) => void floatingCommands.push({ cmd, ...(on === undefined ? {} : { on }) }),
+    },
     siteAccess: {
       has: (p) => Promise.resolve(siteGrants.has(p)),
       request: (patterns) => {
@@ -157,6 +166,8 @@ export function createTestEnv(
     openOptions,
     panelOpen,
     closeSelf,
+    floatingOpen,
+    floatingCommands,
     requested,
     siteGrants,
     siteRequests,
