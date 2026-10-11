@@ -45,6 +45,7 @@ npm run zip        # store-ready zip
 | `npm run test:real`                  | network-dependent run against real public signup/checkout forms (never submits)             |
 | `npm run harness`                    | visual-QA page: the real popup/options UI against a demo form, with a mocked browser API    |
 | `npm run icons`                      | regenerate the 16/32/48/128 icons from `store/icon.svg` and `store/icon-small.svg`          |
+| `npm run site` / `site:check`        | build / verify the website in `site/` (published from a separate public repo)               |
 | `npm run store:assets`               | regenerate the store screenshots and promo tile from the real extension                     |
 | `npm run format`                     | Prettier                                                                                    |
 

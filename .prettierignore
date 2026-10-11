@@ -6,3 +6,4 @@ package-lock.json
 test-results
 playwright-report
 tests/e2e/real-world-report.json
+site

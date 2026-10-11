@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>DummyDrop permissions, and why each one is needed | DummyDrop</title>
+    <meta name="description" content="Every permission DummyDrop asks for, exactly why it needs it, what it cannot do with it, and the many permissions it deliberately does not ask for." />
+    
+    <link rel="canonical" href="https://harshil-kachhadiya.github.io/dummydrop-site/permissions.html" />
+    <meta name="theme-color" content="#5b5bd6" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#14151a" media="(prefers-color-scheme: dark)" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="DummyDrop" />
+    <meta property="og:title" content="DummyDrop permissions, and why each one is needed | DummyDrop" />
+    <meta property="og:description" content="Every permission DummyDrop asks for, exactly why it needs it, what it cannot do with it, and the many permissions it deliberately does not ask for." />
+    <meta property="og:url" content="https://harshil-kachhadiya.github.io/dummydrop-site/permissions.html" />
+    <meta property="og:image" content="https://harshil-kachhadiya.github.io/dummydrop-site/assets/screenshots/01-choose-fields.png" />
+    <meta property="og:image:alt" content="The DummyDrop popup listing the form fields found on a sign-up page." />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="assets/icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="assets/styles.css" />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="wrap header-row">
+        <a class="brand" href="index.html">
+          <img src="assets/icon.svg" width="32" height="32" alt="" />
+          <span>DummyDrop</span>
+        </a>
+        <nav aria-label="Main">
+          <ul class="nav">
+            <li><a href="index.html">Home</a></li>
+            <li><a href="how-it-works.html">How it works</a></li>
+            <li><a href="getting-started.html">Get started</a></li>
+            <li><a href="permissions.html" aria-current="page">Permissions</a></li>
+            <li><a href="privacy.html">Privacy</a></li>
+            <li><a href="terms.html">Terms</a></li>
+            <li><a href="support.html">Support</a></li>
+          </ul>
+        </nav>
+      </div>
+    </header>
+    <main id="main"><div class="page-head">
+  <div class="wrap">
+    <p class="eyebrow">Transparency</p>
+    <h1>Permissions, and why</h1>
+    <p class="lead">
+      DummyDrop asks for as little as it can. This page lists every permission in version 1.0.0, why it is needed,
+      and what it does not allow.
+    </p>
+  </div>
+</div>
+
+<div class="wrap page-body">
+  <div class="prose">
+    <h2 id="requested">Permissions DummyDrop asks for</h2>
+    <div class="table-wrap" role="region" aria-label="Permissions" tabindex="0">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Permission</th>
+            <th scope="col">Why it is needed</th>
+            <th scope="col">What it does not allow</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>activeTab</code></td>
+            <td>
+              Gives DummyDrop temporary access to the tab you are on, but only after you click its toolbar icon or use
+              its keyboard shortcut there. This is what lets it read the form fields on that page and fill the ones you
+              ticked.
+            </td>
+            <td>
+              Access to any other tab, or to any page in the background. The browser ends the access when the tab moves
+              to a different site or closes.
+            </td>
+          </tr>
+          <tr>
+            <td><code>scripting</code></td>
+            <td>
+              Runs DummyDrop's scanner and filler inside the tab (and its frames) that <code>activeTab</code> gave it.
+              DummyDrop declares no always-on content scripts.
+            </td>
+            <td>Running anything on a page you have not opened DummyDrop on.</td>
+          </tr>
+          <tr>
+            <td><code>storage</code></td>
+            <td>
+              Saves your settings, saved values, profiles, site rules, remembered field types and the position of the
+              floating window in the browser's local extension storage, on your device.
+            </td>
+            <td>Syncing to an account, or being read by websites.</td>
+          </tr>
+          <tr>
+            <td><code>sidePanel</code></td>
+            <td>Lets you keep DummyDrop open in the browser's docked side panel, an option you turn on yourself.</td>
+            <td>It gives no access to any website.</td>
+          </tr>
+          <tr>
+            <td>Optional site access (<code>http://*/*</code>, <code>https://*/*</code>)</td>
+            <td>
+              <strong>Not granted when you install.</strong> Asked for one site at a time, only when you press a button
+              for it: <em>Keep DummyDrop active on this site</em> (the shield button), or <em>Allow access</em> for an
+              iframe served by another site, such as an embedded payment form.
+            </td>
+            <td>
+              Anything you did not approve. The browser shows its own prompt for each site, and you can remove a site
+              any time from <em>Always-on sites</em> in the settings or in the browser's extension settings.
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2 id="not-a-permission">One more thing that is not a permission</h2>
+    <p>
+      The optional floating window shows DummyDrop's own page inside a frame on the page you opened it on. To allow
+      that, the extension declares that one page (<code>floating.html</code>) as a web-accessible resource for web
+      pages. It uses a per-session dynamic address, so websites cannot detect DummyDrop by probing for it, and it
+      exposes no data. It adds no permission and no install warning.
+    </p>
+
+    <h2 id="not-asked">Permissions DummyDrop does not ask for</h2>
+    <ul>
+      <li>
+        <strong>Access to all websites at install.</strong> There is no host permission in the install list, only the
+        optional per-site access above.
+      </li>
+      <li>
+        <code>tabs</code> and <code>webNavigation</code>: DummyDrop cannot list your tabs or follow your browsing. It
+        only sees the tab you clicked it on.
+      </li>
+      <li><code>history</code>, <code>bookmarks</code>, <code>cookies</code> and <code>downloads</code>.</li>
+      <li><code>webRequest</code>: it cannot see or change your network traffic.</li>
+      <li><code>clipboardRead</code>, <code>geolocation</code>, <code>notifications</code>, <code>identity</code>.</li>
+      <li>
+        Network access of its own. DummyDrop's code makes no network requests, has no server and loads no remote code.
+        Its extension pages run under a strict Content-Security-Policy:
+        <code>script-src 'self'; object-src 'self'</code>.
+      </li>
+    </ul>
+
+    <h2 id="keyboard">Keyboard shortcuts are not permissions</h2>
+    <p>
+      The two keyboard shortcuts, <kbd>Alt+Shift+F</kbd> and <kbd>Alt+Shift+G</kbd>, are suggestions you can change at any time on
+      the browser's extension shortcuts page. Using either one on a page is what grants <code>activeTab</code> access to
+      that page.
+    </p>
+
+    <div class="callout">
+      <strong>See how it is used</strong>
+      <p>
+        The <a href="privacy.html">Privacy Policy</a> explains what DummyDrop does with the information it handles, and
+        <a href="how-it-works.html">How it works</a> shows these permissions in action.
+      </p>
+    </div>
+  </div>
+</div></main>
+    <footer class="site-footer">
+      <div class="wrap footer-grid">
+        <div>
+          <p class="footer-brand">DummyDrop <span class="muted">version 1.0.0</span></p>
+          <p class="muted small">
+            Fill only the form fields you choose, with realistic dummy data. Free to use. No account, no analytics, no
+            network calls.
+          </p>
+        </div>
+        <nav aria-label="Footer">
+          <ul class="footer-links">
+            <li><a href="privacy.html">Privacy Policy</a></li>
+            <li><a href="terms.html">Terms of Use</a></li>
+            <li><a href="permissions.html">Permissions</a></li>
+            <li><a href="support.html">Support</a></li>
+          </ul>
+        </nav>
+      </div>
+      <div class="wrap">
+        <p class="muted small legal-line">
+          &copy; 2026 Harshil Kachhadiya. All rights reserved. DummyDrop is not affiliated with, endorsed by or sponsored
+          by Google, Microsoft or Brave. Product and company names belong to their owners.
+        </p>
+      </div>
+    </footer>
+  </body>
+</html>

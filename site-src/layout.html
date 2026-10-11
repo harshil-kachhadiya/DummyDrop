@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{{pageTitle}}</title>
+    <meta name="description" content="{{pageDescription}}" />
+    {{base}}
+    <link rel="canonical" href="{{canonical}}" />
+    <meta name="theme-color" content="#5b5bd6" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#14151a" media="(prefers-color-scheme: dark)" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="{{name}}" />
+    <meta property="og:title" content="{{pageTitle}}" />
+    <meta property="og:description" content="{{pageDescription}}" />
+    <meta property="og:url" content="{{canonical}}" />
+    <meta property="og:image" content="{{siteUrl}}assets/screenshots/01-choose-fields.png" />
+    <meta property="og:image:alt" content="The DummyDrop popup listing the form fields found on a sign-up page." />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="assets/icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="assets/styles.css" />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="wrap header-row">
+        <a class="brand" href="index.html">
+          <img src="assets/icon.svg" width="32" height="32" alt="" />
+          <span>{{name}}</span>
+        </a>
+        <nav aria-label="Main">
+          <ul class="nav">
+            {{nav}}
+          </ul>
+        </nav>
+      </div>
+    </header>
+    <main id="main">{{content}}</main>
+    <footer class="site-footer">
+      <div class="wrap footer-grid">
+        <div>
+          <p class="footer-brand">{{name}} <span class="muted">version {{version}}</span></p>
+          <p class="muted small">
+            Fill only the form fields you choose, with realistic dummy data. Free to use. No account, no analytics, no
+            network calls.
+          </p>
+        </div>
+        <nav aria-label="Footer">
+          <ul class="footer-links">
+            <li><a href="privacy.html">Privacy Policy</a></li>
+            <li><a href="terms.html">Terms of Use</a></li>
+            <li><a href="permissions.html">Permissions</a></li>
+            <li><a href="support.html">Support</a></li>
+          </ul>
+        </nav>
+      </div>
+      <div class="wrap">
+        <p class="muted small legal-line">
+          &copy; {{year}} {{publisher}}. All rights reserved. {{name}} is not affiliated with, endorsed by or sponsored
+          by Google, Microsoft or Brave. Product and company names belong to their owners.
+        </p>
+      </div>
+    </footer>
+  </body>
+</html>

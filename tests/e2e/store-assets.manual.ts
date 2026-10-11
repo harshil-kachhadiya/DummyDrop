@@ -97,6 +97,8 @@ test('generate store screenshots', async ({ ext, open, popupFor, optionsPage }) 
   await p2.getByRole('button', { name: 'Fill all' }).click();
   await expect(p2.getByRole('dialog')).toBeVisible();
   await p2.waitForTimeout(2200);
+  // The image is about this warning, so never capture it without the dialog on screen.
+  await expect(p2.getByRole('dialog')).toBeVisible();
   await compose(shell, {
     file: '04-safe-by-design.png',
     headline: 'Safe by design',

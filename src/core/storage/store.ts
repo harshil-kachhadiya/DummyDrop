@@ -8,6 +8,7 @@ import {
   type SiteMemory,
   type Settings,
 } from './schema';
+import { FLOATING_POSITION_KEY } from './keys';
 import type { FieldType } from '../types';
 
 /** Minimal key-value surface (chrome.storage.local in production, a Map in tests). */
@@ -83,6 +84,7 @@ export class SettingsStore {
     return this.queue.run(async () => {
       await this.kv.remove(SETTINGS_KEY);
       await this.kv.remove(SITES_KEY);
+      await this.kv.remove(FLOATING_POSITION_KEY);
       return normalizeSettings(DEFAULT_SETTINGS);
     });
   }

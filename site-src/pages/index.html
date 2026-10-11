@@ -1,0 +1,279 @@
+<!--meta {"title":"DummyDrop: fill only the form fields you choose with realistic dummy data","description":"DummyDrop is a free browser extension for Chrome, Edge and Brave. It scans a page for form fields, lets you tick the ones you want, and fills only those with realistic, validation-safe dummy data. Nothing leaves your browser."} -->
+<section class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <p class="eyebrow">Browser extension for Chrome, Edge and Brave</p>
+      <h1>Fill only the form fields you choose, with realistic dummy data.</h1>
+      <p class="lead">
+        DummyDrop scans the page you are testing, lists every form field it finds, and fills just the ones you tick with
+        valid, realistic dummy data. It works offline and never sends anything anywhere.
+      </p>
+      <div class="actions">
+        {{installAction}}
+        <a class="btn btn-secondary" href="how-it-works.html">See how it works</a>
+      </div>
+      {{installNote}}
+      <ul class="trust" aria-label="Highlights">
+        <li>No account</li>
+        <li>No analytics</li>
+        <li>No network calls</li>
+        <li>Free to use</li>
+      </ul>
+    </div>
+    <figure class="shot">
+      <img
+        src="assets/screenshots/01-choose-fields.png"
+        width="1280"
+        height="800"
+        alt="The DummyDrop popup next to a sign-up form. It lists the fields it found, each with a detected type and a confidence indicator, and ten of them are ticked."
+      />
+    </figure>
+  </div>
+</section>
+
+<section class="section alt" id="how">
+  <div class="wrap">
+    <p class="eyebrow">How it works</p>
+    <h2>Scan, choose, fill.</h2>
+    <div class="grid cols-3">
+      <div class="card">
+        <span class="step-num" aria-hidden="true">1</span>
+        <h3>Scan the page</h3>
+        <p>
+          Click the DummyDrop icon or press {{shortcutOpen}}. DummyDrop scans the page, including iframes, open shadow
+          DOM and forms that appear later, and lists every field with its type and how sure it is.
+        </p>
+      </div>
+      <div class="card">
+        <span class="step-num" aria-hidden="true">2</span>
+        <h3>Choose what to fill</h3>
+        <p>
+          Tick the fields you want. Hover a row to outline that field on the page. If DummyDrop is unsure what a field
+          is, pick the type yourself and it remembers the choice for that site.
+        </p>
+      </div>
+      <div class="card">
+        <span class="step-num" aria-hidden="true">3</span>
+        <h3>Fill, and undo if you like</h3>
+        <p>
+          Press <strong>Fill selected</strong> or <strong>Fill all</strong>. Each field gets valid data that respects
+          its limits, and nothing is ever submitted. <strong>Undo last fill</strong> restores exactly what was there.
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="features">
+  <div class="wrap">
+    <p class="eyebrow">What it does</p>
+    <h2>Built to get out of your way.</h2>
+    <p class="section-intro">
+      Everything here is something DummyDrop does today. The
+      <a href="how-it-works.html">How it works</a> page explains each part in detail.
+    </p>
+    <div class="grid cols-3">
+      <div class="card">
+        <h3>Only what you tick</h3>
+        <p>
+          Only ticked fields are ever touched. Use Fill selected, Fill all, or Select all / none, and Undo last fill if
+          you change your mind.
+        </p>
+      </div>
+      <div class="card">
+        <h3>Finds fields wherever they hide</h3>
+        <p>
+          Same-origin iframes, open shadow DOM and forms that load late are all picked up, and the list refreshes when
+          the page changes.
+        </p>
+      </div>
+      <div class="card">
+        <h3>Knows what each field is</h3>
+        <p>
+          It weighs the input type, name, id, placeholder, label, autocomplete and nearby text, in English, common
+          Hinglish and short forms such as <code>mob</code>, <code>pin</code> and <code>dob</code>.
+        </p>
+      </div>
+      <div class="card">
+        <h3>Data that passes validation</h3>
+        <p>
+          {{typeCount}} kinds of data, from names and emails to test cards and Indian ID formats. It respects maxlength,
+          minlength, min, max, step, pattern and required, and skips a field with a reason rather than fill junk.
+        </p>
+      </div>
+      <div class="card">
+        <h3>One consistent identity</h3>
+        <p>
+          Within a fill, the name, username, email and phone belong to the same made-up person, and the city, state and
+          pincode agree wherever possible.
+        </p>
+      </div>
+      <div class="card">
+        <h3>Fills like a real user</h3>
+        <p>
+          It sets values the way a browser does and fires the focus, input, change and blur events, so forms built with
+          React or Vue register what was typed. It is tested against both.
+        </p>
+      </div>
+      <div class="card">
+        <h3>Your own values and profiles</h3>
+        <p>
+          Save your own values per field type, choose dummy data, your values or a random pick, and keep named profiles
+          such as "Test User 1" that fill a whole identity in one click.
+        </p>
+      </div>
+      <div class="card">
+        <h3>{{localeCount}} countries</h3>
+        <p>
+          {{localeList}}. Phone numbers, postal codes and addresses follow the country you pick. India is the default.
+        </p>
+      </div>
+      <div class="card">
+        <h3>Light, dark and accessible</h3>
+        <p>
+          Follows your system theme. Full keyboard support, screen-reader announcements, reduced-motion support and WCAG
+          AA contrast.
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section alt" id="safe">
+  <div class="wrap">
+    <p class="eyebrow">Safe by design</p>
+    <h2>It is careful with what it fills.</h2>
+    <div class="grid cols-2">
+      <div class="card">
+        <h3>Test card numbers only</h3>
+        <p>
+          Card fields get well-known payment-processor test numbers, never a real card, and you see a one-time warning
+          before the first card fill.
+        </p>
+      </div>
+      <div class="card">
+        <h3>Sign-in and banking fields stay alone</h3>
+        <p>
+          Fields that look like a real sign-in or banking login are left unticked, and are only filled if you tick them
+          yourself.
+        </p>
+      </div>
+      <div class="card">
+        <h3>It never submits a form</h3>
+        <p>A fill only writes into fields. Submitting is always your decision.</p>
+      </div>
+      <div class="card">
+        <h3>It does not break the page</h3>
+        <p>Highlights are drawn inside a closed Shadow DOM, so they cannot inherit or disturb the page's own styles.</p>
+      </div>
+    </div>
+    <figure class="shot spaced">
+      <img
+        src="assets/screenshots/04-safe-by-design.png"
+        width="1280"
+        height="800"
+        loading="lazy"
+        alt="A DummyDrop warning dialog explaining that card fields are filled with test card numbers only. It appears before any card field is filled."
+      />
+    </figure>
+  </div>
+</section>
+
+<section class="section" id="open">
+  <div class="wrap hero-grid">
+    <div>
+      <p class="eyebrow">Stay open your way</p>
+      <h2>A popup, a side panel, or a window you can move.</h2>
+      <p>
+        By default DummyDrop opens as a popup, which closes when you click elsewhere. If you would rather keep it open
+        while you work, turn on <strong>Keep DummyDrop open</strong> in the settings and choose where:
+      </p>
+      <ul>
+        <li><strong>Side panel:</strong> docked beside the page, never covering the form.</li>
+        <li>
+          <strong>Floating window:</strong> a small icon you can drag anywhere on the page. It opens a movable window
+          that fades while you point at a field, so the field behind it stays visible.
+        </li>
+      </ul>
+      <p>For sites you use all the time, you can also let DummyDrop work there without clicking its icon each time.</p>
+    </div>
+    <figure class="shot">
+      <img
+        src="assets/screenshots/06-floating-window.png"
+        width="1280"
+        height="800"
+        loading="lazy"
+        alt="The DummyDrop floating window over a sign-up form. It is faded so the highlighted Mobile number field shows through it."
+      />
+    </figure>
+  </div>
+</section>
+
+<section class="section alt" id="privacy">
+  <div class="wrap">
+    <p class="eyebrow">Private by design</p>
+    <h2>Nothing leaves your browser.</h2>
+    <p class="section-intro">
+      DummyDrop has no server, no account, no analytics and no network calls, and loads no remote code. Your settings,
+      saved values and profiles stay on your device. The browser only gives it access to a page after you click its icon
+      or press its shortcut there, or after you approve a site yourself.
+    </p>
+    <p>
+      <a class="btn btn-secondary" href="privacy.html">Read the Privacy Policy</a>
+      <a class="btn btn-secondary" href="permissions.html">See every permission, and why</a>
+    </p>
+  </div>
+</section>
+
+<section class="section" id="gallery">
+  <div class="wrap">
+    <p class="eyebrow">See it</p>
+    <h2>A closer look.</h2>
+    <div class="gallery">
+      <figure class="shot">
+        <img
+          src="assets/screenshots/02-filled.png"
+          width="1280"
+          height="800"
+          loading="lazy"
+          alt="The same sign-up form after pressing Fill selected: every field holds consistent dummy data and a message offers to undo the fill."
+        />
+        <figcaption>One click fills the ticked fields with one consistent identity. Undo restores them.</figcaption>
+      </figure>
+      <figure class="shot">
+        <img
+          src="assets/screenshots/03-dark-theme.png"
+          width="1280"
+          height="800"
+          loading="lazy"
+          alt="DummyDrop in its dark theme, with a message saying ten fields were restored after Undo."
+        />
+        <figcaption>Light and dark themes, following your system.</figcaption>
+      </figure>
+      <figure class="shot">
+        <img
+          src="assets/screenshots/05-profiles-and-settings.png"
+          width="1280"
+          height="800"
+          loading="lazy"
+          alt="The DummyDrop settings page showing two saved profiles, one marked active, with fields for name, email, phone and address."
+        />
+        <figcaption>Named profiles that fill a whole identity in one click.</figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<section class="section alt center" id="start">
+  <div class="wrap">
+    <h2>Try it on your next form.</h2>
+    <p class="section-intro centered">
+      Free to use. Works in Chrome, Edge and Brave. Questions? The <a href="support.html">Support</a> page has answers.
+    </p>
+    <div class="actions centered">
+      {{installAction}}
+      <a class="btn btn-secondary" href="getting-started.html">Getting started guide</a>
+    </div>
+    {{installNote}}
+  </div>
+</section>

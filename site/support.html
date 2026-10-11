@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>DummyDrop support and FAQ | DummyDrop</title>
+    <meta name="description" content="Answers to common questions about DummyDrop, what to try when something does not work, which browsers it supports, and how to report a problem." />
+    
+    <link rel="canonical" href="https://harshil-kachhadiya.github.io/dummydrop-site/support.html" />
+    <meta name="theme-color" content="#5b5bd6" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#14151a" media="(prefers-color-scheme: dark)" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="DummyDrop" />
+    <meta property="og:title" content="DummyDrop support and FAQ | DummyDrop" />
+    <meta property="og:description" content="Answers to common questions about DummyDrop, what to try when something does not work, which browsers it supports, and how to report a problem." />
+    <meta property="og:url" content="https://harshil-kachhadiya.github.io/dummydrop-site/support.html" />
+    <meta property="og:image" content="https://harshil-kachhadiya.github.io/dummydrop-site/assets/screenshots/01-choose-fields.png" />
+    <meta property="og:image:alt" content="The DummyDrop popup listing the form fields found on a sign-up page." />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="assets/icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="assets/styles.css" />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="wrap header-row">
+        <a class="brand" href="index.html">
+          <img src="assets/icon.svg" width="32" height="32" alt="" />
+          <span>DummyDrop</span>
+        </a>
+        <nav aria-label="Main">
+          <ul class="nav">
+            <li><a href="index.html">Home</a></li>
+            <li><a href="how-it-works.html">How it works</a></li>
+            <li><a href="getting-started.html">Get started</a></li>
+            <li><a href="permissions.html">Permissions</a></li>
+            <li><a href="privacy.html">Privacy</a></li>
+            <li><a href="terms.html">Terms</a></li>
+            <li><a href="support.html" aria-current="page">Support</a></li>
+          </ul>
+        </nav>
+      </div>
+    </header>
+    <main id="main"><div class="page-head">
+  <div class="wrap">
+    <p class="eyebrow">Help</p>
+    <h1>Support</h1>
+    <p class="lead">Quick answers, what to try when something does not work, and how to report a problem.</p>
+  </div>
+</div>
+
+<div class="wrap page-body has-toc">
+  <nav class="toc" aria-label="On this page">
+    <h2>On this page</h2>
+    <ol>
+      <li><a href="#faq">Frequently asked questions</a></li>
+      <li><a href="#browsers">Browsers</a></li>
+      <li><a href="#report">Report a problem</a></li>
+      <li><a href="#more">More help</a></li>
+    </ol>
+  </nav>
+
+  <div class="prose">
+    <h2 id="faq">Frequently asked questions</h2>
+    <div class="faq">
+      <details>
+        <summary>Is DummyDrop free?</summary>
+        <div class="answer">
+          <span class="anchor" id="faq-free"></span>
+          <p>
+            Yes. DummyDrop is free to use, with no account and no payment. It is not open-source software; the
+            <a href="terms.html#licence">Terms of Use</a> explain exactly what you may do with it.
+          </p>
+        </div>
+      </details>
+
+      <details>
+        <summary>Does it collect or send my data anywhere?</summary>
+        <div class="answer">
+          <span class="anchor" id="faq-data"></span>
+          <p>
+            No. DummyDrop has no server, no account, no analytics and no network calls. Your settings stay in your
+            browser's local extension storage. The <a href="privacy.html">Privacy Policy</a> lists everything it handles
+            and where it stays.
+          </p>
+        </div>
+      </details>
+
+      <details>
+        <summary>Why does it say "Click the DummyDrop icon on this page"?</summary>
+        <div class="answer">
+          <span class="anchor" id="faq-click"></span>
+          <p>
+            This appears when DummyDrop is kept open (in the side panel or floating window) and you move to a tab you
+            have not clicked it on. The browser gives an extension access to a page only after you click its icon, or
+            press its shortcut, on that page. Click the icon once and it scans straight away. Access carries over while
+            you stay on the same site and is dropped when the tab goes to a different site.
+          </p>
+          <p>
+            For sites you use all the time, press the shield button to let DummyDrop work there without the click. The
+            browser asks you once, for that site only.
+          </p>
+        </div>
+      </details>
+
+      <details>
+        <summary>A form inside an embedded frame is missing. Why?</summary>
+        <div class="answer">
+          <span class="anchor" id="faq-iframe"></span>
+          <p>
+            Frames served by a different site, such as an embedded payment form, are out of reach of the access a click
+            gives. DummyDrop shows a notice with an <strong>Allow access</strong> button. Press it, approve the
+            browser's prompt for that one site, and the frame's fields appear. You can remove the access later under
+            <em>Always-on sites</em> in the settings.
+          </p>
+        </div>
+      </details>
+
+      <details>
+        <summary>Why was a field skipped?</summary>
+        <div class="answer">
+          <span class="anchor" id="faq-skipped"></span>
+          <p>
+            DummyDrop skips a field instead of filling something wrong, and the message after the fill says why. Common
+            reasons are a character limit shorter than any valid value, a pattern that cannot be satisfied, a dropdown
+            with no selectable option, or none of your saved values fitting the field.
+          </p>
+        </div>
+      </details>
+
+      <details>
+        <summary>Why is a sign-in or password field unticked?</summary>
+        <div class="answer">
+          <span class="anchor" id="faq-login"></span>
+          <p>
+            Fields that look like a real banking login or password-manager flow start unticked, so they are never filled
+            by accident. Tick them yourself if you do want them filled.
+          </p>
+        </div>
+      </details>
+
+      <details>
+        <summary>Does it submit the form?</summary>
+        <div class="answer">
+          <span class="anchor" id="faq-submit"></span>
+          <p>
+            No. A fill only writes into fields. Submitting is always up to you. One rare exception is outside
+            DummyDrop's control: a page that calls <code>form.submit()</code> from its own change handler.
+          </p>
+        </div>
+      </details>
+
+      <details>
+        <summary>How does Undo work?</summary>
+        <div class="answer">
+          <span class="anchor" id="faq-undo"></span>
+          <p>
+            <strong>Undo last fill</strong> (or the Undo button in the result message) restores the exact previous value
+            of every field changed by the latest fill. It works while the page stays open; reloading or closing the page
+            clears it.
+          </p>
+        </div>
+      </details>
+
+      <details>
+        <summary>A field was detected as the wrong type.</summary>
+        <div class="answer">
+          <span class="anchor" id="faq-wrong-type"></span>
+          <p>
+            Use the type menu in that field's row to choose the right one. DummyDrop remembers your choice for that
+            field on that site. If it keeps getting an ordinary field wrong, please report it (see below) with the
+            field's label and what it was detected as.
+          </p>
+        </div>
+      </details>
+
+      <details>
+        <summary>The website still says a value is invalid.</summary>
+        <div class="answer">
+          <span class="anchor" id="faq-rejected"></span>
+          <p>
+            DummyDrop makes values valid for their type and for the field's own limits, but a website can add rules a
+            browser cannot see, such as checking a pincode against a list, or refusing an email domain. Try another
+            email domain or country in the settings, or enter that one value yourself. If you think DummyDrop should
+            have handled it, please report it.
+          </p>
+        </div>
+      </details>
+
+      <details>
+        <summary>The keyboard shortcut does not work, or I want to change it.</summary>
+        <div class="answer">
+          <span class="anchor" id="faq-shortcut"></span>
+          <p>
+            The defaults are <kbd>Alt+Shift+F</kbd> (open DummyDrop) and <kbd>Alt+Shift+G</kbd> (fill all with the active profile).
+            If another extension or program already uses a shortcut, the browser may leave it unassigned. Open
+            <code>chrome://extensions/shortcuts</code> (or <code>edge://extensions/shortcuts</code>,
+            <code>brave://extensions/shortcuts</code>) to set your own.
+          </p>
+        </div>
+      </details>
+
+      <details>
+        <summary>The floating window or side panel does not appear.</summary>
+        <div class="answer">
+          <span class="anchor" id="faq-floating"></span>
+          <p>
+            Check that <strong>Keep DummyDrop open</strong> is ticked in the settings and that
+            <em>Where it opens</em> is set the way you want. The floating window cannot appear on pages the browser does
+            not let extensions run on (browser pages, extension stores, PDFs), and it sits below the browser's own
+            interface and below full-screen video. If the page is an ordinary web page, click the DummyDrop icon on it
+            once.
+          </p>
+        </div>
+      </details>
+
+      <details>
+        <summary>How do I delete everything DummyDrop has saved?</summary>
+        <div class="answer">
+          <span class="anchor" id="faq-delete"></span>
+          <p>
+            Open the settings and use <strong>Reset</strong> (it asks you to confirm). That deletes your saved values,
+            profiles, site rules, remembered field types, settings and the saved window position. Removing the extension
+            also deletes its storage. If you exported a backup, delete that file too. Site access you approved can be
+            removed under <em>Always-on sites</em>.
+          </p>
+        </div>
+      </details>
+    </div>
+
+    <h2 id="browsers">Browsers</h2>
+    <p>
+      DummyDrop is built for Chromium-based browsers that support Manifest V3 extensions: Google Chrome, Microsoft Edge
+      and Brave. It is not available for Firefox or Safari.
+    </p>
+    <ul>
+      <li><strong>Chrome</strong> is where DummyDrop is tested most.</li>
+      <li>
+        <strong>Edge</strong> is tested too. One part was not fully confirmed there: opening the side panel with the
+        keyboard shortcut. If it does not open, use the toolbar icon, the popup or the floating window.
+      </li>
+      <li>
+        <strong>Brave</strong> uses the same engine and the same extension, but it has not been tested separately.
+        Please report anything that behaves differently.
+      </li>
+    </ul>
+
+    <h2 id="report">Report a problem</h2>
+    <p>
+      The best way is to open an issue on the
+      <a href="https://github.com/harshil-kachhadiya/dummydrop-site/issues/new" rel="noopener">DummyDrop support tracker on GitHub</a>. You can also browse existing
+      issues at <a href="https://github.com/harshil-kachhadiya/dummydrop-site/issues" rel="noopener">https://github.com/harshil-kachhadiya/dummydrop-site/issues</a>. A useful report includes:
+    </p>
+    <ul>
+      <li>the DummyDrop version (1.0.0 is the current one) and your browser and its version;</li>
+      <li>what you expected, and what happened instead;</li>
+      <li>the kind of page (and its address, if it is a public page), and the label and type of the field involved.</li>
+    </ul>
+    <div class="callout warn">
+      <strong>Issues are public.</strong>
+      <p>
+        Do not put passwords, personal information or the contents of private pages in an issue. If you think you have
+        found a security problem, open an issue that says so without technical details or a way to exploit it, so that a
+        safe way to share the details can be arranged.
+      </p>
+    </div>
+    <p>DummyDrop is a free project, so the publisher cannot promise a reply time.</p>
+
+    <h2 id="more">More help</h2>
+    <ul>
+      <li><a href="getting-started.html">Get started</a>: install, first fill, profiles, keeping it open.</li>
+      <li><a href="how-it-works.html">How it works</a>: the complete guide, including what it cannot do.</li>
+      <li><a href="permissions.html">Permissions</a>: what each permission is for.</li>
+      <li><a href="privacy.html">Privacy Policy</a> and <a href="terms.html">Terms of Use</a>.</li>
+    </ul>
+  </div>
+</div></main>
+    <footer class="site-footer">
+      <div class="wrap footer-grid">
+        <div>
+          <p class="footer-brand">DummyDrop <span class="muted">version 1.0.0</span></p>
+          <p class="muted small">
+            Fill only the form fields you choose, with realistic dummy data. Free to use. No account, no analytics, no
+            network calls.
+          </p>
+        </div>
+        <nav aria-label="Footer">
+          <ul class="footer-links">
+            <li><a href="privacy.html">Privacy Policy</a></li>
+            <li><a href="terms.html">Terms of Use</a></li>
+            <li><a href="permissions.html">Permissions</a></li>
+            <li><a href="support.html">Support</a></li>
+          </ul>
+        </nav>
+      </div>
+      <div class="wrap">
+        <p class="muted small legal-line">
+          &copy; 2026 Harshil Kachhadiya. All rights reserved. DummyDrop is not affiliated with, endorsed by or sponsored
+          by Google, Microsoft or Brave. Product and company names belong to their owners.
+        </p>
+      </div>
+    </footer>
+  </body>
+</html>

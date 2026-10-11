@@ -33,7 +33,7 @@ DummyDrop scans the page you are on, lists every form field it finds, and fills 
 3. Tick what you want and press **Fill selected**, or use **Fill all**. Undo restores the exact previous values.
 
 **Fills like a real person**
-DummyDrop sets values the way a browser does and fires the focus, input, change and blur events, so React, Vue and Angular forms register what was filled. It never submits a form.
+DummyDrop sets values the way a browser does and fires the focus, input, change and blur events, so forms built with React or Vue register what was filled. It never submits a form.
 
 **Valid data, every time**
 Names, usernames, emails, phone numbers, pincodes, addresses, dates, passwords, card test numbers (Luhn-valid), Aadhaar-style numbers (Verhoeff checksum), PAN-style numbers, GSTIN, IFSC, bank accounts, long text and more. One consistent identity per fill, so name, username, email and phone belong together, and city, state and pincode agree. It respects maxlength, minlength, pattern, min, max, step and required, and when no valid value can fit a field it **skips it and tells you why** instead of filling junk.
@@ -58,7 +58,7 @@ Iframes, open shadow DOM, and forms that appear after the page loads. Dropdowns,
 - Sign-in and banking-login fields are never touched unless you tick them yourself
 - Everything runs on your device. No account, no analytics, no network calls, no remote code
 
-Open source. Works on Chrome, Edge and Brave.
+Free to use. Works on Chrome, Edge and Brave.
 
 ## Single purpose (for the review form)
 
@@ -84,7 +84,7 @@ Fill the web-form fields that the user selects with realistic, validation-safe d
 
 ## Privacy policy URL
 
-Host `PRIVACY.md` (for example via the repository's GitHub page) and paste that URL.
+Use the website's policy page: https://harshil-kachhadiya.github.io/dummydrop-site/privacy.html (publish the `site/` folder first; see README).
 
 ## Assets
 

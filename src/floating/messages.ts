@@ -1,5 +1,6 @@
-/** Storage key for the remembered position of the floating window. */
-export const FLOATING_POSITION_KEY = 'dd:floating';
+import { FLOATING_POSITION_KEY } from '../core/storage/keys';
+
+export { FLOATING_POSITION_KEY };
 
 export type FloatingCommandName = 'peek' | 'close' | 'collapse' | 'toggle';
 

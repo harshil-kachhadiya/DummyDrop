@@ -320,8 +320,10 @@ describe('stores', () => {
     expect(await sites.load()).toEqual({ 'shop.com': { fp: 'city' } });
     await sites.setChoice('shop.com', 'fp', null);
     expect(await sites.load()).toEqual({});
+    await kv.set('dd:floating', { x: 10, y: 20 });
     await store.reset();
     expect((await store.load()).theme).toBe('system');
+    expect(await kv.get('dd:floating')).toBeUndefined();
     expect(seen).toEqual(['dark', 'system']);
   });
 });

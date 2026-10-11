@@ -1,0 +1,393 @@
+<!--meta {"title":"How DummyDrop works","description":"A complete guide to DummyDrop: how it scans a page, detects field types, fills only what you tick, generates valid data, keeps your own values and profiles, and stays open the way you like."} -->
+<div class="page-head">
+  <div class="wrap">
+    <p class="eyebrow">Guide</p>
+    <h1>How DummyDrop works</h1>
+    <p class="lead">
+      Everything DummyDrop does, from scanning a page to filling it, in the order you will meet it. Version {{version}}.
+    </p>
+  </div>
+</div>
+
+<div class="wrap page-body has-toc">
+  <nav class="toc" aria-label="On this page">
+    <h2>On this page</h2>
+    <ol>
+      <li><a href="#scan">1. Scanning a page</a></li>
+      <li><a href="#detect">2. Detecting field types</a></li>
+      <li><a href="#choose">3. Choosing fields</a></li>
+      <li><a href="#fill">4. Filling and undoing</a></li>
+      <li><a href="#data">5. The data it generates</a></li>
+      <li><a href="#safety">6. Safety rules</a></li>
+      <li><a href="#own">7. Your values and profiles</a></li>
+      <li><a href="#open">8. Keeping it open</a></li>
+      <li><a href="#shortcuts">9. Keyboard shortcuts</a></li>
+      <li><a href="#settings">10. Settings</a></li>
+      <li><a href="#limits">11. What it cannot do</a></li>
+    </ol>
+  </nav>
+
+  <div class="prose">
+    <h2 id="scan">1. Scanning a page</h2>
+    <p>
+      Click the DummyDrop icon in the toolbar, or press {{shortcutOpen}}. DummyDrop scans the tab you are on and lists
+      every form field it finds. The scan covers:
+    </p>
+    <ul>
+      <li>ordinary forms and loose fields outside any <code>&lt;form&gt;</code>;</li>
+      <li>iframes from the same origin (the same site address), and open shadow DOM, however deeply nested;</li>
+      <li>
+        forms that appear after the page loads (a modal, a step in a wizard): DummyDrop keeps watching and updates the
+        list when the page changes.
+      </li>
+    </ul>
+    <p>
+      The first time you open it, three short welcome screens explain the basics. After that it goes straight to the
+      field list.
+    </p>
+    <p>Some pages cannot be scanned, and DummyDrop says why instead of showing an empty list:</p>
+    <ul>
+      <li>
+        browser pages such as <code>chrome://</code>, <code>edge://</code>, <code>brave://</code> and
+        <code>about:</code>, and the Chrome Web Store and Microsoft Edge Add-ons store;
+      </li>
+      <li>PDF files;</li>
+      <li>
+        local files (<code>file://</code>), until you turn on <em>Allow access to file URLs</em> in the extension's
+        details page;
+      </li>
+      <li>sites you have blocked in the settings (see <a href="#settings">Settings</a>);</li>
+      <li>
+        iframes served by a different site, which need one extra step from you (see
+        <a href="#limits">What it cannot do</a>).
+      </li>
+    </ul>
+
+    <h2 id="detect">2. Detecting field types</h2>
+    <p>
+      For every field DummyDrop combines several signals and scores each one: the input type, name, id, placeholder,
+      <code>aria-label</code>, the label linked to the field, the <code>autocomplete</code> attribute, and the text
+      nearby. It understands English, common Hinglish words (for example <code>naam</code>, <code>pata</code>,
+      <code>shehar</code>, <code>umar</code>) and short forms such as <code>mob</code>, <code>ph</code>,
+      <code>pin</code>, <code>zip</code>, <code>dob</code>, <code>fname</code>, <code>lname</code> and
+      <code>uname</code>.
+    </p>
+    <p>
+      Each row shows the detected type and a confidence indicator. When DummyDrop is not sure, the row shows a type menu
+      so you can set the type yourself. <strong>Your choice is remembered</strong> for that field on that site, so you
+      only make it once.
+    </p>
+
+    <h2 id="choose">3. Choosing fields</h2>
+    <p>Every row in the list has a checkbox, the field's label, its detected type and its confidence.</p>
+    <ul>
+      <li>
+        <strong>Hover a row</strong> and the field on the page is outlined and scrolled into view. Hover a field on the
+        page and its row is highlighted.
+      </li>
+      <li>
+        <strong>Select all / Select none</strong> ticks or clears every row. Fields that look like a real sign-in or
+        banking login start unticked (see <a href="#safety">Safety rules</a>).
+      </li>
+      <li>
+        A <strong>data source</strong> menu above the buttons lets you override, for this one fill, where values come
+        from: <em>Per settings</em>, <em>Dummy data</em>, <em>My values</em> or <em>Random from mine</em>.
+      </li>
+      <li>
+        Fields that already contain something are marked <em>Has value</em>, so you can leave them alone. DummyDrop only
+        notes that a field is not empty; it does not read what is in it.
+      </li>
+    </ul>
+
+    <h2 id="fill">4. Filling and undoing</h2>
+    <ul>
+      <li><strong>Fill selected</strong> fills only the ticked fields. The button shows how many are ticked.</li>
+      <li><strong>Fill all</strong> fills every field in the list.</li>
+      <li>
+        <strong>Fill profile</strong> appears when you have an active profile and fills the whole form from it (see
+        <a href="#own">Your values and profiles</a>).
+      </li>
+      <li>
+        <strong>Undo last fill</strong> puts back the exact previous value of every field changed by the last fill.
+      </li>
+    </ul>
+    <p>
+      After a fill, a message tells you what happened, for example <em>Filled 7 of 9, 2 skipped: the reason</em>, with
+      an Undo button. Every skipped field has a plain-language reason.
+    </p>
+    <p>DummyDrop fills the way a person would, so frameworks notice:</p>
+    <ul>
+      <li>
+        it sets the value with the browser's own setter, then fires <code>focus</code>, <code>input</code>,
+        <code>change</code> and <code>blur</code> events, so forms built with React or Vue register the value and a
+        field is never left looking filled but empty inside. DummyDrop is tested against both;
+      </li>
+      <li>
+        it supports text, email, password, tel, number, url, date, time, datetime-local, textarea, select, radio,
+        checkbox and, where practical, rich-text (<code>contenteditable</code>) fields;
+      </li>
+      <li>a dropdown gets a real option, never its "Select…" placeholder;</li>
+      <li>
+        a checkbox is ticked when it is required or is a terms or consent box, left unticked when it is a marketing or
+        newsletter box, and otherwise left alone, with a note saying so;
+      </li>
+      <li><strong>it never submits the form.</strong> A fill only writes into fields.</li>
+    </ul>
+    <p>
+      Undo is kept in the page's memory only. It works while the page stays open, and is cleared when you reload or
+      close the page.
+    </p>
+
+    <h2 id="data">5. The data it generates</h2>
+    <p>
+      DummyDrop can fill {{typeCount}} kinds of data. Values come from lists bundled inside the extension and a seeded
+      random generator; nothing is fetched from anywhere.
+    </p>
+    <div class="table-wrap" role="region" aria-label="Kinds of data" tabindex="0">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Group</th>
+            <th scope="col">Types</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Identity</td>
+            <td>First name, Last name, Full name, Username, Date of birth, Age</td>
+          </tr>
+          <tr>
+            <td>Contact</td>
+            <td>Email, Phone, Website URL</td>
+          </tr>
+          <tr>
+            <td>Address</td>
+            <td>Address line 1, Address line 2, City, State, Country, Pincode / ZIP</td>
+          </tr>
+          <tr>
+            <td>Work</td>
+            <td>Company, Job title</td>
+          </tr>
+          <tr>
+            <td>Security</td>
+            <td>Password, OTP</td>
+          </tr>
+          <tr>
+            <td>Payment and IDs</td>
+            <td>
+              Card number, Card expiry, CVV, Aadhaar-style number, PAN-style number, GSTIN, IFSC, Bank account number
+            </td>
+          </tr>
+          <tr>
+            <td>Text</td>
+            <td>Long text</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p>Every value is valid for its type, every time. In particular:</p>
+    <ul>
+      <li>
+        <strong>Names and usernames:</strong> realistic names for the chosen country (Indian by default). A username is
+        built from the name, is 5 to 20 characters of letters, numbers, underscores and dots, and never starts with a
+        digit.
+      </li>
+      <li>
+        <strong>Email:</strong> always a valid address that matches the generated name. The domains come from your
+        settings. The default list is {{safeDomains}}; you can add {{commonDomains}}.
+      </li>
+      <li>
+        <strong>Phone and postal code:</strong> follow the chosen country. For India, a phone number is exactly 10
+        digits starting 6 to 9, and a pincode is exactly 6 digits and does not start with 0.
+      </li>
+      <li>
+        <strong>Password:</strong> strong by default ({{passwordLength}} characters with upper case, lower case, a digit
+        and a symbol). Length and character types are configurable.
+      </li>
+      <li>
+        <strong>Cards:</strong> only well-known payment-processor test numbers (for example
+        <code>4111 1111 1111 1111</code>), with a future expiry and a valid CVV length. See
+        <a href="#safety">Safety rules</a>.
+      </li>
+      <li>
+        <strong>Indian ID formats:</strong> an Aadhaar-style number has 12 digits, starts 2 to 9 and passes the Verhoeff
+        checksum. A PAN-style number follows the AAAAA9999A structure. A GSTIN has 15 characters with a correct
+        checksum. An IFSC is four letters, a zero and six letters or digits. These pass format checks; they are not
+        issued to anyone (see the <a href="terms.html#generated">Terms of Use</a>).
+      </li>
+    </ul>
+    <p>
+      DummyDrop also respects each field's <code>maxlength</code>, <code>minlength</code>, <code>min</code>,
+      <code>max</code>, <code>step</code>, <code>pattern</code> and <code>required</code>. If a pattern is present, the
+      value is built to match it. If no valid value can be made, the field is
+      <strong>skipped and the reason is shown</strong>, instead of being filled with something wrong.
+    </p>
+    <p>
+      Within one fill, the name, username, email and phone all belong to the same made-up person, and the city, state
+      and pincode agree where the data allows. Countries available: {{localeList}}.
+    </p>
+
+    <h2 id="safety">6. Safety rules</h2>
+    <ul>
+      <li>
+        <strong>Card fields:</strong> a one-time warning appears before DummyDrop fills any card field for the first
+        time. It explains that only test card numbers are used, and that they are meant for sandbox and staging
+        checkouts and will not work for real payments. Cancel fills nothing.
+      </li>
+      <li>
+        <strong>Sign-in and banking fields:</strong> fields that look like a real banking login or password-manager flow
+        start unticked and are filled only if you tick them yourself.
+      </li>
+      <li><strong>Only ticked fields</strong> are ever touched.</li>
+      <li>
+        <strong>Highlights</strong> are drawn inside a closed Shadow DOM, so they cannot be affected by, or disturb, the
+        page's own styles.
+      </li>
+      <li>
+        <strong>No console logging</strong> and no pop-up dialogs from the browser: messages appear inside DummyDrop.
+      </li>
+    </ul>
+
+    <h2 id="own">7. Your values and profiles</h2>
+    <p>For every field type you choose a source, in the settings:</p>
+    <ul>
+      <li><strong>Dummy data:</strong> generated for you (the default).</li>
+      <li><strong>My values:</strong> the values you saved for that type.</li>
+      <li><strong>Random from my values:</strong> a random pick from your saved list.</li>
+    </ul>
+    <p>
+      You can add several values per type. Each is checked against the same rules as generated data, with a clear
+      message explaining how to fix it, for example if a phone number has 9 digits. The source can be overridden for a
+      single fill from the data source menu in the popup.
+    </p>
+    <p>
+      <strong>Profiles</strong> are named identities such as "Test User 1" or "Client Demo". You can create, duplicate,
+      rename and delete them. One profile is active at a time; <strong>Fill profile</strong> fills the whole form from
+      it, and fields left empty in the profile get dummy data. The fill-all shortcut ({{shortcutFill}}) does the same
+      without opening anything, and briefly shows the number of fields filled on the toolbar icon.
+    </p>
+    <p>
+      <strong>Import and export:</strong> back up or move your settings, saved values, profiles, site rules and
+      remembered type choices as a JSON file. Imports are validated, a bad file shows a clear error, and nothing is
+      overwritten until you confirm (merge or replace). Exported files are plain text: keep them private if they hold
+      passwords you saved.
+    </p>
+
+    <h2 id="open">8. Keeping it open</h2>
+    <p>
+      By default DummyDrop opens as a popup. Like every extension popup, the browser closes it when you click somewhere
+      else. If you want it to stay, tick <strong>Keep DummyDrop open</strong> in the settings (or press the pin button
+      at the top of the popup) and choose <strong>Where it opens</strong>:
+    </p>
+    <ul>
+      <li>
+        <strong>Side panel:</strong> a panel docked beside the page. It stays open while you click, scroll and switch
+        tabs, follows the tab you are on, and never covers the form.
+      </li>
+      <li>
+        <strong>Floating window:</strong> a small DummyDrop icon appears on the page. Click it to open a window with the
+        full interface. Drag the icon or the window's top bar anywhere; with the bar focused, the arrow keys move it too
+        (Shift for bigger steps). It stays on screen, remembers where you left it, and can be folded back into the icon.
+        While your pointer is on a field row, the window fades so you can see the real field behind it (you can turn
+        this off).
+      </li>
+    </ul>
+    <p>
+      The toolbar icon and {{shortcutOpen}} then open whichever you chose. Press the pin again, or untick the setting,
+      to go back to the popup.
+    </p>
+    <p>
+      <strong>Why a click is still needed.</strong> The browser gives an extension access to a page only after you click
+      its icon (or press its shortcut) on that page. In the side panel or floating window, a tab you have not clicked on
+      shows <em>Click the DummyDrop icon on this page</em>. Access carries over when you move around inside the same
+      site and is dropped when the tab goes to a different site.
+    </p>
+    <p>
+      <strong>Always-on sites (optional).</strong> For sites you use a lot, press the shield button at the top of
+      DummyDrop to let it work there without clicking the icon each time. The browser asks you once, for that site only.
+      Manage the list in the settings under <em>Always-on sites</em>. Nothing is granted when you install.
+    </p>
+
+    <h2 id="shortcuts">9. Keyboard shortcuts</h2>
+    <div class="table-wrap" role="region" aria-label="Keyboard shortcuts" tabindex="0">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Shortcut</th>
+            <th scope="col">What it does</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>{{shortcutOpen}}</td>
+            <td>Open DummyDrop (popup, side panel or floating window, depending on your setting).</td>
+          </tr>
+          <tr>
+            <td>{{shortcutFill}}</td>
+            <td>Fill every detected field with the active profile. The result shows on the toolbar icon.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p>
+      Change them on the browser's shortcuts page (<code>chrome://extensions/shortcuts</code>,
+      <code>edge://extensions/shortcuts</code> or <code>brave://extensions/shortcuts</code>). The settings page has a
+      Shortcuts section with the same hint. Inside DummyDrop everything works from the keyboard: Tab moves through the
+      controls in a logical order, Enter or Space toggles a row, and focus is always visible.
+    </p>
+
+    <h2 id="settings">10. Settings</h2>
+    <p>
+      Open the settings with the gear icon in DummyDrop, or from the extension's details page. Changes apply instantly,
+      including to an open popup. The sections are:
+    </p>
+    <ul>
+      <li><strong>General:</strong> country, theme (light, dark or system), and the keep-open options.</li>
+      <li><strong>Email domains:</strong> which domains generated emails use.</li>
+      <li><strong>Passwords:</strong> length and character types.</li>
+      <li>
+        <strong>Data sources:</strong> dummy data, your values or random from yours, per field type, plus your saved
+        values.
+      </li>
+      <li><strong>Profiles:</strong> create and manage named identities.</li>
+      <li>
+        <strong>Site rules:</strong> a block list (DummyDrop is off on those sites) or an allow list (DummyDrop works
+        only on those sites).
+      </li>
+      <li><strong>Always-on sites:</strong> sites where DummyDrop may work without an icon click.</li>
+      <li><strong>Shortcuts:</strong> the keyboard shortcuts and how to change them.</li>
+      <li><strong>Import &amp; export:</strong> back up and restore as JSON.</li>
+      <li>
+        <strong>Reset:</strong> deletes all saved values, profiles, site rules, remembered type choices and the saved
+        window position, and restores the defaults. It asks for confirmation first.
+      </li>
+    </ul>
+
+    <h2 id="limits">11. What it cannot do</h2>
+    <ul>
+      <li>
+        <strong>Iframes from other sites</strong> (an embedded payment form, for example) cannot be reached with the
+        access a click gives. DummyDrop shows a notice with an <strong>Allow access</strong> button; the browser then
+        asks you, for that one site.
+      </li>
+      <li><strong>Closed shadow DOM</strong>, canvas-drawn widgets and PDF forms cannot be read by any extension.</li>
+      <li>
+        A page that submits a form from inside its own change handler by calling <code>form.submit()</code> cannot be
+        stopped by an extension. DummyDrop blocks ordinary submit events while it fills, but that call is out of reach.
+      </li>
+      <li>
+        Matching a country list or a state list to the generated address is best effort. If a dropdown cannot take the
+        generated country or state, DummyDrop picks a valid option instead, and a postal code in a different format may
+        remain.
+      </li>
+      <li>
+        A value that is valid in format can still be refused by a website's own server-side rules. See
+        <a href="support.html">Support</a> if that happens.
+      </li>
+      <li>
+        The floating window cannot appear on pages the browser does not let extensions run on, and it sits below the
+        browser's own interface and below full-screen video.
+      </li>
+    </ul>
+  </div>
+</div>

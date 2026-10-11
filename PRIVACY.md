@@ -26,4 +26,4 @@ The optional floating window shows the extension's own page in a frame on the pa
 
 ## Contact
 
-Questions about this policy: open an issue in the project repository.
+The full, current policy (the one to link from the store) is on the website: https://harshil-kachhadiya.github.io/dummydrop-site/privacy.html. Questions: open an issue at https://github.com/harshil-kachhadiya/dummydrop-site/issues.
