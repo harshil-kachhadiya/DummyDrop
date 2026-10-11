@@ -1,0 +1,263 @@
+/**
+ * Manual verification of the side panel with the production build and the real keyboard shortcut
+ * (Windows only; keys are sent only while the Chrome window is in the foreground):
+ *   npm run build && node scripts/panel-gesture-check.mjs
+ */
+import { chromium } from '@playwright/test';
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import http from 'node:http';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const log = (s) => process.stdout.write(`${s}\n`);
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+const form = (title, label) =>
+  `<html><head><title>${title}</title></head><body><label for=x>${label}</label><input id=x name=email type=email><br><a id=go href="/b">next page</a></body></html>`;
+const server = http
+  .createServer((req, res) => {
+    res.setHeader('content-type', 'text/html');
+    res.end(
+      req.url?.startsWith('/b')
+        ? form('DD-PAGE-B', 'Second page email')
+        : req.url?.startsWith('/c')
+          ? form('DD-PAGE-C', 'Third page email')
+          : form('DD-PAGE-A', 'First page email'),
+    );
+  })
+  .listen(4180);
+
+const ext = fs.mkdtempSync(path.join(os.tmpdir(), 'dd-prod-'));
+fs.cpSync(path.join(root, '.output/chrome-mv3'), ext, { recursive: true });
+const context = await chromium.launchPersistentContext(fs.mkdtempSync(path.join(os.tmpdir(), 'dd-profile-')), {
+  channel: process.env.DD_BROWSER ?? 'chrome',
+  headless: false,
+  ignoreDefaultArgs: ['--disable-extensions'],
+  args: ['--enable-unsafe-extension-debugging', '--remote-debugging-port=9333'],
+  viewport: null,
+});
+
+/** Send a key combination only if the window titled `marker` is in the foreground. */
+function pressShortcut(marker, keys = '%+f') {
+  const script = `
+    Add-Type @"
+    using System; using System.Runtime.InteropServices; using System.Text;
+    public class Fg { [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+      [DllImport("user32.dll")] public static extern int GetWindowText(IntPtr h, StringBuilder s, int n); }
+"@
+    Add-Type -AssemblyName System.Windows.Forms
+    $ws = New-Object -ComObject wscript.shell
+    [void]$ws.AppActivate('${marker}')
+    Start-Sleep -Milliseconds 700
+    $sb = New-Object System.Text.StringBuilder 256
+    [void][Fg]::GetWindowText([Fg]::GetForegroundWindow(), $sb, 256)
+    if ($sb.ToString() -notlike '*${marker}*') { 'ABORT foreground="' + $sb.ToString() + '"'; exit 3 }
+    [System.Windows.Forms.SendKeys]::SendWait('${keys}')
+    'sent'`;
+  try {
+    return execFileSync('powershell', ['-NoProfile', '-Command', script], { encoding: 'utf8' }).trim();
+  } catch (e) {
+    return `${(e.stdout ?? '').toString().trim()} (no key sent)`;
+  }
+}
+
+const targets = async () =>
+  (await (await fetch('http://127.0.0.1:9333/json/list')).json()).filter(
+    (t) => t.url.includes('sidepanel.html') || t.url.includes('popup.html'),
+  );
+async function cdpText(target) {
+  const ws = new WebSocket(target.webSocketDebuggerUrl);
+  await new Promise((r) => (ws.onopen = r));
+  const id = 1;
+  const res = await new Promise((resolve) => {
+    ws.onmessage = (m) => {
+      const d = JSON.parse(m.data);
+      if (d.id === id) resolve(d);
+    };
+    ws.send(
+      JSON.stringify({
+        id,
+        method: 'Runtime.evaluate',
+        params: { expression: 'document.body.innerText', returnByValue: true },
+      }),
+    );
+  });
+  ws.close();
+  return String(res.result?.result?.value ?? '')
+    .replace(/\s+/g, ' ')
+    .slice(0, 220);
+}
+/** Minimal CDP client for a popup/panel target. */
+async function cdpClient(target) {
+  const ws = new WebSocket(target.webSocketDebuggerUrl);
+  await new Promise((r) => (ws.onopen = r));
+  let n = 0;
+  const pending = new Map();
+  ws.onmessage = (m) => {
+    const d = JSON.parse(m.data);
+    pending.get(d.id)?.(d);
+  };
+  const send = (method, params) =>
+    new Promise((r) => {
+      const i = ++n;
+      pending.set(i, r);
+      ws.send(JSON.stringify({ id: i, method, params }));
+    });
+  return {
+    eval: async (expression, userGesture = false) =>
+      (await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true, userGesture })).result
+        ?.result?.value,
+    screenshot: async (file) => {
+      const r = await send('Page.captureScreenshot', { format: 'png' });
+      fs.writeFileSync(file, Buffer.from(r.result.data, 'base64'));
+    },
+    close: () => ws.close(),
+  };
+}
+const clickButton = (page, label) =>
+  page.eval(
+    `(() => { const b=[...document.querySelectorAll('button')].find(b=>(b.getAttribute('aria-label')||b.textContent).trim().startsWith(${JSON.stringify(label)})); if(!b) return 'no button'; b.click(); return 'clicked'; })()`,
+    true,
+  );
+
+const describe = async (label) => {
+  const t = await targets();
+  log(`${label}: ${t.length ? t.map((x) => x.url.split('/').pop()).join(', ') : 'no popup/panel open'}`);
+  for (const x of t) log(`   text: ${await cdpText(x)}`);
+};
+
+/** Retry until Chrome really is the foreground window, then send the shortcut once. */
+async function press(marker, keys = '%+f') {
+  for (let i = 0; i < 8; i++) {
+    const out = pressShortcut(marker, keys);
+    if (out === 'sent') return 'sent';
+    await sleep(1200);
+  }
+  return 'NOT SENT (Chrome never became the foreground window)';
+}
+
+/** Can the extension see the tab's URL and run a script in it (i.e. was activeTab granted)? */
+const probe = (worker, titleMarker) =>
+  worker.evaluate(async (marker) => {
+    const tabs = await chrome.tabs.query({});
+    const tab =
+      tabs.find((t) => (t.title ?? '').includes(marker)) ??
+      (await chrome.tabs.query({ active: true, lastFocusedWindow: true }))[0];
+    if (!tab) return 'tab not found';
+    let inject = 'ok';
+    try {
+      await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: () => 1 });
+    } catch (e) {
+      inject = 'ERR ' + e.message.slice(0, 60);
+    }
+    return `tab ${tab.id} url=${tab.url ?? '(hidden)'} inject=${inject}`;
+  }, titleMarker);
+
+try {
+  const cdp = await context.browser().newBrowserCDPSession();
+  const { id } = await cdp.send('Extensions.loadUnpacked', { path: ext.split(path.sep).join('/') });
+  const worker = context.serviceWorkers()[0] ?? (await context.waitForEvent('serviceworker'));
+  await worker.evaluate(() => chrome.storage.local.set({ 'dd:settings': { onboarded: true, keepOpen: true } }));
+  // Newly loaded extensions need a moment before the browser routes their shortcuts.
+  await sleep(Number(process.env.DD_SETTLE ?? 1200));
+  log(`extension ${id}; popup url while keepOpen: "${await worker.evaluate(() => chrome.action.getPopup({}))}"`);
+
+  if (process.argv.includes('--pin')) {
+    // Pin / unpin flow, starting from the normal popup.
+    await worker.evaluate(() => chrome.storage.local.set({ 'dd:settings': { onboarded: true, keepOpen: false } }));
+    await sleep(1200);
+    log(`popup url while NOT pinned: "${await worker.evaluate(() => chrome.action.getPopup({}))}"`);
+    const a = await context.newPage();
+    await a.goto('http://localhost:4180/a');
+    await a.bringToFront();
+    await sleep(600);
+    log(`1) shortcut opens the popup: ${await press('DD-PAGE-A')}`);
+    await sleep(2500);
+    await describe('   targets');
+    const popupTarget = (await targets()).find((x) => x.url.includes('popup.html'));
+    const popup = await cdpClient(popupTarget);
+    log(`2) click the pin button in the popup: ${await clickButton(popup, 'Keep open in side panel')}`);
+    await sleep(2500);
+    popup.close();
+    await describe('   after pinning');
+    const stored = await worker.evaluate(
+      async () => (await chrome.storage.local.get('dd:settings'))['dd:settings'].keepOpen,
+    );
+    log(`   keepOpen stored: ${stored}; popup url now: "${await worker.evaluate(() => chrome.action.getPopup({}))}"`);
+    const panelTarget = (await targets()).find((x) => x.url.includes('sidepanel.html'));
+    if (panelTarget) {
+      const panel = await cdpClient(panelTarget);
+      await panel.screenshot(path.join(process.env.DD_SHOTS ?? os.tmpdir(), 'panel.png'));
+      log(`3) unpin from the panel: ${await clickButton(panel, 'Unpin from side panel')}`);
+      await sleep(2000);
+      log(
+        `   keepOpen stored: ${await worker.evaluate(async () => (await chrome.storage.local.get('dd:settings'))['dd:settings'].keepOpen)}; popup url now: "${await worker.evaluate(() => chrome.action.getPopup({}))}"`,
+      );
+      log(`   panel text: ${(await panel.eval('document.body.innerText')).replace(/\s+/g, ' ').slice(0, 200)}`);
+      panel.close();
+    }
+    await context.close();
+    server.close();
+    process.exit(0);
+  }
+
+  const a = await context.newPage();
+  await a.goto('http://localhost:4180/a');
+  await a.bringToFront();
+  await sleep(600);
+  log(`before any click -> ${await probe(worker, 'DD-PAGE-A')}`);
+
+  log(`1) icon/shortcut on page A: ${await press('DD-PAGE-A')}`);
+  await sleep(2500);
+  log(`   access -> ${await probe(worker, 'DD-PAGE-A')}`);
+  await describe('   panel');
+
+  if (process.env.DD_REPEAT) {
+    // Diagnostic: how many presses until the panel opens?
+    for (let n = 2; n <= 5 && !(await targets()).length; n++) {
+      log(`   no panel yet; press #${n}: ${await press('DD-PAGE-A')}`);
+      await sleep(2500);
+    }
+    await describe('   final');
+    log(`   access -> ${await probe(worker, 'DD-PAGE-A')}`);
+  }
+  if (process.env.DD_ONLY_FIRST) {
+    await context.close();
+    server.close();
+    process.exit(0);
+  }
+
+  log(`2) press again on page A (must NOT close the panel): ${await press('DD-PAGE-A')}`);
+  await sleep(2000);
+  await describe('   panel');
+
+  const b = await context.newPage();
+  await b.goto('http://localhost:4180/b');
+  await b.bringToFront();
+  await sleep(2500);
+  log(`3) switched to a new tab B (no click) -> ${await probe(worker, 'DD-PAGE-B')}`);
+  await describe('   panel');
+  log(`   press on tab B: ${await press('DD-PAGE-B')}`);
+  await sleep(2500);
+  await describe('   panel after the click on B');
+
+  await b.goto('http://localhost:4180/c');
+  await sleep(3000);
+  log(`4) tab B navigated to a new page (no click) -> ${await probe(worker, 'DD-PAGE-C')}`);
+  await describe('   panel');
+  log(`   press on the new page: ${await press('DD-PAGE-C')}`);
+  await sleep(2500);
+  await describe('   panel after re-granting');
+
+  await a.bringToFront();
+  await sleep(2500);
+  await describe('5) back on tab A (granted earlier, no navigation since)');
+} catch (e) {
+  log(`ERROR: ${e.message}`);
+} finally {
+  await context.close();
+  server.close();
+}

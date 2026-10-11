@@ -119,6 +119,16 @@
     overflow: hidden;
   }
 
+  /* The docked side panel: the browser sets its width (user-resizable); it fills the full height. */
+  html:has(body.panel),
+  body.panel {
+    height: 100%;
+  }
+  body.panel {
+    min-width: 300px;
+    overflow: hidden;
+  }
+
   *,
   *::before,
   *::after {

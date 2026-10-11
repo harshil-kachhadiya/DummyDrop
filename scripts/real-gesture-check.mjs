@@ -27,7 +27,7 @@ const ext = fs.mkdtempSync(path.join(os.tmpdir(), 'dd-prod-'));
 fs.cpSync(path.join(root, '.output/chrome-mv3'), ext, { recursive: true });
 const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'dd-profile-'));
 const context = await chromium.launchPersistentContext(profile, {
-  channel: 'chrome',
+  channel: process.env.DD_BROWSER ?? 'chrome',
   headless: false,
   ignoreDefaultArgs: ['--disable-extensions'],
   args: ['--enable-unsafe-extension-debugging', '--remote-debugging-port=9333'],

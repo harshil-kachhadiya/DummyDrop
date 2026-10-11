@@ -113,6 +113,14 @@ describe('FieldScanner', () => {
     expect(fields[0]?.detection.type).toBe('longText');
   });
 
+  it('gives every scanner its own id space, so keys cannot collide across pages or tabs', () => {
+    mount('<input name="email">');
+    const a = new FieldScanner(document, { checkLayout: false }).scan();
+    const b = new FieldScanner(document, { checkLayout: false }).scan();
+    expect(a[0]?.id).toBeTruthy();
+    expect(a[0]?.id).not.toBe(b[0]?.id);
+  });
+
   it('keeps ids stable across re-scans and reports hasValue', () => {
     mount(`<input name="email" value="a@b.co"><input name="phone" type="tel">`);
     const s = new FieldScanner(document, { checkLayout: false });

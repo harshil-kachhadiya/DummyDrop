@@ -54,6 +54,24 @@ export function GeneralCard({ settings, save }: { settings: Settings; save: Save
           />
         </div>
       </div>
+      <label className="mt-5 flex cursor-pointer items-start gap-3">
+        <input
+          type="checkbox"
+          checked={settings.keepOpen}
+          className="mt-0.5 h-4 w-4 [accent-color:var(--dd-accent)]"
+          onChange={(e) => {
+            const keepOpen = e.target.checked;
+            save((s) => void (s.keepOpen = keepOpen));
+          }}
+        />
+        <span>
+          <span className="block text-[13px] font-medium">Keep DummyDrop open in a side panel</span>
+          <span className="block max-w-[560px] text-xs leading-relaxed text-muted">
+            The toolbar icon and Alt+Shift+F open a panel beside the page that stays open while you click around. Turn
+            this off to use the popup, which closes when you click elsewhere.
+          </span>
+        </span>
+      </label>
     </Card>
   );
 }

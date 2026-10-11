@@ -234,6 +234,26 @@ describe('applying an import', () => {
   });
 });
 
+describe('device-level settings', () => {
+  it('keepOpen defaults to off and is repaired when damaged', () => {
+    expect(normalizeSettings({}).keepOpen).toBe(false);
+    expect(normalizeSettings({ keepOpen: 'yes' }).keepOpen).toBe(false);
+    expect(normalizeSettings({ keepOpen: true }).keepOpen).toBe(true);
+  });
+
+  it('is not exported, and an import never changes it', () => {
+    const settings = normalizeSettings({ ...sample(), keepOpen: true });
+    const file = buildExport(settings, {}, new Date(NOW));
+    expect(file.settings).not.toHaveProperty('keepOpen');
+    const r = parseImport(serializeExport(file), NOW);
+    if (!r.ok) throw new Error('bad fixture');
+    expect(applyImport(settings, {}, r.data, 'replace').settings.keepOpen).toBe(true);
+    expect(applyImport(settings, {}, r.data, 'merge').settings.keepOpen).toBe(true);
+    const off = normalizeSettings({ ...sample(), keepOpen: false });
+    expect(applyImport(off, {}, r.data, 'replace').settings.keepOpen).toBe(false);
+  });
+});
+
 describe('stores', () => {
   it('serialises quick consecutive updates without losing any', async () => {
     const store = new SettingsStore(memoryKV());

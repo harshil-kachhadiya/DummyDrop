@@ -1,5 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
-import type { Settings, SettingsStore, SiteMemory, SitesStore } from '../core/storage';
+import {
+  normalizeSettings,
+  type Settings,
+  type SettingsStore,
+  type SiteMemory,
+  type SitesStore,
+} from '../core/storage';
 
 /** Settings kept in sync with storage: changes from the options page appear instantly. */
 export function useSettings(store: SettingsStore) {
@@ -13,7 +19,22 @@ export function useSettings(store: SettingsStore) {
       off();
     };
   }, [store]);
-  const update = useCallback((mutate: (draft: Settings) => void) => store.update(mutate), [store]);
+  /**
+   * Apply a change. The screen updates immediately (so a checkbox never looks unresponsive while
+   * the storage write is in flight); the stored result then confirms or corrects it.
+   */
+  const update = useCallback(
+    (mutate: (draft: Settings) => void) => {
+      setSettings((prev) => {
+        if (!prev) return prev;
+        const draft = structuredClone(prev);
+        mutate(draft);
+        return normalizeSettings(draft);
+      });
+      return store.update(mutate);
+    },
+    [store],
+  );
   return { settings, update };
 }
 

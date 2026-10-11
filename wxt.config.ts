@@ -17,7 +17,8 @@ export default defineConfig({
       'Scan a page for form fields and fill only the ones you pick with realistic, validation-safe dummy data. 100% offline.',
     version: '1.0.0',
     // Minimal permissions. See README for the justification of each.
-    permissions: ['activeTab', 'storage', 'scripting'],
+    // sidePanel: lets the user keep DummyDrop open beside the page (no site access, no install warning).
+    permissions: ['activeTab', 'storage', 'scripting', 'sidePanel'],
     // Asked only when the user clicks "Allow access" for an iframe from another site.
     optional_host_permissions: ['https://*/*', 'http://*/*'],
     ...(e2e ? { host_permissions: ['<all_urls>'] } : {}),

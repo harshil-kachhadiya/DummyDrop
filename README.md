@@ -11,6 +11,7 @@ Scan any web page for form fields, tick the ones you want, and fill **only those
 - Generators are seeded and always valid for their type (Luhn card test numbers, Verhoeff Aadhaar-style, GSTIN checksum, phone/pincode formats per country…)
 - Respects `maxlength`, `minlength`, `pattern`, `min`, `max`, `step` and `required`; when no valid value exists it **skips the field and says why**
 - Undo restores the exact previous values; a fill never submits a form
+- Optional **side panel**: pin DummyDrop open beside the page so it stays put while you click around (and never covers the field you are looking at)
 - Your own values, named profiles, per-site rules, import/export, light/dark themes
 
 ## Setup
@@ -78,6 +79,7 @@ How a fill works: the popup injects `scanner.js` into every frame of the active 
 | `activeTab`                                   | Temporary access to the current tab only after you click the icon or use the shortcut. This is what lets the scanner run on the page and its same-origin frames, with no always-on access to any site.                                                                                  |
 | `scripting`                                   | Injects the scanner/filler into that tab's frames.                                                                                                                                                                                                                                      |
 | `storage`                                     | Saves settings, profiles and remembered field types in `chrome.storage.local`.                                                                                                                                                                                                          |
+| `sidePanel`                                   | Lets you keep DummyDrop open in the browser's docked side panel (an opt-in setting). It gives no access to any site and shows no install warning.                                                                                                                                       |
 | `optional_host_permissions` (`http(s)://*/*`) | **Not granted at install.** Some fields live in iframes served by other sites (payment widgets, embedded forms) which `activeTab` cannot reach. The popup shows an **Allow access** button naming those sites; Chrome asks you, per site. Declining only leaves those frames unscanned. |
 
 There are no host permissions, no `tabs`, no `webNavigation`, no network access and no remote code. A Content-Security-Policy of `script-src 'self'` applies to extension pages. See [PRIVACY.md](PRIVACY.md). The store listing text, permission justifications and screenshot checklist are in [`store/`](store/); the final report is [REPORT.md](REPORT.md).
@@ -90,6 +92,7 @@ There are no host permissions, no `tabs`, no `webNavigation`, no network access 
 
 ## Known limitations
 
+- **Side panel and access:** the browser grants DummyDrop a page only when you click its icon (or press Alt+Shift+F) on that page. That access follows same-site navigation and is dropped when the tab moves to a different site, or when you switch to another tab you haven't clicked on; the panel then says "Click the DummyDrop icon on this page". It is verified in Chrome with a real shortcut; on Edge the API is present and the panel UI is tested, but opening it with the real shortcut was not reliably confirmed in automation, so please check it by hand.
 - Cross-origin iframes need the per-site **Allow access** step (see Permissions).
 - A page that submits a form from a `change` handler via `form.submit()` can't be stopped by an extension; `submit` events are blocked during a fill.
 - Closed shadow roots can't be read by any extension.

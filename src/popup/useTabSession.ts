@@ -9,6 +9,8 @@ export type TabStatus =
   | { kind: 'loading' }
   | { kind: 'restricted'; page: Extract<PageStatus, { ok: false }> }
   | { kind: 'blocked'; host: string }
+  /** The browser hasn't given DummyDrop access to this tab (activeTab is granted by a click on the icon). */
+  | { kind: 'needs-grant' }
   | { kind: 'error'; message: string }
   | { kind: 'ready'; scanning: boolean };
 
@@ -23,6 +25,7 @@ interface Snapshot {
   error: string | null;
   hoverKey: string | null;
   blocked: string[];
+  grantNeeded: boolean;
 }
 
 /** Shared so an empty page doesn't hand consumers a new array on every render. */
@@ -37,6 +40,7 @@ const blank = (owner: string): Snapshot => ({
   error: null,
   hoverKey: null,
   blocked: NO_ORIGINS,
+  grantNeeded: false,
 });
 
 function hostOf(url: string | undefined): string | null {
@@ -47,9 +51,11 @@ function hostOf(url: string | undefined): string | null {
   }
 }
 
+const NO_ACCESS = /cannot access|permission|extensions gallery|error page/i;
+
 function friendlyError(err: unknown): string {
   const msg = err instanceof Error ? err.message : String(err);
-  if (/cannot access|permission|extensions gallery|error page/i.test(msg)) {
+  if (NO_ACCESS.test(msg)) {
     return "DummyDrop couldn't access this page. Reload the page, then try again.";
   }
   if (/no tab|frame with id|closed|disconnected/i.test(msg)) {
@@ -67,6 +73,25 @@ export function useTabSession(env: PopupEnv, rules: SiteRules | null) {
   const [attempt, setAttempt] = useState(0);
   const [snap, setSnap] = useState<Snapshot | null>(null);
   const sessionRef = useRef<TabSession | null>(null);
+  const tabIdRef = useRef<number | undefined>(undefined);
+  const needsGrantRef = useRef(false);
+
+  // Side panel: follow the user to another tab, and re-scan when the tab loads a new page.
+  useEffect(() => {
+    if (!env.onTabChange) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const off = env.onTabChange((e) => {
+      if (e.kind === 'navigating' && e.tabId !== tabIdRef.current) return; // a background tab loading
+      // A click on an already-readable tab changes nothing; only a blocked one needs a fresh look.
+      if (e.kind === 'granted' && !needsGrantRef.current) return;
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(() => setAttempt((n) => n + 1), e.kind === 'navigating' ? 450 : 60);
+    });
+    return () => {
+      off();
+      if (timer) clearTimeout(timer);
+    };
+  }, [env]);
 
   useEffect(() => {
     let alive = true;
@@ -86,6 +111,9 @@ export function useTabSession(env: PopupEnv, rules: SiteRules | null) {
   const shouldRun = Boolean(tabInfo && page?.ok && allowed === true);
   const tabId = tabInfo?.id;
   const owner = `${tabId ?? 'x'}:${attempt}`;
+  useEffect(() => {
+    tabIdRef.current = tabId;
+  }, [tabId]);
 
   useEffect(() => {
     if (!shouldRun || tabId === undefined) return;
@@ -98,7 +126,13 @@ export function useTabSession(env: PopupEnv, rules: SiteRules | null) {
       onHover: (hoverKey) => alive && patch({ hoverKey }),
     });
     sessionRef.current = session;
-    session.start().catch((err: unknown) => alive && patch({ error: friendlyError(err), scanned: true }));
+    session.start().catch((err: unknown) => {
+      if (!alive) return;
+      const msg = err instanceof Error ? err.message : String(err);
+      // Access ends when the page navigates; that is a state to explain, not an error.
+      if (NO_ACCESS.test(msg)) patch({ grantNeeded: true, scanned: true });
+      else patch({ error: friendlyError(err), scanned: true });
+    });
     const grace = setTimeout(() => alive && patch({ scanned: true }), FIRST_SCAN_GRACE_MS);
     return () => {
       alive = false;
@@ -112,6 +146,8 @@ export function useTabSession(env: PopupEnv, rules: SiteRules | null) {
 
   let status: TabStatus;
   if (tab === null || rules === null) status = { kind: 'loading' };
+  else if (tabInfo && tabInfo.url === undefined) status = { kind: 'needs-grant' };
+  else if (cur.grantNeeded) status = { kind: 'needs-grant' };
   else if (page && !page.ok) status = { kind: 'restricted', page };
   else if (allowed === false && host) status = { kind: 'blocked', host };
   else if (cur.error) status = { kind: 'error', message: cur.error };
@@ -145,6 +181,10 @@ export function useTabSession(env: PopupEnv, rules: SiteRules | null) {
     return granted;
   }, [env, needAccess, blockedKey]);
 
+  useEffect(() => {
+    needsGrantRef.current = status.kind === 'needs-grant';
+  }, [status.kind]);
+
   const retry = useCallback(() => setAttempt((n) => n + 1), []);
   const rescan = useCallback(() => {
     setSnap((prev) => (prev ? { ...prev, scanned: false } : prev));
@@ -155,6 +195,7 @@ export function useTabSession(env: PopupEnv, rules: SiteRules | null) {
 
   return {
     status,
+    tabId,
     host,
     fields: cur.fields,
     undoCount: cur.undoCount,

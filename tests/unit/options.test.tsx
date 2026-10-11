@@ -75,6 +75,18 @@ describe('layout and general settings', () => {
     expect((await h.stored()).theme).toBe('dark');
   });
 
+  it('turns the side panel on and off with one checkbox', async () => {
+    const h = setup();
+    const user = userEvent.setup();
+    const box = await screen.findByRole('checkbox', { name: /Keep DummyDrop open in a side panel/ });
+    expect(box).not.toBeChecked();
+    await user.click(box);
+    await waitFor(async () => expect((await h.stored()).keepOpen).toBe(true));
+    expect(box).toBeChecked();
+    await user.click(box);
+    await waitFor(async () => expect((await h.stored()).keepOpen).toBe(false));
+  });
+
   it('reflects changes made elsewhere (e.g. the popup) instantly', async () => {
     const h = setup();
     await screen.findByLabelText('Country / locale');

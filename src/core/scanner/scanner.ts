@@ -41,6 +41,8 @@ export class FieldScanner {
   private entries = new Map<string, Entry>();
   private listeners = new Set<() => void>();
   private counter = 0;
+  /** Makes ids unique per scanner (per page load), so keys can't collide across pages or tabs. */
+  private readonly idPrefix = Math.random().toString(36).slice(2, 7);
   private readonly ignoredHosts = new Set<Element>();
 
   constructor(doc: Document, opts: ScannerOptions = {}) {
@@ -135,7 +137,7 @@ export class FieldScanner {
   private idFor(el: Element): string {
     let id = this.ids.get(el);
     if (!id) {
-      id = `f${++this.counter}`;
+      id = `${this.idPrefix}${++this.counter}`;
       this.ids.set(el, id);
     }
     return id;

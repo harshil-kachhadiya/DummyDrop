@@ -20,7 +20,7 @@ _Last updated: 2026-10-11_
 
 ## Permissions
 
-`activeTab`, `scripting` and `storage`, plus an _optional_ per-site host permission that you grant explicitly (see the README for the reason for each).
+`activeTab`, `scripting`, `storage` and `sidePanel` (an opt-in docked view that grants no site access), plus an _optional_ per-site host permission that you grant explicitly (see the README for the reason for each).
 
 ## Contact
 

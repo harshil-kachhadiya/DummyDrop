@@ -21,7 +21,8 @@
     "format:check": "prettier --check .",
     "test:real": "npm run build:e2e && playwright test -c playwright.manual.config.ts",
     "icons": "node scripts/make-icons.mjs",
-    "store:assets": "npm run build:e2e && playwright test -c playwright.manual.config.ts store-assets"
+    "store:assets": "npm run build:e2e && playwright test -c playwright.manual.config.ts store-assets",
+    "check:panel": "node scripts/panel-gesture-check.mjs"
   },
   "dependencies": {
     "react": "^18.3.1",

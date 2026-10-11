@@ -1,0 +1,160 @@
+import { act, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, describe, expect, it } from 'vitest';
+import { PopupApp } from '../../src/popup/App';
+import type { Variant } from '../../src/popup/env';
+import { createTestEnv, ONBOARDED, type TestEnv } from './helpers/popupEnv';
+
+let current: TestEnv | null = null;
+
+const FORM = `
+  <label for="e">Email</label><input id="e" name="email" type="email">
+  <label for="m">Mobile number</label><input id="m" name="mobile" type="tel">`;
+
+function open(variant: Variant, opts: Parameters<typeof createTestEnv>[0] = {}) {
+  current = createTestEnv({
+    html: FORM,
+    settings: ONBOARDED,
+    panel: variant === 'panel',
+    ...opts,
+  });
+  render(<PopupApp env={current.env} variant={variant} />);
+  return current;
+}
+
+const stored = async (t: TestEnv): Promise<{ keepOpen?: boolean }> =>
+  ((await t.kv.get('dd:settings')) ?? {}) as { keepOpen?: boolean };
+const rows = () => screen.findAllByTestId('field-row');
+const box = (label: string) =>
+  within(screen.getAllByTestId('field-row').find((r) => r.textContent?.includes(label)) as HTMLElement).getByRole(
+    'checkbox',
+  );
+
+afterEach(() => {
+  current?.destroy();
+  current = null;
+});
+
+describe('pinning from the popup', () => {
+  it('opens the side panel, closes the popup and remembers the choice', async () => {
+    const t = open('popup');
+    await rows();
+    await userEvent.click(screen.getByRole('button', { name: 'Keep open in side panel' }));
+    await waitFor(() => expect(t.closeSelf).toHaveBeenCalled());
+    expect(t.panelOpen).toHaveBeenCalledTimes(1);
+    expect((await stored(t)).keepOpen).toBe(true);
+  });
+
+  it('stays in the popup and explains when the panel cannot open', async () => {
+    const t = open('popup');
+    t.panelOpen.mockRejectedValueOnce(new Error('unsupported'));
+    await rows();
+    await userEvent.click(screen.getByRole('button', { name: 'Keep open in side panel' }));
+    expect(await screen.findByTestId('toast')).toHaveTextContent("Couldn't open the side panel");
+    expect(t.closeSelf).not.toHaveBeenCalled();
+  });
+
+  it('shows no pin button on browsers without a side panel', async () => {
+    current = createTestEnv({ html: FORM, settings: ONBOARDED });
+    current.env.panel.supported = false;
+    render(<PopupApp env={current.env} />);
+    await rows();
+    expect(screen.queryByRole('button', { name: /side panel/ })).not.toBeInTheDocument();
+  });
+
+  it('unpins when already pinned', async () => {
+    const t = open('popup', { settings: { ...ONBOARDED, keepOpen: true } });
+    await rows();
+    const pin = screen.getByRole('button', { name: 'Unpin from side panel' });
+    expect(pin).toHaveAttribute('aria-pressed', 'true');
+    await userEvent.click(pin);
+    await waitFor(async () => expect((await stored(t)).keepOpen).toBe(false));
+    expect(t.panelOpen).not.toHaveBeenCalled();
+  });
+});
+
+describe('the side panel', () => {
+  it('shows the pinned state and unpins, telling the user how to close the panel', async () => {
+    const t = open('panel', { settings: { ...ONBOARDED, keepOpen: true } });
+    await rows();
+    await userEvent.click(screen.getByRole('button', { name: 'Unpin from side panel' }));
+    await waitFor(async () => expect((await stored(t)).keepOpen).toBe(false));
+    expect(await screen.findByTestId('toast')).toHaveTextContent('The icon opens the popup again');
+    expect(screen.getByRole('button', { name: 'Keep open in side panel' })).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('does not nag when the browser can close the panel itself', async () => {
+    open('panel', { settings: { ...ONBOARDED, keepOpen: true }, closePanelWorks: true });
+    await rows();
+    await userEvent.click(screen.getByRole('button', { name: 'Unpin from side panel' }));
+    await new Promise((r) => setTimeout(r, 100));
+    expect(screen.queryByTestId('toast')).not.toBeInTheDocument();
+  });
+
+  it('asks for a click on the icon when the tab is not readable yet, and shows no fill buttons', async () => {
+    open('panel', { noGrant: true });
+    expect(await screen.findByText('Click the DummyDrop icon on this page')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Fill selected/ })).not.toBeInTheDocument();
+  });
+
+  it('scans as soon as the icon is clicked on that tab (granted signal)', async () => {
+    const t = open('panel', { noGrant: true });
+    await screen.findByText('Click the DummyDrop icon on this page');
+    t.setActiveTab({ id: 1, url: 'https://shop.example.com/signup' });
+    act(() => t.emitTab({ tabId: 1, kind: 'granted' }));
+    expect(await rows()).toHaveLength(2);
+  });
+
+  it('ignores a grant signal on a tab that is already being scanned', async () => {
+    const t = open('panel');
+    await rows();
+    const calls = t.getActiveTab.mock.calls.length;
+    act(() => t.emitTab({ tabId: 1, kind: 'granted' }));
+    await new Promise((r) => setTimeout(r, 250));
+    expect(t.getActiveTab.mock.calls.length).toBe(calls);
+    expect(screen.getAllByTestId('field-row')).toHaveLength(2); // no flash back to a skeleton
+  });
+
+  it('follows the user to another tab and starts that tab with a fresh selection', async () => {
+    const t = open('panel');
+    await rows();
+    await userEvent.click(box('Mobile number')); // untick a default-ticked field
+    expect(box('Mobile number')).not.toBeChecked();
+
+    t.setActiveTab({ id: 2, url: 'https://other.example.org/' });
+    act(() => t.emitTab({ tabId: 2, kind: 'activated' }));
+    await waitFor(() => expect(screen.getByText('other.example.org')).toBeInTheDocument());
+    await waitFor(() => expect(box('Mobile number')).toBeChecked()); // new tab: defaults again
+  });
+
+  it('keeps your selection when the same tab reloads or navigates', async () => {
+    const t = open('panel');
+    await rows();
+    await userEvent.click(box('Mobile number'));
+    const calls = t.getActiveTab.mock.calls.length;
+    act(() => t.emitTab({ tabId: 1, kind: 'navigating' }));
+    await waitFor(() => expect(t.getActiveTab.mock.calls.length).toBeGreaterThan(calls), { timeout: 3000 });
+    await rows();
+    expect(box('Mobile number')).not.toBeChecked();
+    expect(box('Email')).toBeChecked();
+  });
+
+  it('ignores navigation of background tabs', async () => {
+    const t = open('panel');
+    await rows();
+    const calls = t.getActiveTab.mock.calls.length;
+    act(() => t.emitTab({ tabId: 99, kind: 'navigating' }));
+    await new Promise((r) => setTimeout(r, 700));
+    expect(t.getActiveTab.mock.calls.length).toBe(calls);
+  });
+
+  it('fills and undoes exactly like the popup', async () => {
+    const t = open('panel');
+    await rows();
+    await userEvent.click(screen.getByRole('button', { name: /Fill selected/ }));
+    expect(await screen.findByTestId('toast')).toHaveTextContent('Filled 2 of 2');
+    expect((t.page.getElementById('e') as HTMLInputElement).value).toContain('@');
+    await userEvent.click(screen.getByRole('button', { name: 'Undo last fill' }));
+    await waitFor(() => expect((t.page.getElementById('e') as HTMLInputElement).value).toBe(''));
+  });
+});

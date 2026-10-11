@@ -55,7 +55,51 @@ async function fillAllWithActiveProfile(tab: { id?: number; url?: string }): Pro
   }
 }
 
+interface SidePanelApi {
+  open(options: { windowId: number }): Promise<void>;
+  setPanelBehavior(behavior: { openPanelOnActionClick: boolean }): Promise<void>;
+}
+const sidePanelApi = (): SidePanelApi | undefined => (chrome as unknown as { sidePanel?: SidePanelApi }).sidePanel;
+
+/**
+ * What the toolbar icon (and Alt+Shift+F) does: open the popup, or - when the user chose "keep open" -
+ * run `action.onClicked`, which opens the docked side panel.
+ *
+ * The browser's own "open the panel on icon click" setting is deliberately NOT used: in testing it opens the
+ * panel without granting `activeTab` (the page stays unreadable) and a second click closes the panel.
+ * `onClicked` grants `activeTab` and lets us reopen idempotently.
+ */
+async function applyActionMode(keepOpen: boolean): Promise<void> {
+  try {
+    await browser.action.setPopup({ popup: keepOpen ? '' : 'popup.html' });
+    await sidePanelApi()?.setPanelBehavior({ openPanelOnActionClick: false });
+  } catch {
+    // An older browser without the side panel keeps the popup.
+  }
+}
+
+async function syncActionMode(): Promise<void> {
+  await applyActionMode((await new SettingsStore(chromeKV).load()).keepOpen);
+}
+
 export default defineBackground(() => {
+  // Action popup/panel state is not persisted by the browser, so re-apply on every start.
+  void syncActionMode();
+  browser.runtime.onStartup.addListener(() => void syncActionMode());
+  browser.runtime.onInstalled.addListener(() => void syncActionMode());
+  new SettingsStore(chromeKV).subscribe((s) => void applyActionMode(s.keepOpen));
+
+  // Icon click / Alt+Shift+F while "keep open" is on (there is no popup to open).
+  browser.action.onClicked.addListener((tab) => {
+    // Open straight away: the browser only allows it inside the click's user gesture.
+    if (tab.windowId !== undefined)
+      void sidePanelApi()
+        ?.open({ windowId: tab.windowId })
+        .catch(() => undefined);
+    // Tell an already-open panel that this tab is now readable (the grant itself is silent).
+    void browser.runtime.sendMessage({ t: 'granted', tabId: tab.id }).catch(() => undefined);
+  });
+
   browser.commands.onCommand.addListener((command, tab) => {
     if (command === FILL_COMMAND && tab) void fillAllWithActiveProfile(tab);
   });

@@ -58,6 +58,15 @@ Good to know:
 - Pages the browser blocks (`chrome://`, the web store, PDFs) show a friendly explanation instead of fields.
 - For iframes served by other sites (such as embedded payment forms), the popup shows an **Allow access** button for just those sites.
 
+### Keep it open in a side panel
+
+By default DummyDrop opens as a popup, which closes as soon as you click anywhere else. If you want it to stay open:
+
+1. Click the **pin** button at the top of the popup (or tick **Keep DummyDrop open in a side panel** in the settings).
+2. From then on the toolbar icon and **Alt+Shift+F** open a panel docked beside the page. It stays open while you click, scroll and switch tabs, and it never covers the form.
+3. The panel follows the tab you are on. On a tab you haven't clicked it asks you to click the DummyDrop icon once, because the browser only gives the extension access to a page after you click it (access carries over when you navigate within the same site).
+4. To go back to the popup, press the pin again (or untick the setting) and close the panel with the ✕ at its top.
+
 ### Keyboard shortcuts
 
 | Shortcut    | Action                                                                             |

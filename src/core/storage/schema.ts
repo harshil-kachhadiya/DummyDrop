@@ -44,6 +44,8 @@ export interface Settings {
   onboarded: boolean;
   /** The one-time "test cards only" warning was acknowledged. */
   cardWarningAck: boolean;
+  /** Toolbar icon / shortcut opens a docked side panel (stays open) instead of the popup. */
+  keepOpen: boolean;
 }
 
 /** Remembered manual type choices: hostname -> field fingerprint -> type. */
@@ -62,6 +64,7 @@ export const DEFAULT_SETTINGS: Settings = {
   theme: 'system',
   onboarded: false,
   cardWarningAck: false,
+  keepOpen: false,
 };
 
 export const EMAIL_DOMAIN_PRESETS = { safe: SAFE_EMAIL_DOMAINS, common: COMMON_EMAIL_DOMAINS };
@@ -142,6 +145,7 @@ export function normalizeSettings(raw: unknown): Settings {
     theme: raw.theme === 'light' || raw.theme === 'dark' ? raw.theme : 'system',
     onboarded: bool(raw.onboarded, false),
     cardWarningAck: bool(raw.cardWarningAck, false),
+    keepOpen: bool(raw.keepOpen, false),
   };
 }
 

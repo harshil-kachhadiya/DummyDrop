@@ -23,7 +23,7 @@ export const MAX_VALUES_PER_TYPE = 50;
 const MAX_ERRORS = 15;
 
 /** Settings that travel in an export (first-run and warning flags stay local). */
-export type ExportedSettings = Omit<Settings, 'version' | 'onboarded' | 'cardWarningAck'>;
+export type ExportedSettings = Omit<Settings, 'version' | 'onboarded' | 'cardWarningAck' | 'keepOpen'>;
 
 export interface ExportFile {
   app: typeof EXPORT_APP;
@@ -50,10 +50,11 @@ export interface ParsedImport {
 export type ImportResult = { ok: true; data: ParsedImport } | { ok: false; errors: string[] };
 
 export function buildExport(settings: Settings, sites: SiteMemory, now: Date = new Date()): ExportFile {
-  const { version: _v, onboarded: _o, cardWarningAck: _c, ...exported } = settings;
+  const { version: _v, onboarded: _o, cardWarningAck: _c, keepOpen: _k, ...exported } = settings;
   void _v;
   void _o;
   void _c;
+  void _k;
   return {
     app: EXPORT_APP,
     schemaVersion: SCHEMA_VERSION,
@@ -332,7 +333,8 @@ export function applyImport(
   mode: ImportMode,
   newId: () => string = () => crypto.randomUUID(),
 ): { settings: Settings; sites: SiteMemory } {
-  const flags = { onboarded: true, cardWarningAck: current.cardWarningAck };
+  // Device-level flags are never overwritten by a backup.
+  const flags = { onboarded: true, cardWarningAck: current.cardWarningAck, keepOpen: current.keepOpen };
   if (mode === 'replace') {
     return {
       settings: normalizeSettings({ ...imported.settings, version: SCHEMA_VERSION, ...flags }),

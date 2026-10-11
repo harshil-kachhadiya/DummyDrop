@@ -25,6 +25,8 @@ interface TestFixtures {
   open: (pagePath: string, opts?: { cross?: boolean }) => Promise<Page>;
   /** Open the popup for `page`, as if its toolbar icon had been clicked there. */
   popupFor: (page: Page, opts?: { onboarded?: boolean; url?: string }) => Promise<Page>;
+  /** Open the side panel UI for `page` (as a tab, sized like a docked panel). `noGrant` hides the URL like an unclicked tab. */
+  panelFor: (page: Page, opts?: { width?: number; height?: number; noGrant?: boolean }) => Promise<Page>;
   optionsPage: () => Promise<Page>;
 }
 
@@ -126,6 +128,34 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
       return popup;
     });
     await Promise.all(popups.map((p) => p.close().catch(() => undefined)));
+  },
+
+  panelFor: async ({ ext }, use) => {
+    const panels: Page[] = [];
+    await use(async (page, opts) => {
+      await page.bringToFront();
+      const tabId = await ext.worker.evaluate(async () => {
+        const [t] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
+        return t?.id ?? -1;
+      });
+      await ext.worker.evaluate(async () => {
+        const cur = ((await chrome.storage.local.get('dd:settings'))['dd:settings'] ?? {}) as Record<string, unknown>;
+        await chrome.storage.local.set({ 'dd:settings': { ...cur, onboarded: true } });
+      });
+      const panel = await ext.context.newPage();
+      panels.push(panel);
+      await panel.addInitScript(
+        ([id, url]) => {
+          chrome.tabs.query = (() =>
+            Promise.resolve([url ? { id, url } : { id }])) as unknown as typeof chrome.tabs.query;
+        },
+        [tabId, opts?.noGrant ? '' : page.url()] as const,
+      );
+      await panel.setViewportSize({ width: opts?.width ?? 360, height: opts?.height ?? 700 });
+      await panel.goto(`chrome-extension://${ext.id}/sidepanel.html`);
+      return panel;
+    });
+    await Promise.all(panels.map((p) => p.close().catch(() => undefined)));
   },
 
   optionsPage: async ({ ext }, use) => {

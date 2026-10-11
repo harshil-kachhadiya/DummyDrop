@@ -11,10 +11,10 @@ import {
 import type { TrackedField } from '../core/fill';
 import { normalizeHost } from '../core/storage';
 import type { FieldType } from '../core/types';
-import { AlertIcon, BanIcon, RefreshIcon, SearchIcon, SettingsIcon, SpinnerIcon, UndoIcon } from '../ui/icons';
+import { AlertIcon, BanIcon, PinIcon, RefreshIcon, SearchIcon, SettingsIcon, SpinnerIcon, UndoIcon } from '../ui/icons';
 import { AnimatedLogo } from '../ui/AnimatedLogo';
 import { Button, Dialog, IconButton } from '../ui/primitives';
-import type { PopupEnv } from './env';
+import type { PopupEnv, Variant } from './env';
 import { FieldRow, type RowOutcome } from './FieldRow';
 import { FrameAccessNotice } from './FrameAccessNotice';
 import { useSettings, useSites, useTheme } from '../ui/hooks';
@@ -34,13 +34,24 @@ const SOURCE_OPTIONS: { value: ModeOverride; label: string }[] = [
 
 const HOVER_DELAY_MS = 50;
 
-export function PopupApp({ env }: { env: PopupEnv }) {
+export function PopupApp({ env, variant = 'popup' }: { env: PopupEnv; variant?: Variant }) {
   const { settings, update } = useSettings(env.settings);
   const sites = useSites(env.sites);
   useTheme(settings?.theme);
 
-  const { status, host, fields, undoCount, hoverKey, needAccess, requestFrameAccess, getSession, retry, rescan } =
-    useTabSession(env, settings?.siteRules ?? null);
+  const {
+    status,
+    tabId,
+    host,
+    fields,
+    undoCount,
+    hoverKey,
+    needAccess,
+    requestFrameAccess,
+    getSession,
+    retry,
+    rescan,
+  } = useTabSession(env, settings?.siteRules ?? null);
   const siteKey = host ? normalizeHost(host) : null;
   const choices = siteKey ? sites[siteKey] : undefined;
 
@@ -65,8 +76,16 @@ export function PopupApp({ env }: { env: PopupEnv }) {
 
   // Keep the selection in step with the page whenever the field list changes. Adjusting state
   // during render (rather than in an effect) avoids a wasted render with stale selection.
+  const [prevTabId, setPrevTabId] = useState(tabId);
   const [prevFields, setPrevFields] = useState(fields);
-  if (fields !== prevFields) {
+  const scanning = status.kind === 'ready' && status.scanning;
+  if (tabId !== prevTabId) {
+    // The side panel follows the user to another tab: that tab's selection starts fresh.
+    setPrevTabId(tabId);
+    setSelection({ selected: new Set(), seen: new Set() });
+    setOutcomes({});
+  } else if (fields !== prevFields && !scanning) {
+    // (While a scan is in flight the list is momentarily empty; that must not wipe the selection.)
     setPrevFields(fields);
     setSelection(reconcileSelection(selection, fields));
   }
@@ -201,6 +220,38 @@ export function PopupApp({ env }: { env: PopupEnv }) {
     });
   }, [getSession, showToast]);
 
+  // Pin / unpin: keep DummyDrop open in the docked side panel instead of the popup.
+  const togglePin = (): void => {
+    if (!settings) return;
+    if (!settings.keepOpen && variant === 'popup') {
+      // The panel must be opened inside this click (browser requirement), then the popup is no longer needed.
+      env.panel
+        .open()
+        .then(() => env.closeSelf())
+        .catch(() =>
+          showToast({
+            tone: 'none',
+            headline: "Couldn't open the side panel",
+            detail: 'Your browser may not support it. DummyDrop will keep using the popup.',
+          }),
+        );
+      void update((s) => void (s.keepOpen = true));
+      return;
+    }
+    void update((s) => void (s.keepOpen = !s.keepOpen));
+    if (variant === 'panel' && settings.keepOpen) {
+      void env.panel.close().then((closed) => {
+        if (!closed) {
+          showToast({
+            tone: 'info',
+            headline: 'The icon opens the popup again',
+            detail: 'Close this panel with the ✕ at the top of the side panel.',
+          });
+        }
+      });
+    }
+  };
+
   // Start the permission request straight from the click: browsers require a user gesture.
   const allowFrames = (): void => {
     void requestFrameAccess().then((granted) => setAccessDenied(!granted));
@@ -223,6 +274,14 @@ export function PopupApp({ env }: { env: PopupEnv }) {
   let body: React.ReactNode;
   if (status.kind === 'loading' || (status.kind === 'ready' && status.scanning && fields.length === 0)) {
     body = <ScanSkeleton />;
+  } else if (status.kind === 'needs-grant') {
+    body = (
+      <StateView
+        icon={<PinIcon size={22} />}
+        title="Click the DummyDrop icon on this page"
+        message="The browser gives DummyDrop access to a page only when you click its toolbar icon (or press Alt+Shift+F) on that page. Chrome's own pages and the web store can't be scanned."
+      />
+    );
   } else if (status.kind === 'restricted') {
     body = (
       <StateView
@@ -315,9 +374,21 @@ export function PopupApp({ env }: { env: PopupEnv }) {
           <span className="text-sm font-semibold tracking-tight">DummyDrop</span>
           {host && <span className="max-w-[160px] truncate text-xs text-muted">{host}</span>}
         </div>
-        <IconButton label="Open settings" onClick={env.openOptions}>
-          <SettingsIcon size={16} />
-        </IconButton>
+        <div className="flex items-center">
+          {env.panel.supported && (
+            <IconButton
+              label={settings.keepOpen ? 'Unpin from side panel' : 'Keep open in side panel'}
+              aria-pressed={settings.keepOpen}
+              onClick={togglePin}
+              className={settings.keepOpen ? 'bg-accent-soft text-accent-text' : ''}
+            >
+              <PinIcon size={15} />
+            </IconButton>
+          )}
+          <IconButton label="Open settings" onClick={env.openOptions}>
+            <SettingsIcon size={16} />
+          </IconButton>
+        </div>
       </header>
 
       {hasFields && (

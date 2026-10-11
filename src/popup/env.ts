@@ -4,10 +4,24 @@ import { chromeKV, SettingsStore, SitesStore } from '../core/storage';
 
 export interface TabInfo {
   id: number;
+  windowId?: number;
+  /** Hidden by the browser until the user has clicked the extension on this tab (activeTab). */
   url?: string;
 }
 
-/** Everything the popup needs from the outside world, so tests can fake it. */
+/** `popup`: the toolbar popup (closes when you click away). `panel`: the docked side panel (stays open). */
+export type Variant = 'popup' | 'panel';
+
+export interface TabEvent {
+  tabId: number;
+  /**
+   * `activated`: the user switched tabs. `navigating`: the tab started loading a new page.
+   * `granted`: the user clicked the toolbar icon on this tab, so it is now readable.
+   */
+  kind: 'activated' | 'navigating' | 'granted';
+}
+
+/** Everything the popup/panel needs from the outside world, so tests can fake it. */
 export interface PopupEnv {
   getActiveTab(): Promise<TabInfo | undefined>;
   tabApi: TabApi;
@@ -20,13 +34,34 @@ export interface PopupEnv {
     /** Must be called straight from a click handler (browser requirement). */
     request(origins: string[]): Promise<boolean>;
   };
+  /** The docked side panel. `open` must be called straight from a click handler. */
+  panel: {
+    supported: boolean;
+    open(): Promise<void>;
+    /** Close the panel if the browser supports it; resolves false when it can't. */
+    close(): Promise<boolean>;
+  };
+  /** Side panel only: fires when the active tab changes or starts navigating. */
+  onTabChange?(cb: (e: TabEvent) => void): () => void;
+  /** Close this popup window (no-op in the side panel). */
+  closeSelf(): void;
 }
 
-export function createChromeEnv(): PopupEnv {
+export function createChromeEnv(variant: Variant = 'popup'): PopupEnv {
+  // Remembered so `panel.open()` can run synchronously inside the click that asked for it.
+  let windowId: number | undefined;
+  const sidePanel = (chrome as unknown as { sidePanel?: SidePanelApi }).sidePanel;
+
   return {
     async getActiveTab() {
       const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
-      return tab && typeof tab.id === 'number' ? { id: tab.id, ...(tab.url ? { url: tab.url } : {}) } : undefined;
+      if (!tab || typeof tab.id !== 'number') return undefined;
+      windowId = tab.windowId;
+      return {
+        id: tab.id,
+        ...(typeof tab.windowId === 'number' ? { windowId: tab.windowId } : {}),
+        ...(tab.url ? { url: tab.url } : {}),
+      };
     },
     tabApi: chromeTabApi,
     settings: new SettingsStore(chromeKV),
@@ -36,5 +71,47 @@ export function createChromeEnv(): PopupEnv {
       has: (origin) => browser.permissions.contains({ origins: [`${origin}/*`] }),
       request: (origins) => browser.permissions.request({ origins: origins.map((o) => `${o}/*`) }),
     },
+    panel: {
+      supported: typeof sidePanel?.open === 'function',
+      async open() {
+        if (!sidePanel || windowId === undefined) throw new Error('The side panel is not available');
+        await sidePanel.open({ windowId });
+      },
+      async close() {
+        if (!sidePanel?.close || windowId === undefined) return false;
+        await sidePanel.close({ windowId });
+        return true;
+      },
+    },
+    ...(variant === 'panel'
+      ? {
+          onTabChange(cb: (e: TabEvent) => void) {
+            const activated = (info: { tabId: number }): void => cb({ tabId: info.tabId, kind: 'activated' });
+            const updated = (tabId: number, change: { status?: string }): void => {
+              if (change.status === 'loading') cb({ tabId, kind: 'navigating' });
+            };
+            const message = (msg: unknown): void => {
+              const m = msg as { t?: string; tabId?: number } | null;
+              if (m?.t === 'granted' && typeof m.tabId === 'number') cb({ tabId: m.tabId, kind: 'granted' });
+            };
+            browser.tabs.onActivated.addListener(activated);
+            browser.tabs.onUpdated.addListener(updated);
+            browser.runtime.onMessage.addListener(message);
+            return () => {
+              browser.tabs.onActivated.removeListener(activated);
+              browser.tabs.onUpdated.removeListener(updated);
+              browser.runtime.onMessage.removeListener(message);
+            };
+          },
+        }
+      : {}),
+    closeSelf: () => {
+      if (variant === 'popup') window.close();
+    },
   };
+}
+
+interface SidePanelApi {
+  open(options: { windowId: number }): Promise<void>;
+  close?(options: { windowId: number }): Promise<void>;
 }
