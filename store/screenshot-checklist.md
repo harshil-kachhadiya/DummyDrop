@@ -1,7 +1,8 @@
 # Screenshot checklist
 
-The store accepts up to five screenshots (1280x800 or 640x400, PNG or JPEG, no alpha). The five below are
+The store accepts up to five screenshots (1280x800 or 640x400, PNG or JPEG, no alpha). The six below are
 generated from the real extension by `npm run store:assets` (requires Chrome installed), so they always match the product.
+Upload the five that tell the story best: #6 shows the optional floating window, so swap it in for whichever of the others you like least (for example #3).
 
 | #   | File                           | What it shows                                                                                                         | Caption                            |
 | --- | ------------------------------ | --------------------------------------------------------------------------------------------------------------------- | ---------------------------------- |
@@ -10,6 +11,7 @@ generated from the real extension by `npm run store:assets` (requires Chrome ins
 | 3   | `03-dark-theme.png`            | Dark theme popup and the "Restored" toast after Undo                                                                  | Light and dark, built for focus    |
 | 4   | `04-safe-by-design.png`        | The one-time test-card warning dialog over a checkout form                                                            | Safe by design                     |
 | 5   | `05-profiles-and-settings.png` | Options page: profiles, active profile, saved values                                                                  | Profiles and your own values       |
+| 6   | `06-floating-window.png`       | The floating window over a signup form, faded while a field row is pointed at, so the highlighted field shows through | Keep it open. Move it anywhere.    |
 
 ## Before you submit
 

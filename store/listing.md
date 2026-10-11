@@ -88,8 +88,8 @@ Host `PRIVACY.md` (for example via the repository's GitHub page) and paste that 
 
 ## Assets
 
-| Asset                    | File                             |
-| ------------------------ | -------------------------------- |
-| Store icon 128x128       | `store/icon-128.png`             |
-| Small promo tile 440x280 | `store/promo-tile-440x280.png`   |
-| Screenshots 1280x800     | `store/screenshots/01-…05-*.png` |
+| Asset                    | File                                                              |
+| ------------------------ | ----------------------------------------------------------------- |
+| Store icon 128x128       | `store/icon-128.png`                                              |
+| Small promo tile 440x280 | `store/promo-tile-440x280.png`                                    |
+| Screenshots 1280x800     | `store/screenshots/01-…06-*.png` (upload five; see the checklist) |

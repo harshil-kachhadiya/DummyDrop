@@ -148,3 +148,48 @@ test('generate store screenshots', async ({ ext, open, popupFor, optionsPage }) 
   </body>`);
   await shell.screenshot({ path: path.resolve('store/promo-tile-440x280.png') });
 });
+
+test('generate floating window screenshot', async ({ ext, open }) => {
+  test.setTimeout(120_000);
+  fs.mkdirSync(OUT, { recursive: true });
+  const shell = await ext.context.newPage();
+
+  // The window sits over the right-hand column of the form, so the faded window shows the field behind it.
+  await ext.worker.evaluate(() =>
+    chrome.storage.local.set({
+      'dd:settings': { onboarded: true, keepOpen: true, openStyle: 'floating', floatingFade: true },
+      'dd:floating': { x: 500, y: 14 },
+    }),
+  );
+  const demo = await open('/demo-signup.html');
+  await demo.setViewportSize({ width: 1152, height: 576 });
+  await demo.addStyleTag({ content: 'html { scrollbar-width: none; }' }); // no scrollbar in the image
+  await demo.bringToFront();
+  await ext.worker.evaluate(async () => {
+    const [t] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
+    await chrome.scripting.executeScript({ target: { tabId: t!.id as number }, files: ['/floating-shell.js'] });
+  });
+  await expect.poll(() => demo.frames().some((f) => f.url().includes('floating.html')), { timeout: 8000 }).toBe(true);
+  const ui = demo.frames().find((f) => f.url().includes('floating.html'))!;
+  await expect(ui.getByTestId('field-row').first()).toBeVisible({ timeout: 8000 });
+  await ui.waitForTimeout(2200); // let the logo's one-time animation come to rest
+  await ui.getByTestId('field-row').filter({ hasText: 'Mobile number' }).hover();
+  await expect
+    .poll(() => demo.locator('dummydrop-floating .panel').evaluate((el) => getComputedStyle(el).opacity))
+    .toBe('0.3');
+  await demo.waitForTimeout(500);
+  const pageShot = await demo.screenshot();
+
+  await shell.setViewportSize({ width: 1280, height: 800 });
+  await shell.setContent(`<!doctype html><body style="margin:0;width:1280px;height:800px;overflow:hidden;background:linear-gradient(135deg,#eef0ff,#f9faff);font-family:system-ui,'Segoe UI',sans-serif;color:#15161a">
+    <div style="position:absolute;left:64px;top:44px;width:1152px">
+      <div style="font-size:40px;font-weight:700;letter-spacing:-0.02em">Keep it open. Move it anywhere.</div>
+      <div style="font-size:20px;margin-top:8px;color:#5b6070">A draggable window that fades while you point at a field, so you can always see the field behind it.</div>
+    </div>
+    <div style="position:absolute;left:64px;top:160px;width:1152px;height:610px;border-radius:14px;overflow:hidden;background:#fff;box-shadow:0 24px 60px rgba(20,22,50,.28),0 2px 6px rgba(20,22,50,.15)">
+      <div style="height:34px;background:#e8eaf2;display:flex;align-items:center;gap:7px;padding-left:14px"><i style="width:11px;height:11px;border-radius:50%;background:#ff5f57"></i><i style="width:11px;height:11px;border-radius:50%;background:#febc2e"></i><i style="width:11px;height:11px;border-radius:50%;background:#28c840"></i></div>
+      <img src="${dataUrl(pageShot)}" style="display:block;width:1152px;height:576px" />
+    </div>
+  </body>`);
+  await shell.screenshot({ path: path.join(OUT, '06-floating-window.png') });
+});
