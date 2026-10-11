@@ -97,7 +97,12 @@ export class FillEngine {
     snaps: Snapshot[],
   ): FillResult {
     const produced = produceValue(
-      { type: item.type, inputType: field.inputType, constraints: field.constraints },
+      {
+        type: item.type,
+        inputType: field.inputType,
+        constraints: field.constraints,
+        ...(field.dateFormat ? { dateFormat: field.dateFormat } : {}),
+      },
       { identity: req.identity, rng, opts: req.opts },
       item.custom,
     );
@@ -138,7 +143,13 @@ export class FillEngine {
     rng: Rng,
     snaps: Snapshot[],
   ): FillResult {
-    const pick = pickOption(field.options ?? [], item.type, req.identity, rng, item.custom);
+    const pick = pickOption(
+      field.options ?? [],
+      item.type === 'custom' ? 'unknown' : item.type,
+      req.identity,
+      rng,
+      item.custom,
+    );
     if ('reason' in pick) return skip(item.id, pick.reason);
     snaps.push(writeSelect(el, pick.index));
     return done(item.id);

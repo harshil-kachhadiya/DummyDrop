@@ -154,7 +154,7 @@
         <tbody>
           <tr>
             <td>Identity</td>
-            <td>First name, Last name, Full name, Username, Date of birth, Age</td>
+            <td>First name, Last name, Full name, Username, Date of birth, Age, Current date</td>
           </tr>
           <tr>
             <td>Contact</td>
@@ -195,6 +195,13 @@
       <li>
         <strong>Email:</strong> always a valid address that matches the generated name. The domains come from your
         settings. The default list is {{safeDomains}}; you can add {{commonDomains}}.
+      </li>
+      <li>
+        <strong>Dates:</strong> a <em>Date of birth</em> is a past date. <em>Current date</em> is today's date (or the
+        current time, for a time field), taken from your computer. A text field that says how it wants a date, for
+        example a <code>DD/MM/YYYY</code> placeholder or hint, gets the date written that way; date pickers get what
+        they store. A date you save yourself can be typed as <code>21/07/1994</code> or <code>1994-07-21</code> and is
+        rewritten to match each field.
       </li>
       <li>
         <strong>Phone and postal code:</strong> follow the chosen country. For India, a phone number is exactly 10
@@ -259,6 +266,15 @@
       You can add several values per type. Each is checked against the same rules as generated data, with a clear
       message explaining how to fix it, for example if a phone number has 9 digits. The source can be overridden for a
       single fill from the data source menu in the popup.
+    </p>
+    <p>
+      <strong>Your own fields.</strong> If a form asks for something DummyDrop has no type for, such as an Employee ID
+      or a Policy number, add a field of your own in the settings. Give it a name, the keywords that identify it, and
+      your values. Any field whose label or name contains one of the keywords is then filled with your values and ticked
+      by default, and you can also pick your field from the type menu of any row (that choice is remembered for the
+      site, like any other). Your values are used as you typed them, in the order you saved them or at random, and are
+      checked against the field's own limits; with no values saved, the field is skipped and says why. Your own fields
+      are included in import and export.
     </p>
     <p>
       <strong>Profiles</strong> are named identities such as "Test User 1" or "Client Demo". You can create, duplicate,
@@ -349,6 +365,7 @@
         <strong>Data sources:</strong> dummy data, your values or random from yours, per field type, plus your saved
         values.
       </li>
+      <li><strong>Your own fields:</strong> field types you define, with keywords and values.</li>
       <li><strong>Profiles:</strong> create and manage named identities.</li>
       <li>
         <strong>Site rules:</strong> a block list (DummyDrop is off on those sites) or an allow list (DummyDrop works

@@ -7,6 +7,7 @@ import type { OptionsEnv } from './env';
 import { EmailCard, GeneralCard, PasswordCard } from './sections/Basics';
 import { AccessCard } from './sections/AccessCard';
 import { BackupCard } from './sections/BackupCard';
+import { CustomFieldsCard } from './sections/CustomFieldsCard';
 import { DataCard } from './sections/DataCard';
 import { ProfilesCard } from './sections/ProfilesCard';
 import { ShortcutsCard, SitesCard } from './sections/SitesShortcutsCards';
@@ -16,6 +17,7 @@ const NAV = [
   ['email', 'Email domains'],
   ['password', 'Passwords'],
   ['data', 'Data sources'],
+  ['custom', 'Your own fields'],
   ['profiles', 'Profiles'],
   ['sites', 'Site rules'],
   ['access', 'Always-on sites'],
@@ -101,6 +103,7 @@ export function OptionsApp({ env }: { env: OptionsEnv }) {
           <EmailCard settings={settings} save={save} />
           <PasswordCard settings={settings} save={save} />
           <DataCard settings={settings} save={save} now={now} />
+          <CustomFieldsCard settings={settings} save={save} />
           <ProfilesCard settings={settings} save={save} now={now} />
           <SitesCard settings={settings} save={save} />
           <AccessCard env={env} />

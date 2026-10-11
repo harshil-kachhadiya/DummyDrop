@@ -168,8 +168,9 @@ export function BackupCard({
         {confirm && s && (
           <>
             <p className="m-0 mt-2 text-[13px] text-muted">
-              “{confirm.fileName}” contains {plural(s.profiles, 'profile')}, {plural(s.customValues, 'saved value')},{' '}
-              {plural(s.siteChoices, 'remembered type choice')} and{' '}
+              “{confirm.fileName}” contains {plural(s.profiles, 'profile')},{' '}
+              {s.customFields > 0 && <>{plural(s.customFields, 'field of your own', 'fields of your own')}, </>}
+              {plural(s.customValues, 'saved value')}, {plural(s.siteChoices, 'remembered type choice')} and{' '}
               {plural(s.blockedSites + s.allowedSites, 'site rule')}.
             </p>
             <fieldset className="m-0 mt-4 space-y-2 border-0 p-0">

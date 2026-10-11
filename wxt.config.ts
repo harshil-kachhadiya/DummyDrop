@@ -21,7 +21,8 @@ export default defineConfig({
     // sidePanel: lets the user keep DummyDrop open beside the page (no site access, no install warning).
     permissions: ['activeTab', 'storage', 'scripting', 'sidePanel'],
     // Asked only when the user clicks "Allow access" for an iframe from another site.
-    optional_host_permissions: ['https://*/*', 'http://*/*'],
+    // One pattern covering http and https: Chrome only accepts requests (such as `*://host/*`) that sit inside it.
+    optional_host_permissions: ['*://*/*'],
     ...(e2e ? { host_permissions: ['<all_urls>'] } : {}),
     // The floating window embeds floating.html in the page being filled. The URL is randomised per
     // session (use_dynamic_url), so sites can't probe for it; only DummyDrop's own script knows it.

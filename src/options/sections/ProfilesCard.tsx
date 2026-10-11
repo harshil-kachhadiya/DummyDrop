@@ -9,7 +9,7 @@ import { Button, Dialog } from '../../ui/primitives';
 import type { SaveFn } from '../types';
 
 const PROFILE_TYPES = FIELD_TYPES.filter(
-  (t): t is Exclude<FieldType, 'unknown'> => t !== 'unknown' && t !== 'longText',
+  (t): t is Exclude<FieldType, 'unknown'> => t !== 'unknown' && t !== 'longText' && t !== 'currentDate',
 );
 const MAX_PROFILES = 100;
 

@@ -1,6 +1,7 @@
 import { FIELD_LABELS } from '../fieldTypes';
 import type { FieldType } from '../types';
 import { isGstinValid, isLuhnValid, isVerhoeffValid } from './checksums';
+import { defaultDateOrder, parseDateInput } from './dates';
 import { ageFromDob, type PasswordRules } from './identity';
 import type { LocaleId } from './locales';
 
@@ -54,26 +55,14 @@ export function nationalPhoneDigits(raw: string, locale: LocaleId): string {
   return d;
 }
 
-const isRealDate = (iso: string): boolean => {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
-  if (!m) return false;
-  const d = new Date(`${iso}T00:00:00Z`);
-  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === iso;
-};
+/** Kept for callers of the old name: a typed date to ISO (see parseDateInput). */
+export const parseDobInput = parseDateInput;
 
-/** Accepts ISO, DD/MM/YYYY, DD-MM-YYYY; returns ISO or null. */
-export function parseDobInput(s: string, locale: LocaleId): string | null {
-  const t = s.trim();
-  if (isRealDate(t)) return t;
-  const m = /^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/.exec(t);
-  if (!m) return null;
-  const [a, b, y] = [Number(m[1]), Number(m[2]), m[3] as string];
-  const mdy = locale === 'US' || locale === 'CA';
-  const day = mdy ? b : a;
-  const month = mdy ? a : b;
-  const iso = `${y}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-  return isRealDate(iso) ? iso : null;
-}
+/** How to type a date, in the order that matches the country setting. */
+const dateHint = (locale: LocaleId): string =>
+  defaultDateOrder(locale) === 'MDY'
+    ? 'Use a real date such as 07/21/1994 (month first) or 1994-07-21.'
+    : 'Use a real date such as 21/07/1994 (day first) or 1994-07-21.';
 
 const NAME_RE = /^[\p{L}][\p{L}\s'.-]*$/u;
 
@@ -126,11 +115,13 @@ export function validateCustomValue(type: FieldType, rawValue: string, ctx: Vali
     case 'jobTitle':
       return value.length <= 120 ? ok : bad('Keep this under 120 characters.');
     case 'dob': {
-      const iso = parseDobInput(value, ctx.locale);
-      if (!iso) return bad('Use a real date such as 1994-07-21 or 21/07/1994.');
+      const iso = parseDateInput(value, ctx.locale);
+      if (!iso) return bad(dateHint(ctx.locale));
       const age = ageFromDob(iso, ctx.now);
       return age >= 0 && age <= 120 ? ok : bad('The date must be in the past, within the last 120 years.');
     }
+    case 'currentDate':
+      return parseDateInput(value, ctx.locale) ? ok : bad(dateHint(ctx.locale));
     case 'age':
       return /^\d{1,3}$/.test(value) && Number(value) >= 1 && Number(value) <= 120
         ? ok

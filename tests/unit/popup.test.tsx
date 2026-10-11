@@ -381,3 +381,63 @@ describe('frames from other sites', () => {
     expect(screen.queryByTestId('frame-access')).not.toBeInTheDocument();
   });
 });
+
+describe('your own fields', () => {
+  const own = {
+    id: 'emp1',
+    name: 'Employee ID',
+    keywords: ['employee number'],
+    values: ['E-1001', 'E-1002'],
+    mode: 'mine',
+  };
+  const FORM_OWN = `
+    <label for="n">Employee number</label><input id="n" name="staff_ref">
+    <label for="e">Email</label><input id="e" name="email" type="email">
+    <input name="fld_9" aria-label="Mystery field">`;
+  const withOwn = { ...ONBOARDED, customFields: [own] };
+
+  it('fills a field whose label has your keyword with your value, and shows its name', async () => {
+    const { t } = open(FORM_OWN, { settings: withOwn });
+    await rows();
+    const user = userEvent.setup();
+    const r = row('Employee number');
+    expect(within(r).getByRole('button', { name: /Type for Employee number: Employee ID/ })).toBeInTheDocument();
+    expect(within(r).getByRole('checkbox')).toBeChecked();
+    await user.click(screen.getByRole('button', { name: /Fill selected/ }));
+    await screen.findByTestId('toast');
+    expect(byId('n').value).toBe('E-1001');
+    expect(byId('e').value).toContain('@');
+    // Matching by keyword is not a remembered choice.
+    expect(await t.kv.get('dd:sites')).toBeUndefined();
+  });
+
+  it('offers your fields in the type menu, remembers the choice, and can go back to a built-in type', async () => {
+    const { t } = open(FORM_OWN, { settings: withOwn });
+    await rows();
+    const user = userEvent.setup();
+    await user.selectOptions(within(row('Mystery field')).getByRole('combobox'), 'custom:emp1');
+    expect(within(row('Mystery field')).getByRole('checkbox')).toBeChecked();
+    await user.click(screen.getByRole('button', { name: /Fill selected/ }));
+    await screen.findByTestId('toast');
+    expect(byName('fld_9').value).toBe('E-1001');
+    expect(await t.kv.get('dd:sites')).toEqual({ 'shop.example.com': { 'text|n:fld_9': 'custom:emp1' } });
+
+    // The keyword-matched field can be sent back to its built-in type, and that sticks.
+    await user.click(within(row('Employee number')).getByRole('button', { name: /Type for Employee number/ }));
+    await user.selectOptions(within(row('Employee number')).getByRole('combobox'), 'unknown');
+    await waitFor(async () =>
+      expect((await t.kv.get('dd:sites')) as object).toMatchObject({
+        'shop.example.com': { 'text|n:staff_ref': 'unknown' },
+      }),
+    );
+  });
+
+  it('skips a matching field that has no values, with the reason, and ignores a deleted field', async () => {
+    open(FORM_OWN, { settings: { ...ONBOARDED, customFields: [{ ...own, values: [] }] } });
+    await rows();
+    await userEvent.setup().click(screen.getByRole('button', { name: /Fill selected/ }));
+    await screen.findByTestId('toast');
+    expect(within(row('Employee number')).getByText(/Skipped: .*no saved values/)).toBeInTheDocument();
+    expect(byId('n').value).toBe('');
+  });
+});

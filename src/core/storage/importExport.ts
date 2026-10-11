@@ -5,11 +5,22 @@ import {
   type PasswordRules,
   type ValidationContext,
 } from '../generators';
-import { FIELD_TYPES, type FieldType, type FillMode } from '../types';
 import {
+  customIdOf,
+  FIELD_TYPES,
+  isCustomChoice,
+  isCustomId,
+  type FieldChoice,
+  type FieldType,
+  type FillMode,
+} from '../types';
+import {
+  cleanKeyword,
+  CUSTOM_LIMITS,
   normalizeHost,
   normalizeSettings,
   SCHEMA_VERSION,
+  type CustomField,
   type Profile,
   type Settings,
   type SiteMemory,
@@ -39,6 +50,7 @@ export interface ExportFile {
 
 export interface ImportSummary {
   profiles: number;
+  customFields: number;
   customValues: number;
   siteChoices: number;
   blockedSites: number;
@@ -243,6 +255,63 @@ export function parseImport(text: string, now: number = Date.now()): ImportResul
     } else err('settings.activeProfileId: does not match any profile.');
   }
 
+  // your own fields
+  const customFields: CustomField[] = [];
+  if (s.customFields !== undefined) {
+    if (!Array.isArray(s.customFields)) err('settings.customFields: must be a list.');
+    else {
+      const L = CUSTOM_LIMITS;
+      if (s.customFields.length > L.fields) err(`settings.customFields: at most ${L.fields} fields.`);
+      const ids = new Set<string>();
+      const names = new Set<string>();
+      s.customFields.slice(0, L.fields).forEach((f, i) => {
+        const at = `settings.customFields[${i}]`;
+        if (!isObj(f)) return err(`${at}: must be an object.`);
+        if (!isCustomId(f.id)) return err(`${at}.id: use 1 to 40 letters, numbers, "-" or "_".`);
+        if (ids.has(f.id)) return err(`${at}.id: "${f.id}" is used twice.`);
+        const name = typeof f.name === 'string' ? f.name.trim() : '';
+        if (!name || name.length > L.nameLength) return err(`${at}.name: use 1 to ${L.nameLength} characters.`);
+        if (names.has(name.toLowerCase())) return err(`${at}.name: "${name}" is used by another field.`);
+        ids.add(f.id);
+        names.add(name.toLowerCase());
+
+        const keywords: string[] = [];
+        if (f.keywords !== undefined && !Array.isArray(f.keywords)) err(`${at}.keywords: must be a list.`);
+        else {
+          if ((f.keywords ?? []).length > L.keywords) err(`${at}.keywords: at most ${L.keywords}.`);
+          (f.keywords ?? []).slice(0, L.keywords).forEach((k: unknown, j: number) => {
+            const kw = typeof k === 'string' ? cleanKeyword(k) : '';
+            if (kw.length < L.keywordMin || kw.length > L.keywordLength) {
+              err(`${at}.keywords[${j}]: use ${L.keywordMin} to ${L.keywordLength} characters.`);
+            } else if (!keywords.includes(kw)) keywords.push(kw);
+          });
+        }
+
+        const values: string[] = [];
+        if (f.values !== undefined && !Array.isArray(f.values)) err(`${at}.values: must be a list.`);
+        else {
+          if ((f.values ?? []).length > L.values) err(`${at}.values: at most ${L.values} values.`);
+          (f.values ?? []).slice(0, L.values).forEach((v: unknown, j: number) => {
+            const text = typeof v === 'string' ? v.trim() : '';
+            if (text === '' || text.length > L.valueLength) {
+              err(`${at}.values[${j}]: use 1 to ${L.valueLength} characters.`);
+            } else if (!values.includes(text)) values.push(text);
+          });
+        }
+        if (f.mode !== undefined && f.mode !== 'mine' && f.mode !== 'randomMine') {
+          err(`${at}.mode: use "mine" or "randomMine".`);
+        }
+        customFields.push({
+          id: f.id,
+          name,
+          keywords,
+          values,
+          mode: f.mode === 'randomMine' ? 'randomMine' : 'mine',
+        });
+      });
+    }
+  }
+
   // site rules
   const siteRules: SiteRules = { mode: 'blocklist', blocklist: [], allowlist: [] };
   if (s.siteRules !== undefined) {
@@ -285,10 +354,11 @@ export function parseImport(text: string, now: number = Date.now()): ImportResul
           err(`sites.${host}: must be an object.`);
           continue;
         }
-        const entry: Record<string, FieldType> = {};
+        const entry: Record<string, FieldChoice> = {};
         for (const [fp, t] of Object.entries(fields)) {
           if (typeof t === 'string' && isFieldType(t)) entry[fp] = t;
-          else err(`sites.${host}["${fp}"]: "${String(t)}" is not a field type.`);
+          else if (isCustomChoice(t) && customFields.some((c) => c.id === customIdOf(t))) entry[fp] = t;
+          else err(`sites.${host}["${fp}"]: "${String(t)}" is not a field type or one of your own fields.`);
         }
         if (Object.keys(entry).length > 0) sites[normalizeHost(host)] = entry;
       }
@@ -305,6 +375,7 @@ export function parseImport(text: string, now: number = Date.now()): ImportResul
     values,
     profiles,
     activeProfileId,
+    customFields,
     siteRules,
     theme,
   };
@@ -315,6 +386,7 @@ export function parseImport(text: string, now: number = Date.now()): ImportResul
       sites,
       summary: {
         profiles: profiles.length,
+        customFields: customFields.length,
         customValues: Object.values(values).reduce((n, l) => n + (l?.length ?? 0), 0),
         siteChoices: Object.values(sites).reduce((n, e) => n + Object.keys(e).length, 0),
         blockedSites: siteRules.blocklist.length,
@@ -375,11 +447,40 @@ export function applyImport(
     usedNames.add(name.toLowerCase());
     merged.profiles.push({ id, name, values: { ...p.values } });
   }
+  // Your own fields: one with the same name gains the file's keywords and values; the rest are added.
+  const idMap = new Map<string, string>();
+  const usedFieldIds = new Set(merged.customFields.map((c) => c.id));
+  for (const c of imported.settings.customFields) {
+    const same = merged.customFields.find((m) => m.name.toLowerCase() === c.name.toLowerCase());
+    if (same) {
+      idMap.set(c.id, same.id);
+      same.keywords = [...same.keywords, ...c.keywords.filter((k) => !same.keywords.includes(k))].slice(
+        0,
+        CUSTOM_LIMITS.keywords,
+      );
+      same.values = [...same.values, ...c.values.filter((v) => !same.values.includes(v))].slice(0, MAX_VALUES_PER_TYPE);
+    } else if (merged.customFields.length < CUSTOM_LIMITS.fields) {
+      const id = usedFieldIds.has(c.id) ? newId().slice(0, 8) : c.id;
+      usedFieldIds.add(id);
+      idMap.set(c.id, id);
+      merged.customFields.push({ ...c, id, keywords: [...c.keywords], values: [...c.values] });
+    }
+  }
   for (const key of ['blocklist', 'allowlist'] as const) {
     for (const h of imported.settings.siteRules[key])
       if (!merged.siteRules[key].includes(h)) merged.siteRules[key].push(h);
   }
   const sites: SiteMemory = JSON.parse(JSON.stringify(currentSites)) as SiteMemory;
-  for (const [host, entry] of Object.entries(imported.sites)) sites[host] = { ...entry, ...(sites[host] ?? {}) };
+  for (const [host, entry] of Object.entries(imported.sites)) {
+    const mapped: Record<string, FieldChoice> = {};
+    for (const [fp, t] of Object.entries(entry)) {
+      if (!isCustomChoice(t)) mapped[fp] = t;
+      else {
+        const id = idMap.get(customIdOf(t));
+        if (id) mapped[fp] = `custom:${id}`;
+      }
+    }
+    sites[host] = { ...mapped, ...(sites[host] ?? {}) };
+  }
   return { settings: normalizeSettings(merged), sites };
 }

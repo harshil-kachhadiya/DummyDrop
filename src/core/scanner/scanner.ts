@@ -1,4 +1,5 @@
 import { assessRisk, detectFieldType, normalize } from '../detection';
+import { detectDateFormat } from '../generators/dates';
 import {
   blockedFrameOrigins,
   collectControls,
@@ -30,6 +31,18 @@ interface Entry {
  * Scans one document (not descending into iframes: each frame runs its own
  * scanner) including open shadow roots, and keeps watching for new fields.
  */
+/** The text of the elements an input points at with aria-describedby (hints and error messages). */
+function describedBy(el: Element): string | undefined {
+  const text = (el.getAttribute('aria-describedby') ?? '')
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((id) => el.ownerDocument.getElementById(id)?.textContent ?? '')
+    .join(' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return text === '' ? undefined : text.slice(0, 200);
+}
+
 export class FieldScanner {
   private readonly doc: Document;
   private readonly checkLayout: boolean;
@@ -216,19 +229,39 @@ export class FieldScanner {
     const inputType = this.inputTypeOf(el);
     const kind = this.kindOf(el);
     const signals = readSignals(el, inputType);
-    const detection = detectFieldType(signals);
+    let detection = detectFieldType(signals);
     const isChoice = kind === 'checkbox';
+    const constraints = readConstraints(el);
+    // A text field that tells you how to write a date (DD/MM/YYYY...) wants one.
+    const dateFormat =
+      kind === 'text' && (inputType === 'text' || inputType === 'search')
+        ? detectDateFormat(
+            [
+              signals.placeholder,
+              signals.label,
+              signals.ariaLabel,
+              el.getAttribute('title') ?? undefined,
+              describedBy(el),
+              nearbyText(el),
+            ],
+            constraints.pattern,
+          )
+        : null;
+    if (dateFormat && detection.type === 'unknown') {
+      detection = { type: 'currentDate', confidence: 0.5, needsReview: true, alternatives: detection.alternatives };
+    }
     const field: ScannedField = {
       id: this.idFor(el),
       kind,
       inputType,
       label: this.bestLabel(el, signals),
       detection: isChoice ? { type: 'unknown', confidence: 1, needsReview: false, alternatives: [] } : detection,
-      constraints: readConstraints(el),
+      constraints,
       risk: assessRisk(signals, detection.type),
       fingerprint: this.fingerprint(inputType, signals.name, signals.id, signals.label ?? '', signals.placeholder),
       hasValue: this.hasValue(el, kind),
     };
+    if (dateFormat) field.dateFormat = dateFormat;
     if (signals.name) field.name = signals.name;
     if (kind === 'select') field.options = readSelectOptions(el as HTMLSelectElement);
     return field;

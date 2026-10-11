@@ -1,6 +1,6 @@
 import { useId, useState } from 'react';
 import { FIELD_EXAMPLES, FIELD_LABELS } from '../core/fieldTypes';
-import { validateCustomValue, type ValidationContext } from '../core/generators';
+import { defaultDateOrder, validateCustomValue, type ValidationContext } from '../core/generators';
 import { MAX_VALUES_PER_TYPE } from '../core/storage';
 import type { FieldType } from '../core/types';
 import { AlertIcon, XIcon } from '../ui/icons';
@@ -27,6 +27,8 @@ export function ValueList({
   const [error, setError] = useState<string | null>(null);
   const errId = useId();
   const label = FIELD_LABELS[type].toLowerCase();
+  const isDate = type === 'dob' || type === 'currentDate';
+  const dateExample = defaultDateOrder(ctx.locale) === 'MDY' ? '07/21/1994' : '21/07/1994';
 
   const add = (): void => {
     const value = draft.trim();
@@ -94,7 +96,7 @@ export function ValueList({
             setDraft(e.target.value);
             if (error) setError(null);
           }}
-          placeholder={`e.g. ${FIELD_EXAMPLES[type] ?? ''}`}
+          placeholder={`e.g. ${isDate ? dateExample : (FIELD_EXAMPLES[type] ?? '')}`}
           aria-label={`Add a ${label} value`}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? errId : undefined}
@@ -103,6 +105,12 @@ export function ValueList({
         />
         <Button type="submit">Add</Button>
       </form>
+      {isDate && (
+        <p className="m-0 mt-1.5 text-xs text-muted">
+          Type it as {dateExample} (or 1994-07-21). DummyDrop rewrites it to match each field&apos;s own format, such as
+          DD/MM/YYYY, MM/DD/YYYY or a date picker.
+        </p>
+      )}
       {error && (
         <p id={errId} role="alert" className="m-0 mt-1.5 text-xs text-danger">
           {error}

@@ -1,5 +1,6 @@
 import type { FieldType } from '../types';
 import { gstinCheckChar, verhoeffCheckDigit } from './checksums';
+import { localIsoDate } from './dates';
 import { BANK_CODES, COMPANY_WORDS, JOB_TITLES, LOCALES, LOREM_WORDS, type City, type LocaleId } from './locales';
 import type { Rng } from './rng';
 
@@ -206,6 +207,7 @@ export function generateIdentity(rng: Rng, opts: GeneratorOptions): Identity {
     ifsc: `${rng.pick(BANK_CODES)}0${rng.chars(6, UPPER + DIGITS)}`,
     bankAccount: rng.digits(rng.int(11, 16), true),
     longText: generateLorem(rng, 220),
+    currentDate: localIsoDate(opts.now),
   };
 
   return {

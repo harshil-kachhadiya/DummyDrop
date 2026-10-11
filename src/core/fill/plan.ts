@@ -1,6 +1,6 @@
 import type { GeneratorOptions, Identity } from '../generators';
 import type { ScannedField } from '../scanner/types';
-import type { FieldType } from '../types';
+import { isCustomChoice, type FieldChoice } from '../types';
 import type { FillItem, FillRequest, FillResult } from './types';
 
 /** A scanned field plus the frame it lives in. `key` is unique across frames. */
@@ -17,9 +17,9 @@ export interface PlanInput {
   /** Keys to fill. */
   keys: ReadonlySet<string>;
   /** Final type per key (after manual override / remembered choice). */
-  typeOf: (f: TrackedField) => FieldType;
+  typeOf: (f: TrackedField) => FieldChoice;
   /** Saved custom values for a type, already ordered for this fill (undefined = dummy data). */
-  customFor: (type: FieldType) => string[] | undefined;
+  customFor: (type: FieldChoice) => string[] | undefined;
   /** true when the user ticked the fields themselves ("Fill selected"). */
   explicit: boolean;
   identity: Identity;
@@ -37,7 +37,7 @@ export function planFill(input: PlanInput): Map<number, FillRequest> {
     const custom = input.customFor(type);
     const item: FillItem = {
       id: tf.field.id,
-      type,
+      type: isCustomChoice(type) ? 'custom' : type,
       explicit: input.explicit,
       ...(custom ? { custom } : {}),
     };

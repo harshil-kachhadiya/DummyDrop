@@ -30,6 +30,7 @@ export const FIELD_LABELS: Record<FieldType, string> = {
   ifsc: 'IFSC',
   bankAccount: 'Bank account number',
   longText: 'Long text',
+  currentDate: 'Current date',
   unknown: 'Unknown',
 };
 

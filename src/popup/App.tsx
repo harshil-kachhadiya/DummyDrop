@@ -5,14 +5,16 @@ import {
   executeFill,
   fillAllKeys,
   isScannableUrl,
+  matchCustomField,
   reconcileSelection,
+  resolveChoices,
   sitePattern,
   targetsCardFields,
   type ModeOverride,
 } from '../core/app';
 import type { TrackedField } from '../core/fill';
 import { normalizeHost } from '../core/storage';
-import type { FieldType } from '../core/types';
+import type { FieldChoice } from '../core/types';
 import {
   AlertIcon,
   BanIcon,
@@ -65,7 +67,10 @@ export function PopupApp({ env, variant = 'popup' }: { env: PopupEnv; variant?: 
     rescan,
   } = useTabSession(env, settings?.siteRules ?? null);
   const siteKey = host ? normalizeHost(host) : null;
-  const choices = siteKey ? sites[siteKey] : undefined;
+  const remembered = siteKey ? sites[siteKey] : undefined;
+  const customFields = useMemo(() => settings?.customFields ?? [], [settings?.customFields]);
+  // What each field will be filled as: your remembered choice, else your own field matched by keyword, else detection.
+  const choices = useMemo(() => resolveChoices(fields, remembered, customFields), [fields, remembered, customFields]);
 
   // `seen` remembers which fields were already offered for default-ticking, so a field the
   // user unticks is not re-ticked on the next scan. Kept in state (not a ref) so updates stay pure.
@@ -99,7 +104,7 @@ export function PopupApp({ env, variant = 'popup' }: { env: PopupEnv; variant?: 
   } else if (fields !== prevFields && !scanning) {
     // (While a scan is in flight the list is momentarily empty; that must not wipe the selection.)
     setPrevFields(fields);
-    setSelection(reconcileSelection(selection, fields));
+    setSelection(reconcileSelection(selection, fields, choices));
   }
 
   const say = useCallback((text: string) => {
@@ -153,9 +158,11 @@ export function PopupApp({ env, variant = 'popup' }: { env: PopupEnv; variant?: 
   }, [allSelected, selectable, setSelected]);
 
   const onTypeChange = useCallback(
-    (tf: TrackedField, type: FieldType) => {
+    (tf: TrackedField, type: FieldChoice) => {
       if (!siteKey) return;
-      void env.sites.setChoice(siteKey, tf.field.fingerprint, type === tf.field.detection.type ? null : type);
+      // Back to plain detection is stored as "no choice", unless one of your fields would otherwise claim the field.
+      const backToDetected = type === tf.field.detection.type && matchCustomField(tf, customFields) === null;
+      void env.sites.setChoice(siteKey, tf.field.fingerprint, backToDetected ? null : type);
       setOutcomes((o) => Object.fromEntries(Object.entries(o).filter(([k]) => k !== tf.key)));
       setSelected((prev) => {
         const next = new Set(prev);
@@ -164,7 +171,7 @@ export function PopupApp({ env, variant = 'popup' }: { env: PopupEnv; variant?: 
         return next;
       });
     },
-    [env.sites, siteKey, setSelected],
+    [env.sites, siteKey, setSelected, customFields],
   );
 
   // ---- actions ----
@@ -272,18 +279,27 @@ export function PopupApp({ env, variant = 'popup' }: { env: PopupEnv; variant?: 
       });
       return;
     }
-    void env.siteAccess.request([pattern]).then((granted) => {
-      setSiteState({ pattern, on: granted });
-      showToast(
-        granted
-          ? { tone: 'info', headline: `Active on ${host}`, detail: 'No need to click the icon again on this site.' }
-          : {
-              tone: 'none',
-              headline: 'Access was not granted',
-              detail: 'DummyDrop still works when you click its icon on a page.',
-            },
+    void env.siteAccess
+      .request([pattern])
+      .then((granted) => {
+        setSiteState({ pattern, on: granted });
+        showToast(
+          granted
+            ? { tone: 'info', headline: `Active on ${host}`, detail: 'No need to click the icon again on this site.' }
+            : {
+                tone: 'none',
+                headline: 'Access was not granted',
+                detail: 'DummyDrop still works when you click its icon on a page.',
+              },
+        );
+      })
+      .catch(() =>
+        showToast({
+          tone: 'none',
+          headline: "Couldn't add this site",
+          detail: 'DummyDrop still works when you click its icon on a page.',
+        }),
       );
-    });
   };
 
   // Pin / unpin: keep DummyDrop open in the docked side panel instead of the popup.
@@ -431,7 +447,8 @@ export function PopupApp({ env, variant = 'popup' }: { env: PopupEnv; variant?: 
               tf={tf}
               checked={selected.has(tf.key)}
               type={effectiveType(tf, choices)}
-              remembered={Boolean(choices?.[tf.field.fingerprint])}
+              remembered={Boolean(remembered?.[tf.field.fingerprint])}
+              customFields={customFields}
               outcome={outcomes[tf.key]}
               hovered={hoverKey === tf.key}
               onToggle={toggle}

@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Date formats and your own fields</title>
+  </head>
+  <body>
+    <form id="f" onsubmit="return false;">
+      <p>
+        <label for="receipt">(d) Date of Receipt *</label>
+        <input id="receipt" name="receipt" type="text" aria-describedby="receipt-hint" />
+        <span id="receipt-hint">Enter a valid date in DD/MM/YYYY format.</span>
+      </p>
+      <p>
+        <label for="dob_us">Date of birth</label>
+        <input id="dob_us" name="dob_us" type="text" placeholder="MM/DD/YYYY" />
+      </p>
+      <p>
+        <label for="dob_iso">Birth date</label>
+        <input id="dob_iso" name="dob_iso" type="text" placeholder="YYYY-MM-DD" />
+      </p>
+      <p>
+        <label for="dob_picker">Date of birth (picker)</label>
+        <input id="dob_picker" name="dob_picker" type="date" />
+      </p>
+      <p>
+        <label for="staff">Employee number</label>
+        <input id="staff" name="staff_ref" type="text" />
+      </p>
+    </form>
+  </body>
+</html>

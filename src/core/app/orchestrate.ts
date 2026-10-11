@@ -1,19 +1,53 @@
 import { decideCheckbox } from '../fill/choices';
 import { planFill, summarize, type FieldOutcome, type FillSummary, type TrackedField } from '../fill';
 import { customValuesForMode, generateIdentity, hashSeed, Rng, type GeneratorOptions } from '../generators';
-import { isCardType } from '../detection';
+import { isCardType, normalize } from '../detection';
 import type { TabSession } from '../messaging/tab';
-import { normalizeHost, type Profile, type Settings, type SiteRules } from '../storage/schema';
-import type { FieldType, FillMode } from '../types';
+import { normalizeHost, type CustomField, type Profile, type Settings, type SiteRules } from '../storage/schema';
+import { customIdOf, isCustomChoice, type FieldChoice, type FillMode } from '../types';
 
 /** Per-fill override of every type's configured data source. */
 export type ModeOverride = 'settings' | FillMode;
 
-export type SiteChoices = Record<string, FieldType>;
+export type SiteChoices = Record<string, FieldChoice>;
 
 /** The type to fill a field with: the user's remembered/manual choice beats detection. */
-export function effectiveType(tf: TrackedField, choices: SiteChoices | undefined): FieldType {
+export function effectiveType(tf: TrackedField, choices: SiteChoices | undefined): FieldChoice {
   return choices?.[tf.field.fingerprint] ?? tf.field.detection.type;
+}
+
+/** The words of a label or keyword, split the way detection splits them, so "empId" and "emp id" agree. */
+const words = (s: string): string => ` ${normalize(s)} `;
+
+/** The user's own field whose keywords appear in this field's label or name, if any. */
+export function matchCustomField(tf: TrackedField, customFields: readonly CustomField[]): CustomField | null {
+  const { kind, label, name } = tf.field;
+  if (kind === 'checkbox' || kind === 'radio') return null;
+  const text = words(`${label} ${name ?? ''}`);
+  return customFields.find((c) => c.keywords.some((k) => text.includes(words(k)))) ?? null;
+}
+
+/**
+ * The remembered choices for a site, plus your own fields matched by keyword. A choice you made by hand wins;
+ * a remembered choice pointing at a field you have since deleted is ignored.
+ */
+export function resolveChoices(
+  fields: readonly TrackedField[],
+  remembered: SiteChoices | undefined,
+  customFields: readonly CustomField[],
+): SiteChoices | undefined {
+  if (customFields.length === 0 && !remembered) return remembered;
+  const live = new Set(customFields.map((c) => c.id));
+  const out: SiteChoices = {};
+  for (const [fp, t] of Object.entries(remembered ?? {})) {
+    if (!isCustomChoice(t) || live.has(customIdOf(t))) out[fp] = t;
+  }
+  for (const tf of fields) {
+    if (tf.field.fingerprint in out) continue;
+    const hit = matchCustomField(tf, customFields);
+    if (hit) out[tf.field.fingerprint] = `custom:${hit.id}`;
+  }
+  return out;
 }
 
 /** Is DummyDrop allowed to run on this host under the site rules? */
@@ -24,10 +58,13 @@ export function isSiteAllowed(rules: SiteRules, host: string): boolean {
 }
 
 /** Fields ticked by default: confidently detected, not risky, and actually a text/choice target. */
-export function isDefaultSelected(tf: TrackedField): boolean {
+export function isDefaultSelected(tf: TrackedField, choices?: SiteChoices): boolean {
   const { field } = tf;
   if (field.risk) return false;
   if (field.kind === 'checkbox' || field.kind === 'radio') return false;
+  // A type you set yourself (or one of your own fields matched by keyword) needs no review.
+  const chosen = choices?.[field.fingerprint];
+  if (chosen !== undefined) return chosen !== 'unknown';
   return field.detection.type !== 'unknown' && !field.detection.needsReview;
 }
 
@@ -64,12 +101,18 @@ export function generatorOptions(settings: Settings, now = Date.now()): Generato
 
 /** Where a type's values come from for this fill. */
 export function customValuesFor(
-  type: FieldType,
+  type: FieldChoice,
   settings: Settings,
   override: ModeOverride,
   profile: Profile | null,
   seed: number,
 ): string[] | undefined {
+  if (isCustomChoice(type)) {
+    // One of your own fields: its values in saved order, or shuffled. There is no dummy data to fall back on.
+    const own = settings.customFields.find((c) => c.id === customIdOf(type));
+    if (!own || own.values.length === 0) return undefined;
+    return own.mode === 'randomMine' ? new Rng((seed + hashSeed(type)) >>> 0).shuffle(own.values) : [...own.values];
+  }
   if (profile) {
     const v = profile.values[type];
     if (v !== undefined && v !== '') return [v];
@@ -112,7 +155,10 @@ export function targetsCardFields(
   keys: ReadonlySet<string>,
   choices: SiteChoices | undefined,
 ): boolean {
-  return fields.some((tf) => keys.has(tf.key) && isCardType(effectiveType(tf, choices)));
+  return fields.some((tf) => {
+    const t = effectiveType(tf, choices);
+    return keys.has(tf.key) && !isCustomChoice(t) && isCardType(t);
+  });
 }
 
 /** Plan and execute a fill across all frames, returning per-field outcomes and a summary. */
@@ -151,7 +197,7 @@ export interface Selection {
  * Bring the selection in step with the page: drop vanished fields and tick newly
  * seen confident ones exactly once. Returns the same object when nothing changed.
  */
-export function reconcileSelection(prev: Selection, fields: TrackedField[]): Selection {
+export function reconcileSelection(prev: Selection, fields: TrackedField[], choices?: SiteChoices): Selection {
   const present = new Set(fields.map((f) => f.key));
   const selected = new Set<string>();
   for (const k of prev.selected) if (present.has(k)) selected.add(k);
@@ -159,7 +205,7 @@ export function reconcileSelection(prev: Selection, fields: TrackedField[]): Sel
   for (const tf of fields) {
     if (seen.has(tf.key)) continue;
     seen.add(tf.key);
-    if (isDefaultSelected(tf)) selected.add(tf.key);
+    if (isDefaultSelected(tf, choices)) selected.add(tf.key);
   }
   const same =
     seen.size === prev.seen.size &&

@@ -6,7 +6,7 @@ import {
   type LocaleId,
   type PasswordRules,
 } from '../generators';
-import { FIELD_TYPES, type FieldType, type FillMode } from '../types';
+import { FIELD_TYPES, isCustomChoice, isCustomId, type FieldChoice, type FieldType, type FillMode } from '../types';
 
 export const SETTINGS_KEY = 'dd:settings';
 export const SITES_KEY = 'dd:sites';
@@ -15,6 +15,27 @@ export const SCHEMA_VERSION = 1;
 export type Theme = 'system' | 'light' | 'dark';
 export type SiteRuleMode = 'blocklist' | 'allowlist';
 export type OpenStyle = 'panel' | 'floating';
+
+/** A field type the user defines: what identifies it on a page, and the values to fill. */
+export interface CustomField {
+  id: string;
+  name: string;
+  /** Words that, found in a field's label or name, mean "this is that field". */
+  keywords: string[];
+  values: string[];
+  /** In saved order (first that fits), or a random pick each fill. */
+  mode: 'mine' | 'randomMine';
+}
+
+export const CUSTOM_LIMITS = {
+  fields: 30,
+  nameLength: 40,
+  keywords: 10,
+  keywordMin: 2,
+  keywordLength: 40,
+  values: 50,
+  valueLength: 500,
+} as const;
 
 /** A named identity: one value per field type. */
 export interface Profile {
@@ -40,6 +61,8 @@ export interface Settings {
   values: Partial<Record<FieldType, string[]>>;
   profiles: Profile[];
   activeProfileId: string | null;
+  /** The user's own field types ("Employee ID"), each with its keywords and values. */
+  customFields: CustomField[];
   siteRules: SiteRules;
   theme: Theme;
   onboarded: boolean;
@@ -54,7 +77,7 @@ export interface Settings {
 }
 
 /** Remembered manual type choices: hostname -> field fingerprint -> type. */
-export type SiteMemory = Record<string, Record<string, FieldType>>;
+export type SiteMemory = Record<string, Record<string, FieldChoice>>;
 
 export const DEFAULT_SETTINGS: Settings = {
   version: SCHEMA_VERSION,
@@ -65,6 +88,7 @@ export const DEFAULT_SETTINGS: Settings = {
   values: {},
   profiles: [],
   activeProfileId: null,
+  customFields: [],
   siteRules: { mode: 'blocklist', blocklist: [], allowlist: [] },
   theme: 'system',
   onboarded: false,
@@ -118,6 +142,7 @@ export function normalizeSettings(raw: unknown): Settings {
     typeof raw.activeProfileId === 'string' && profiles.some((p) => p.id === raw.activeProfileId)
       ? raw.activeProfileId
       : null;
+  const customFields = normalizeCustomFields(raw.customFields);
   const domains = strings(raw.emailDomains, 20).filter((s) =>
     /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/i.test(s),
   );
@@ -144,6 +169,7 @@ export function normalizeSettings(raw: unknown): Settings {
     values,
     profiles,
     activeProfileId,
+    customFields,
     siteRules: {
       mode: rules.mode === 'allowlist' ? 'allowlist' : 'blocklist',
       blocklist: strings(rules.blocklist, 500).map(normalizeHost),
@@ -158,13 +184,46 @@ export function normalizeSettings(raw: unknown): Settings {
   };
 }
 
+/** A keyword as matched: lower case, single spaces. */
+export const cleanKeyword = (k: string): string => k.trim().toLowerCase().replace(/\s+/g, ' ');
+
+function normalizeCustomFields(raw: unknown): CustomField[] {
+  if (!Array.isArray(raw)) return [];
+  const L = CUSTOM_LIMITS;
+  const ids = new Set<string>();
+  const names = new Set<string>();
+  const out: CustomField[] = [];
+  for (const f of raw) {
+    if (out.length >= L.fields) break;
+    if (!isObj(f) || !isCustomId(f.id) || typeof f.name !== 'string') continue;
+    const name = f.name.trim().slice(0, L.nameLength);
+    if (name === '' || ids.has(f.id) || names.has(name.toLowerCase())) continue;
+    ids.add(f.id);
+    names.add(name.toLowerCase());
+    const keywords = [...new Set(strings(f.keywords, L.keywords).map(cleanKeyword))].filter(
+      (k) => k.length >= L.keywordMin && k.length <= L.keywordLength,
+    );
+    const values = strings(f.values, L.values)
+      .map((v) => v.trim())
+      .filter((v) => v !== '' && v.length <= L.valueLength);
+    out.push({
+      id: f.id,
+      name,
+      keywords,
+      values: [...new Set(values)],
+      mode: f.mode === 'randomMine' ? 'randomMine' : 'mine',
+    });
+  }
+  return out;
+}
+
 export function normalizeSites(raw: unknown): SiteMemory {
   const out: SiteMemory = {};
   if (!isObj(raw)) return out;
   for (const [host, fields] of Object.entries(raw)) {
     if (!isObj(fields)) continue;
-    const entry: Record<string, FieldType> = {};
-    for (const [fp, t] of Object.entries(fields)) if (isFieldType(t)) entry[fp] = t;
+    const entry: Record<string, FieldChoice> = {};
+    for (const [fp, t] of Object.entries(fields)) if (isFieldType(t) || isCustomChoice(t)) entry[fp] = t;
     if (Object.keys(entry).length > 0) out[host] = entry;
   }
   return out;

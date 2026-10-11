@@ -9,7 +9,7 @@ import {
   type Settings,
 } from './schema';
 import { FLOATING_POSITION_KEY } from './keys';
-import type { FieldType } from '../types';
+import type { FieldChoice } from '../types';
 
 /** Minimal key-value surface (chrome.storage.local in production, a Map in tests). */
 export interface KV {
@@ -105,7 +105,7 @@ export class SitesStore {
   }
 
   /** Remember (or, with null, forget) the type the user chose for a field on a site. */
-  setChoice(host: string, fingerprint: string, type: FieldType | null): Promise<SiteMemory> {
+  setChoice(host: string, fingerprint: string, type: FieldChoice | null): Promise<SiteMemory> {
     return this.queue.run(async () => {
       const mem = normalizeSites(await this.kv.get(SITES_KEY));
       const key = normalizeHost(host);

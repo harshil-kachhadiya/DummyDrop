@@ -67,6 +67,7 @@ describe('export', () => {
       expect(r.data.sites).toEqual(file.sites);
       expect(r.data.summary).toEqual({
         profiles: 2,
+        customFields: 0,
         customValues: 3,
         siteChoices: 1,
         blockedSites: 1,

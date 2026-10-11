@@ -13,7 +13,10 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const read = (...p) => fs.readFileSync(path.join(root, ...p), 'utf8').replace(/^﻿/, '');
+const read = (...p) => {
+  const text = fs.readFileSync(path.join(root, ...p), 'utf8');
+  return text.charCodeAt(0) === 0xfeff ? text.slice(1) : text;
+};
 
 /** Pages in navigation order. `file` is the fragment in site-src/pages. */
 export const NAV = [

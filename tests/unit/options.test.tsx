@@ -17,7 +17,7 @@ interface Harness {
 function setup(
   initial: Record<string, unknown> = {},
   sites: Record<string, unknown> = {},
-  access: { grants?: string[]; deny?: boolean } = {},
+  access: { grants?: string[]; deny?: boolean; reject?: boolean } = {},
 ): Harness {
   const grants = new Set<string>(access.grants ?? []);
   const deny = access.deny === true;
@@ -39,6 +39,8 @@ function setup(
     siteAccess: {
       list: () => Promise.resolve([...grants]),
       request: (patterns) => {
+        if (access.reject)
+          return Promise.reject(new Error('Only permissions specified in the manifest may be requested.'));
         if (deny) return Promise.resolve(false);
         patterns.forEach((p) => grants.add(p));
         return Promise.resolve(true);
@@ -516,11 +518,102 @@ describe('always-on sites', () => {
     expect(h.grants.size).toBe(0);
   });
 
+  it('says so when the browser refuses the request outright, instead of doing nothing', async () => {
+    const h = setup({}, {}, { reject: true });
+    const user = userEvent.setup();
+    const card = await screen.findByRole('region', { name: 'Always-on sites' });
+    await user.type(within(card).getByLabelText('Keep DummyDrop active on'), 'example.com{enter}');
+    expect(await within(card).findByText(/couldn't add this site/)).toBeInTheDocument();
+    expect(h.grants.size).toBe(0);
+  });
+
   it('removes a site', async () => {
     const h = setup({}, {}, { grants: ['*://example.com/*'] });
     const card = await screen.findByRole('region', { name: 'Always-on sites' });
     await userEvent.click(await within(card).findByRole('button', { name: 'Remove example.com' }));
     await waitFor(() => expect(h.grants.size).toBe(0));
     expect(await within(card).findByText(/No sites yet/)).toBeInTheDocument();
+  });
+});
+
+describe('your own fields', () => {
+  const own = { id: 'emp1', name: 'Employee ID', keywords: ['emp id'], values: ['E-1001'], mode: 'mine' };
+
+  it('adds a field with keywords, and explains each thing that is wrong', async () => {
+    const h = setup();
+    const user = userEvent.setup();
+    const c = await card('Your own fields');
+    expect(within(c).getByText(/No fields of your own yet/)).toBeInTheDocument();
+
+    await user.click(within(c).getByRole('button', { name: 'Add field' }));
+    expect(within(c).getByRole('alert')).toHaveTextContent('Give the field a name.');
+
+    await user.type(within(c).getByLabelText('New field name'), 'Email');
+    await user.click(within(c).getByRole('button', { name: 'Add field' }));
+    expect(within(c).getByRole('alert')).toHaveTextContent('built-in type with that name');
+
+    await user.clear(within(c).getByLabelText('New field name'));
+    await user.type(within(c).getByLabelText('New field name'), 'Employee ID');
+    await user.type(within(c).getByLabelText('Keywords (optional)'), 'x');
+    await user.click(within(c).getByRole('button', { name: 'Add field' }));
+    expect(within(c).getByRole('alert')).toHaveTextContent('"x" is too short');
+
+    await user.clear(within(c).getByLabelText('Keywords (optional)'));
+    await user.type(within(c).getByLabelText('Keywords (optional)'), 'emp id, Employee  Number, emp id');
+    await user.click(within(c).getByRole('button', { name: 'Add field' }));
+    await waitFor(async () => expect((await h.stored()).customFields).toHaveLength(1));
+    const [f] = (await h.stored()).customFields;
+    expect(f).toMatchObject({ name: 'Employee ID', keywords: ['emp id', 'employee number'], values: [], mode: 'mine' });
+    // The new field opens for editing, and the form is empty again.
+    expect(within(c).getByLabelText('New field name')).toHaveValue('');
+    expect(within(c).getByRole('region', { name: 'Employee ID settings' })).toBeInTheDocument();
+
+    await user.type(within(c).getByLabelText('New field name'), 'employee id');
+    await user.click(within(c).getByRole('button', { name: 'Add field' }));
+    expect(within(c).getByRole('alert')).toHaveTextContent('already have a field with that name');
+  });
+
+  it('edits the name, keywords and values, and deletes the field after confirming', async () => {
+    const h = setup({ customFields: [own] });
+    const user = userEvent.setup();
+    const c = await card('Your own fields');
+    await user.click(within(c).getByRole('button', { name: /^Employee ID/ }));
+    const panel = within(c).getByRole('region', { name: 'Employee ID settings' });
+
+    const name = within(panel).getByLabelText('Name');
+    await user.clear(name);
+    await user.type(name, 'Staff number');
+    await user.tab();
+    await waitFor(async () => expect((await h.stored()).customFields[0]?.name).toBe('Staff number'));
+
+    await user.clear(within(panel).getByLabelText('Keywords'));
+    await user.type(within(panel).getByLabelText('Keywords'), 'staff no, badge{enter}');
+    await waitFor(async () => expect((await h.stored()).customFields[0]?.keywords).toEqual(['staff no', 'badge']));
+
+    await user.click(within(panel).getByRole('radio', { name: 'Random value' }));
+    expect((await h.stored()).customFields[0]?.mode).toBe('randomMine');
+
+    const add = within(panel).getByLabelText(/Add a value for/);
+    await user.type(add, 'E-1002{enter}');
+    await user.type(add, 'E-1002{enter}');
+    expect(within(panel).getByRole('alert')).toHaveTextContent('already saved');
+    expect((await h.stored()).customFields[0]?.values).toEqual(['E-1001', 'E-1002']);
+    await user.click(within(panel).getByRole('button', { name: 'Remove E-1001' }));
+    expect((await h.stored()).customFields[0]?.values).toEqual(['E-1002']);
+
+    // A bad name is explained and not saved.
+    await user.clear(name);
+    await user.type(name, 'City');
+    await user.tab();
+    expect(await within(panel).findByText(/built-in type/)).toBeInTheDocument();
+    expect((await h.stored()).customFields[0]?.name).toBe('Staff number');
+
+    await user.click(within(panel).getByRole('button', { name: /Delete this field/ }));
+    const dialog = await screen.findByRole('dialog');
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    expect((await h.stored()).customFields).toHaveLength(1);
+    await user.click(within(panel).getByRole('button', { name: /Delete this field/ }));
+    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Delete field' }));
+    await waitFor(async () => expect((await h.stored()).customFields).toEqual([]));
   });
 });

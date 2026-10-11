@@ -33,15 +33,18 @@ export function AccessCard({ env }: { env: OptionsEnv }) {
       return;
     }
     // Started directly from the submit (a user gesture), as the browser requires.
-    void env.siteAccess.request([sitePattern(parsed.host)]).then((granted) => {
-      if (granted) {
-        setDraft('');
-        setError(null);
-        refresh();
-      } else {
-        setError("Access wasn't granted. You can try again whenever you like.");
-      }
-    });
+    void env.siteAccess
+      .request([sitePattern(parsed.host)])
+      .then((granted) => {
+        if (granted) {
+          setDraft('');
+          setError(null);
+          refresh();
+        } else {
+          setError("Access wasn't granted. You can try again whenever you like.");
+        }
+      })
+      .catch(() => setError("The browser couldn't add this site. Check the address and try again."));
   };
 
   const sites = grants?.filter((g) => g.kind === 'site') ?? [];

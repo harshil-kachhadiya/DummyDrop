@@ -1,5 +1,6 @@
 import { FIELD_LABELS } from '../fieldTypes';
 import type { Constraints, FieldType } from '../types';
+import { formatDate, localIsoDate, localTime, parseDateInput, type DateFormat } from './dates';
 import { generateLorem, generatePassword, type GeneratedType, type GeneratorOptions, type Identity } from './identity';
 import { LOCALES } from './locales';
 import { compilePattern, synthesizeFromPattern } from './pattern';
@@ -7,11 +8,17 @@ import { hashSeed, Rng } from './rng';
 
 /** What the filler knows about a concrete form control. */
 export interface FieldSpec {
-  type: FieldType;
+  /** A built-in type, or 'custom' for one of the user's own fields (its values come with the fill). */
+  type: FieldType | 'custom';
   /** The control's `type` attribute, or 'textarea' / 'select' / 'contenteditable'. */
   inputType: string;
   constraints: Constraints;
+  /** The format a text field says it wants dates in (from its placeholder, label or pattern). */
+  dateFormat?: DateFormat;
 }
+
+/** A spec for one of the built-in types. */
+type BuiltinSpec = FieldSpec & { type: FieldType };
 
 export interface ProduceContext {
   identity: Identity;
@@ -49,6 +56,7 @@ const NO_SYNTHESIS = new Set<FieldType>([
   'ifsc',
   'cardExpiry',
   'dob',
+  'currentDate',
 ]);
 
 const NUMERIC_TYPES = new Set<FieldType>([
@@ -77,11 +85,6 @@ function groupDigits(s: string, sizes: number[], sep: string): string {
   return out.filter(Boolean).join(sep);
 }
 
-function formatDate(iso: string, order: 'DMY' | 'MDY', sep: string): string {
-  const [y, m, d] = iso.split('-') as [string, string, string];
-  return order === 'DMY' ? `${d}${sep}${m}${sep}${y}` : `${m}${sep}${d}${sep}${y}`;
-}
-
 function truncateWords(s: string, max: number): string {
   if (s.length <= max) return s;
   const cut = s.slice(0, max);
@@ -96,8 +99,22 @@ function parseNum(s: string | undefined): number | undefined {
   return Number.isFinite(n) ? n : undefined;
 }
 
+/** One date in every common written form, the field's own format first. */
+function dateCandidates(iso: string, localeOrder: 'DMY' | 'MDY', fmt?: DateFormat): string[] {
+  const all: DateFormat[] = [
+    ...(fmt ? [fmt] : []),
+    { order: localeOrder, sep: '/' },
+    { order: 'YMD', sep: '-' },
+    { order: 'DMY', sep: '-' },
+    { order: 'DMY', sep: '/' },
+    { order: 'MDY', sep: '/' },
+    { order: 'DMY', sep: '.' },
+  ];
+  return [...new Set(all.map((f) => formatDate(iso, f)))];
+}
+
 /** Ordered alternative renderings of a type's value; first is the preferred one. */
-function candidates(type: FieldType, ctx: ProduceContext, c: Constraints): string[] {
+function candidates(type: FieldType, ctx: ProduceContext, c: Constraints, dateFormat?: DateFormat): string[] {
   const { identity: id, rng, opts } = ctx;
   const locale = LOCALES[id.locale];
   const v = (t: GeneratedType): string => id.values[t];
@@ -130,16 +147,10 @@ function candidates(type: FieldType, ctx: ProduceContext, c: Constraints): strin
       const a = v('aadhaar');
       return [a, groupDigits(a, [4, 4, 4], ' '), groupDigits(a, [4, 4, 4], '-')];
     }
-    case 'dob': {
-      const iso = id.dobISO;
-      return [
-        formatDate(iso, locale.dateOrder, '/'),
-        iso,
-        formatDate(iso, 'DMY', '-'),
-        formatDate(iso, 'DMY', '/'),
-        formatDate(iso, 'MDY', '/'),
-      ];
-    }
+    case 'dob':
+      return dateCandidates(id.dobISO, locale.dateOrder, dateFormat);
+    case 'currentDate':
+      return dateCandidates(id.values.currentDate, locale.dateOrder, dateFormat);
     case 'password': {
       const rules = opts.password;
       const min = c.minLength ?? 0;
@@ -211,7 +222,7 @@ function produceNumber(spec: FieldSpec, ctx: ProduceContext, custom?: string): P
   const max = parseNum(c.max);
   const step = parseNum(c.step) ?? 1;
   const base = min ?? 0;
-  const label = FIELD_LABELS[type];
+  const label = type === 'custom' ? 'Your value' : FIELD_LABELS[type];
 
   let raw: string | undefined = custom;
   if (raw === undefined) {
@@ -223,7 +234,8 @@ function produceNumber(spec: FieldSpec, ctx: ProduceContext, custom?: string): P
       if (picked === null) return fail("No value fits this field's min, max and step");
       return { ok: true, value: picked.toFixed(decimalsOf(step)) };
     }
-    if (!NUMERIC_TYPES.has(type)) return fail(`A number field can't hold a ${label.toLowerCase()}`);
+    if (type === 'custom' || !NUMERIC_TYPES.has(type))
+      return fail(`A number field can't hold a ${label.toLowerCase()}`);
     raw = candidates(type, ctx, c)[0];
   }
   if (raw === undefined || !/^-?\d+(\.\d+)?$/.test(raw)) return fail(`"${raw ?? ''}" is not a number`);
@@ -255,14 +267,35 @@ function pickTime(rng: Rng, c: Constraints): number | null {
   return pickAligned(rng, lo, hi, stepMin, base);
 }
 
-function produceTemporal(spec: FieldSpec, ctx: ProduceContext): ProduceResult {
+/** Today's date (or the current time) for a date/time input, in the user's own time zone. */
+function currentTemporal(kind: string, c: Constraints, now: number): ProduceResult {
+  const date = localIsoDate(now);
+  const value =
+    kind === 'time'
+      ? localTime(now)
+      : kind === 'month'
+        ? date.slice(0, 7)
+        : kind === 'datetime-local'
+          ? `${date}T${localTime(now)}`
+          : date;
+  return fitsTemporal(kind, value, c)
+    ? { ok: true, value }
+    : fail(
+        kind === 'time'
+          ? "The current time is outside this field's allowed range"
+          : "Today's date is outside this field's allowed range",
+      );
+}
+
+function produceTemporal(spec: BuiltinSpec, ctx: ProduceContext): ProduceResult {
   const { inputType, type, constraints: c } = spec;
   const { rng, identity: id, opts } = ctx;
   const today = Math.floor(opts.now / MS_DAY);
   const wantsDob = type === 'dob';
-  if (type !== 'unknown' && type !== 'dob' && type !== 'cardExpiry') {
+  if (type !== 'unknown' && type !== 'dob' && type !== 'cardExpiry' && type !== 'currentDate') {
     return fail(`A ${inputType} field can't hold a ${FIELD_LABELS[type].toLowerCase()}`);
   }
+  if (type === 'currentDate') return currentTemporal(inputType, c, opts.now);
 
   if (inputType === 'time') {
     const t = pickTime(rng, c);
@@ -328,7 +361,13 @@ function describeFailure(first: string | undefined, label: string, c: Constraint
   return `Field's pattern doesn't match a valid ${label.toLowerCase()}`;
 }
 
-function produceText(spec: FieldSpec, ctx: ProduceContext, customValues?: string[]): ProduceResult {
+/** A saved date value in the forms to try for a text field; a value that is not a date is tried as typed. */
+function customDateForms(value: string, ctx: ProduceContext, fmt?: DateFormat): string[] {
+  const iso = parseDateInput(value, ctx.opts.locale);
+  return iso === null ? [value] : dateCandidates(iso, LOCALES[ctx.opts.locale].dateOrder, fmt);
+}
+
+function produceText(spec: BuiltinSpec, ctx: ProduceContext, customValues?: string[]): ProduceResult {
   const c = spec.constraints;
   let type = spec.type;
   if (type === 'unknown') {
@@ -341,8 +380,12 @@ function produceText(spec: FieldSpec, ctx: ProduceContext, customValues?: string
   const label = FIELD_LABELS[type];
   const re = c.pattern !== undefined ? compilePattern(c.pattern) : null;
 
-  const pool = customValues && customValues.length > 0 ? customValues : candidates(type, ctx, c);
-  const isCustom = pool === customValues;
+  const isDate = type === 'dob' || type === 'currentDate';
+  const isCustom = customValues !== undefined && customValues.length > 0;
+  // A saved date is written the way this field wants it (DD/MM/YYYY, MM/DD/YYYY, YYYY-MM-DD...).
+  const customPool =
+    isCustom && isDate ? customValues.flatMap((v) => customDateForms(v, ctx, spec.dateFormat)) : customValues;
+  const pool = isCustom ? (customPool as string[]) : candidates(type, ctx, c, spec.dateFormat);
   const tried: string[] = [];
   for (const cand of pool) {
     tried.push(cand);
@@ -374,6 +417,7 @@ function produceText(spec: FieldSpec, ctx: ProduceContext, customValues?: string
  */
 export function produceValue(spec: FieldSpec, ctx: ProduceContext, customValues?: string[]): ProduceResult {
   const kind = spec.inputType;
+  if (spec.type === 'custom') return produceOwn(spec, ctx, customValues ?? []);
   if (kind === 'number' || kind === 'range') {
     if (customValues && customValues.length > 0) {
       let last: ProduceResult = fail('No saved value fits this field');
@@ -387,14 +431,46 @@ export function produceValue(spec: FieldSpec, ctx: ProduceContext, customValues?
   }
   if (kind === 'date' || kind === 'time' || kind === 'datetime-local' || kind === 'month') {
     if (customValues && customValues.length > 0) {
-      const ok = customValues.find((v) => fitsTemporal(kind, v, spec.constraints));
+      const forms = customValues.map((v) => customTemporalForm(kind, v, ctx));
+      const ok = forms.find((v) => fitsTemporal(kind, v, spec.constraints));
       return ok !== undefined
         ? { ok: true, value: ok }
         : fail("Your saved value doesn't fit this field's date/time format or range");
     }
-    return produceTemporal(spec, ctx);
+    return produceTemporal(spec as BuiltinSpec, ctx);
   }
-  return produceText(spec, ctx, customValues);
+  return produceText(spec as BuiltinSpec, ctx, customValues);
+}
+
+/** A saved date, written the way a date/time input stores it (a date typed as 21/07/1994 becomes 1994-07-21). */
+function customTemporalForm(kind: string, v: string, ctx: ProduceContext): string {
+  if (kind === 'time') return v;
+  const iso = parseDateInput(v, ctx.opts.locale);
+  if (iso === null) return v;
+  return kind === 'month' ? iso.slice(0, 7) : kind === 'datetime-local' ? `${iso}T09:00` : iso;
+}
+
+/** A value for one of the user's own fields: their saved values, tried in order, never anything made up. */
+function produceOwn(spec: FieldSpec, ctx: ProduceContext, values: string[]): ProduceResult {
+  if (values.length === 0) return fail('This field has no saved values yet. Add some in the settings');
+  const kind = spec.inputType;
+  if (kind === 'number' || kind === 'range') {
+    let last: ProduceResult = fail('No saved value fits this field');
+    for (const v of values) {
+      last = produceNumber(spec, ctx, v);
+      if (last.ok) return last;
+    }
+    return last;
+  }
+  if (kind === 'date' || kind === 'time' || kind === 'datetime-local' || kind === 'month') {
+    const ok = values.map((v) => customTemporalForm(kind, v, ctx)).find((v) => fitsTemporal(kind, v, spec.constraints));
+    return ok !== undefined
+      ? { ok: true, value: ok }
+      : fail("None of your saved values fit this field's date or time format or range");
+  }
+  const re = spec.constraints.pattern !== undefined ? compilePattern(spec.constraints.pattern) : null;
+  const hit = values.find((v) => fits(v, spec.constraints, re));
+  return hit !== undefined ? { ok: true, value: hit } : fail("None of your saved values fit this field's limits");
 }
 
 function fitsTemporal(kind: string, v: string, c: Constraints): boolean {

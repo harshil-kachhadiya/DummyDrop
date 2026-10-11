@@ -1,5 +1,5 @@
 import { browser } from 'wxt/browser';
-import { activeProfile, executeFill, fillAllKeys, isSiteAllowed } from '../core/app';
+import { activeProfile, executeFill, fillAllKeys, isSiteAllowed, resolveChoices } from '../core/app';
 import { chromeTabApi, classifyUrl, TabSession } from '../core/messaging';
 import { isWhoAmI, type WhoAmIReply } from '../floating/messages';
 import { chromeKV, normalizeHost, SettingsStore, SitesStore, type OpenStyle, type Settings } from '../core/storage';
@@ -28,7 +28,7 @@ async function fillAllWithActiveProfile(tab: { id?: number; url?: string }): Pro
   if (!isSiteAllowed(settings.siteRules, host)) return void (await flash(tabId, 'off', bad));
 
   const sites = await new SitesStore(chromeKV).load();
-  const choices = sites[normalizeHost(host)];
+  const remembered = sites[normalizeHost(host)];
 
   let gotFields!: () => void;
   const firstFields = new Promise<void>((resolve) => (gotFields = resolve));
@@ -39,6 +39,7 @@ async function fillAllWithActiveProfile(tab: { id?: number; url?: string }): Pro
   try {
     await session.start();
     await Promise.race([firstFields, new Promise((r) => setTimeout(r, FIRST_FIELDS_TIMEOUT_MS))]);
+    const choices = resolveChoices(session.fields, remembered, settings.customFields);
     const keys = fillAllKeys(session.fields, choices);
     if (keys.size === 0) return void (await flash(tabId, '0', bad));
     const { summary } = await executeFill(session, {

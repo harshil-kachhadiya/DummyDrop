@@ -123,6 +123,13 @@ export const RULES: Rules = {
     p(/\b(dob|d o b|date of birth|birth ?date|birthday|bday|born on|janm ?(tithi|din)?|date ?birth|birthdate)\b/, 0.95),
     p(/\bbirth\b/, 0.8),
   ],
+  currentDate: [
+    p(/\b(current|system|todays?|today s|present) date\b|\bdate today\b|\bdate (of )?today\b/, 0.92),
+    p(
+      /\b(date of (receipt|submission|application|request|complaint|filing|enquiry|inquiry|registration)|(receipt|submission|application|request|complaint|filing|registration|enquiry|inquiry) date)\b/,
+      0.78,
+    ),
+  ],
   age: [p(/\b(age|umar|umr|your age)\b/, 0.88)],
   website: [
     p(
@@ -141,7 +148,8 @@ export const RULES: Rules = {
       /\b(expiry|expiration|expire|expires|exp ?(date)?|valid (thru|through|till|until)|mm ?yy|exp ?(mm|yy|month|year)|expiry date|cc exp)\b/,
       0.93,
     ),
-    p(/\bmm\s?\/?\s?yy(yy)?\b/, 0.85),
+    // "dd mm yyyy" is a full date, not a card expiry.
+    p(/\bmm\s?\/?\s?yy(yy)?\b/, 0.85, /\bdd\b/),
   ],
   cvv: [
     p(
@@ -220,7 +228,7 @@ export const INPUT_TYPE_HINTS: Record<string, [FieldType, number]> = {
 export const PLACEHOLDER_SHAPES: [RegExp, FieldType, number][] = [
   [/@[a-z0-9-]+\.[a-z]{2,}/i, 'email', 0.75],
   [/^\+?\d{1,3}[\s-]?\d{3,5}[\s-]?\d{4,6}$/, 'phone', 0.5],
-  [/\b(dd ?[/-] ?mm ?[/-] ?yyyy|mm ?[/-] ?dd ?[/-] ?yyyy|yyyy ?- ?mm ?- ?dd)\b/i, 'dob', 0.35],
+  [/\b(dd ?[/-] ?mm ?[/-] ?yyyy|mm ?[/-] ?dd ?[/-] ?yyyy|yyyy ?- ?mm ?- ?dd)\b/i, 'currentDate', 0.35],
   [/^(https?:\/\/|www\.)/i, 'website', 0.7],
 ];
 

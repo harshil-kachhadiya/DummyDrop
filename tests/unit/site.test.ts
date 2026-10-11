@@ -180,8 +180,8 @@ describe('claims match the extension', () => {
       .sort();
     expect(documented).toEqual([...facts.permissions].sort());
     // The optional site access row
-    expect(facts.optionalHosts.sort()).toEqual(['http://*/*', 'https://*/*']);
-    expect(text('permissions')).toContain('http://*/*');
+    expect(facts.optionalHosts).toEqual(['*://*/*']);
+    expect(text('permissions')).toContain('*://*/*');
     expect(text('permissions')).toContain('floating.html');
   });
 
@@ -203,7 +203,7 @@ describe('claims match the extension', () => {
     const table = text('privacy');
     for (const phrase of [
       'Your settings',
-      'Saved values and profiles',
+      'Saved values, profiles and your own fields',
       'Remembered field types',
       'Floating window position',
     ]) {
@@ -292,7 +292,7 @@ describe('styles', () => {
     );
   };
   const light = block(/:root \{([\s\S]*?)\n\}/);
-  const dark = { ...light, ...block(/prefers-color-scheme: dark\) \{\s*:root \{([\s\S]*?)\n  \}/) };
+  const dark = { ...light, ...block(/prefers-color-scheme: dark\) \{\s*:root \{([\s\S]*?)\n {2}\}/) };
 
   const lum = (hex: string): number => {
     const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);

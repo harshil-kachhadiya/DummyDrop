@@ -1,4 +1,5 @@
 import type { Detection, Risk } from '../detection';
+import type { DateFormat } from '../generators/dates';
 import type { Constraints } from '../types';
 
 export type ControlKind = 'text' | 'textarea' | 'select' | 'radio' | 'checkbox' | 'contenteditable';
@@ -27,6 +28,8 @@ export interface ScannedField {
   risk: Risk;
   /** Key used to remember a manual type choice for this site (hostname + this). */
   fingerprint: string;
+  /** How this text field says it wants dates written (e.g. DD/MM/YYYY), when the page says. */
+  dateFormat?: DateFormat;
   /** The control already contains a value / is checked. */
   hasValue: boolean;
 }

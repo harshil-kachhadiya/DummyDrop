@@ -2,6 +2,7 @@ import type { FillMode } from '../types';
 import type { Rng } from './rng';
 
 export * from './checksums';
+export * from './dates';
 export * from './identity';
 export * from './locales';
 export * from './pattern';

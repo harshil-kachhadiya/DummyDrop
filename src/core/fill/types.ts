@@ -4,8 +4,8 @@ import type { FieldType } from '../types';
 export interface FillItem {
   /** Frame-local field id from the scanner. */
   id: string;
-  /** Final type to fill (after manual override / remembered choice). */
-  type: FieldType;
+  /** Final type to fill (after manual override / remembered choice); 'custom' = one of the user's own fields. */
+  type: FieldType | 'custom';
   /** Ordered user-supplied values to try instead of dummy data. */
   custom?: string[];
   /** The user ticked this field themselves (required to fill risky fields). */

@@ -1,7 +1,8 @@
 import { memo, useEffect, useRef, useState } from 'react';
 import { FIELD_LABELS } from '../core/fieldTypes';
 import type { TrackedField } from '../core/fill';
-import { FIELD_TYPES, type FieldType } from '../core/types';
+import type { CustomField } from '../core/storage';
+import { customIdOf, FIELD_TYPES, isCustomChoice, type FieldChoice } from '../core/types';
 import { CheckIcon, LockIcon } from '../ui/icons';
 
 export interface RowOutcome {
@@ -12,25 +13,32 @@ export interface RowOutcome {
 interface Props {
   tf: TrackedField;
   checked: boolean;
-  /** Type that will be used (manual/remembered choice, else detected). */
-  type: FieldType;
+  /** Type that will be used (manual/remembered choice, your own field by keyword, else detected). */
+  type: FieldChoice;
   remembered: boolean;
+  customFields: readonly CustomField[];
   outcome: RowOutcome | undefined;
   hovered: boolean;
   onToggle: (key: string) => void;
-  onTypeChange: (tf: TrackedField, type: FieldType) => void;
+  onTypeChange: (tf: TrackedField, type: FieldChoice) => void;
   onHover: (key: string | null) => void;
 }
 
 const SELECTABLE = FIELD_TYPES.filter((t) => t !== 'unknown');
 
-function level(confidence: number, type: FieldType): 0 | 1 | 2 | 3 {
+/** The name shown for a type: built-in label, or the name of one of your own fields. */
+function choiceLabel(type: FieldChoice, customFields: readonly CustomField[]): string {
+  if (!isCustomChoice(type)) return FIELD_LABELS[type];
+  return customFields.find((c) => c.id === customIdOf(type))?.name ?? 'Removed field';
+}
+
+function level(confidence: number, type: FieldChoice): 0 | 1 | 2 | 3 {
   if (type === 'unknown') return 0;
   return confidence >= 0.8 ? 3 : confidence >= 0.62 ? 2 : 1;
 }
 const LEVEL_TEXT = ['Not recognised', 'Low confidence', 'Medium confidence', 'High confidence'] as const;
 
-function Confidence({ value, type, manual }: { value: number; type: FieldType; manual: boolean }) {
+function Confidence({ value, type, manual }: { value: number; type: FieldChoice; manual: boolean }) {
   const lv = manual ? 3 : level(value, type);
   const text = manual ? 'Set by you' : LEVEL_TEXT[lv];
   return (
@@ -64,7 +72,17 @@ function kindMeta(tf: TrackedField): string {
   }
 }
 
-function TypeControl({ tf, type, onChange }: { tf: TrackedField; type: FieldType; onChange: (t: FieldType) => void }) {
+function TypeControl({
+  tf,
+  type,
+  customFields,
+  onChange,
+}: {
+  tf: TrackedField;
+  type: FieldChoice;
+  customFields: readonly CustomField[];
+  onChange: (t: FieldChoice) => void;
+}) {
   const { field } = tf;
   const [editing, setEditing] = useState(false);
   const selectRef = useRef<HTMLSelectElement>(null);
@@ -90,7 +108,7 @@ function TypeControl({ tf, type, onChange }: { tf: TrackedField; type: FieldType
         aria-label={`Type for ${field.label}`}
         value={type}
         onChange={(e) => {
-          onChange(e.target.value as FieldType);
+          onChange(e.target.value as FieldChoice);
           setEditing(false);
         }}
         onBlur={() => setEditing(false)}
@@ -102,6 +120,15 @@ function TypeControl({ tf, type, onChange }: { tf: TrackedField; type: FieldType
             {suggestions.map((t) => (
               <option key={`s-${t}`} value={t}>
                 {FIELD_LABELS[t]}
+              </option>
+            ))}
+          </optgroup>
+        )}
+        {customFields.length > 0 && (
+          <optgroup label="Your fields">
+            {customFields.map((c) => (
+              <option key={c.id} value={`custom:${c.id}`}>
+                {c.name}
               </option>
             ))}
           </optgroup>
@@ -120,15 +147,26 @@ function TypeControl({ tf, type, onChange }: { tf: TrackedField; type: FieldType
     <button
       type="button"
       onClick={() => setEditing(true)}
-      aria-label={`Type for ${field.label}: ${FIELD_LABELS[type]}. Change`}
+      aria-label={`Type for ${field.label}: ${choiceLabel(type, customFields)}. Change`}
       className="h-7 max-w-[132px] truncate rounded-md bg-accent-soft px-2 text-xs font-medium text-accent-text hover:brightness-95"
     >
-      {FIELD_LABELS[type]}
+      {choiceLabel(type, customFields)}
     </button>
   );
 }
 
-function FieldRowImpl({ tf, checked, type, remembered, outcome, hovered, onToggle, onTypeChange, onHover }: Props) {
+function FieldRowImpl({
+  tf,
+  checked,
+  type,
+  remembered,
+  customFields,
+  outcome,
+  hovered,
+  onToggle,
+  onTypeChange,
+  onHover,
+}: Props) {
   const { field, key } = tf;
   const rowRef = useRef<HTMLLIElement>(null);
 
@@ -196,7 +234,7 @@ function FieldRowImpl({ tf, checked, type, remembered, outcome, hovered, onToggl
             )}
           </span>
         </label>
-        <TypeControl tf={tf} type={type} onChange={(t) => onTypeChange(tf, t)} />
+        <TypeControl tf={tf} type={type} customFields={customFields} onChange={(t) => onTypeChange(tf, t)} />
       </div>
       {outcome && (
         <p
