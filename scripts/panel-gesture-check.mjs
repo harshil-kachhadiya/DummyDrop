@@ -165,6 +165,50 @@ try {
   await sleep(Number(process.env.DD_SETTLE ?? 1200));
   log(`extension ${id}; popup url while keepOpen: "${await worker.evaluate(() => chrome.action.getPopup({}))}"`);
 
+  if (process.argv.includes('--site')) {
+    // "Keep active on this site": grant one host, then move around without clicking the icon.
+    await worker.evaluate(() => chrome.storage.local.set({ 'dd:settings': { onboarded: true, keepOpen: true } }));
+    await sleep(1200);
+    const a = await context.newPage();
+    await a.goto('http://localhost:4180/a');
+    await a.bringToFront();
+    await sleep(600);
+    log(`1) icon/shortcut on localhost: ${await press('DD-PAGE-A')}`);
+    await sleep(2500);
+    await describe('   panel');
+    const panelTarget = (await targets()).find((x) => x.url.includes('sidepanel.html'));
+    const panel = await cdpClient(panelTarget);
+    log(`2) shield button: ${await clickButton(panel, 'Keep DummyDrop active on')}`);
+    await sleep(2500);
+    log(`   granted? ${await worker.evaluate(() => chrome.permissions.contains({ origins: ['*://localhost/*'] }))}`);
+    log(`   panel: ${(await panel.eval('document.body.innerText')).replace(/\s+/g, ' ').slice(0, 170)}`);
+
+    const b = await context.newPage();
+    await b.goto('http://localhost:4180/b');
+    await b.bringToFront();
+    await sleep(3000);
+    log(`3) NEW tab on the same site, no click -> ${await probe(worker, 'DD-PAGE-B')}`);
+    log(`   panel: ${(await panel.eval('document.body.innerText')).replace(/\s+/g, ' ').slice(0, 170)}`);
+
+    await b.goto('http://127.0.0.1:4180/c');
+    await sleep(3500);
+    log(`4) cross-site hop to a host that was NOT granted (127.0.0.1) -> ${await probe(worker, 'DD-PAGE-C')}`);
+    log(`   panel: ${(await panel.eval('document.body.innerText')).replace(/\s+/g, ' ').slice(0, 170)}`);
+
+    await b.goto('http://localhost:4180/b');
+    await sleep(3500);
+    log(`5) hop back to the granted site, no click -> ${await probe(worker, 'DD-PAGE-B')}`);
+    log(`   panel: ${(await panel.eval('document.body.innerText')).replace(/\s+/g, ' ').slice(0, 170)}`);
+
+    log(`6) switch the shield off: ${await clickButton(panel, 'Stop keeping DummyDrop active on')}`);
+    await sleep(2000);
+    log(`   granted? ${await worker.evaluate(() => chrome.permissions.contains({ origins: ['*://localhost/*'] }))}`);
+    panel.close();
+    await context.close();
+    server.close();
+    process.exit(0);
+  }
+
   if (process.argv.includes('--pin')) {
     // Pin / unpin flow, starting from the normal popup.
     await worker.evaluate(() => chrome.storage.local.set({ 'dd:settings': { onboarded: true, keepOpen: false } }));

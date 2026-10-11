@@ -36,6 +36,8 @@ export interface TestEnv {
   closeSelf: ReturnType<typeof vi.fn>;
   /** Origin lists passed to frameAccess.request(). */
   requested: string[][];
+  siteGrants: Set<string>;
+  siteRequests: string[][];
   getActiveTab: ReturnType<typeof vi.fn>;
   setActiveTab(tab: TabInfo | undefined): void;
   emitTab(e: TabEvent): void;
@@ -54,6 +56,10 @@ export function createTestEnv(
     settings?: Record<string, unknown>;
     hangScan?: boolean;
     denyAccess?: boolean;
+    /** Refuse "keep active on this site" requests. */
+    denySite?: boolean;
+    /** Patterns already granted (for example the current site). */
+    siteGrants?: string[];
     /** Simulate the side panel: tab-change events are delivered, and `panel.close` can succeed. */
     panel?: boolean;
     closePanelWorks?: boolean;
@@ -87,6 +93,10 @@ export function createTestEnv(
   const closeSelf = vi.fn();
   const granted = new Set<string>();
   const requested: string[][] = [];
+  const siteGrants = new Set<string>(opts.siteGrants ?? []);
+  const siteRequests: string[][] = [];
+  const siteListeners = new Set<() => void>();
+  const siteChanged = (): void => siteListeners.forEach((cb) => cb());
   let activeTab: TabInfo | undefined = {
     id: 1,
     ...(opts.noGrant ? {} : { url: opts.url ?? 'https://shop.example.com/signup' }),
@@ -101,6 +111,25 @@ export function createTestEnv(
     openOptions,
     panel: { supported: true, open: panelOpen, close: () => Promise.resolve(opts.closePanelWorks === true) },
     closeSelf,
+    siteAccess: {
+      has: (p) => Promise.resolve(siteGrants.has(p)),
+      request: (patterns) => {
+        siteRequests.push(patterns);
+        if (opts.denySite) return Promise.resolve(false);
+        patterns.forEach((p) => siteGrants.add(p));
+        siteChanged();
+        return Promise.resolve(true);
+      },
+      remove: (patterns) => {
+        patterns.forEach((p) => siteGrants.delete(p));
+        siteChanged();
+        return Promise.resolve(true);
+      },
+    },
+    onSiteAccessChange: (cb) => {
+      siteListeners.add(cb);
+      return () => siteListeners.delete(cb);
+    },
     ...(opts.panel
       ? {
           onTabChange: (cb: (e: TabEvent) => void) => {
@@ -129,6 +158,8 @@ export function createTestEnv(
     panelOpen,
     closeSelf,
     requested,
+    siteGrants,
+    siteRequests,
     getActiveTab,
     setActiveTab: (t) => {
       activeTab = t;

@@ -16,7 +16,7 @@ _Last updated: 2026-10-11_
 - Send page content, settings or usage information anywhere.
 - Load or run remote code, or contact any server.
 - Read the pages you visit in the background: access to a page is granted by the browser only when you click the toolbar icon or use the keyboard shortcut (`activeTab`).
-- Request access to other sites' frames unless you click **Allow access** for a site named in the popup.
+- Request access to any site unless you click for it: **Keep active on this site** for the site you are on, **Allow access** for a site named in the popup, or add a site yourself in settings. You can remove each one at any time.
 
 ## Permissions
 

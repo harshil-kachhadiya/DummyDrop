@@ -89,6 +89,11 @@ iframe.addEventListener('load', () => {
     openOptions: () => undefined,
     panel: { supported: true, open: () => Promise.resolve(), close: () => Promise.resolve(false) },
     closeSelf: () => undefined,
+    siteAccess: {
+      has: () => Promise.resolve(false),
+      request: () => Promise.resolve(true),
+      remove: () => Promise.resolve(true),
+    },
     frameAccess: { has: () => Promise.resolve(false), request: () => Promise.resolve(true) },
   };
   ReactDOM.createRoot(document.getElementById('root')!).render(

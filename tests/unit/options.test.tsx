@@ -11,9 +11,16 @@ interface Harness {
   download: ReturnType<typeof vi.fn>;
   openShortcutsPage: ReturnType<typeof vi.fn>;
   stored(): Promise<Settings>;
+  grants: Set<string>;
 }
 
-function setup(initial: Record<string, unknown> = {}, sites: Record<string, unknown> = {}): Harness {
+function setup(
+  initial: Record<string, unknown> = {},
+  sites: Record<string, unknown> = {},
+  access: { grants?: string[]; deny?: boolean } = {},
+): Harness {
+  const grants = new Set<string>(access.grants ?? []);
+  const deny = access.deny === true;
   const kv = memoryKV({
     'dd:settings': { onboarded: true, ...initial },
     ...(Object.keys(sites).length ? { 'dd:sites': sites } : {}),
@@ -29,11 +36,30 @@ function setup(initial: Record<string, unknown> = {}, sites: Record<string, unkn
         { name: 'fill-all-active-profile', description: 'Fill', shortcut: '' },
       ]),
     openShortcutsPage,
+    siteAccess: {
+      list: () => Promise.resolve([...grants]),
+      request: (patterns) => {
+        if (deny) return Promise.resolve(false);
+        patterns.forEach((p) => grants.add(p));
+        return Promise.resolve(true);
+      },
+      remove: (patterns) => {
+        patterns.forEach((p) => grants.delete(p));
+        return Promise.resolve(true);
+      },
+    },
     download,
     now: () => Date.UTC(2026, 9, 11),
   };
   render(<OptionsApp env={env} />);
-  return { env, kv, download, openShortcutsPage, stored: async () => normalizeSettings(await kv.get('dd:settings')) };
+  return {
+    env,
+    kv,
+    download,
+    openShortcutsPage,
+    grants,
+    stored: async () => normalizeSettings(await kv.get('dd:settings')),
+  };
 }
 
 /** Sections render once settings have loaded. */
@@ -423,5 +449,52 @@ describe('import, export and reset', () => {
     expect(s.values).toEqual({});
     expect(s.onboarded).toBe(true);
     expect(await h.kv.get('dd:sites')).toBeUndefined();
+  });
+});
+
+describe('always-on sites', () => {
+  it('lists granted sites and embedded-frame grants separately, hiding broad patterns', async () => {
+    setup({}, {}, { grants: ['*://example.com/*', 'https://pay.example.net/*', '<all_urls>', '*://*/*'] });
+    const card = await screen.findByRole('region', { name: 'Always-on sites' });
+    expect(
+      within(within(card).getByRole('list', { name: 'Always-on sites' })).getByText('example.com'),
+    ).toBeInTheDocument();
+    expect(
+      within(within(card).getByRole('list', { name: 'Sites allowed for embedded frames' })).getByText(
+        'https://pay.example.net',
+      ),
+    ).toBeInTheDocument();
+    expect(within(card).queryByText('<all_urls>')).not.toBeInTheDocument();
+  });
+
+  it('adds a site (pasted URLs are fine), asking the browser for exactly that host', async () => {
+    const h = setup();
+    const user = userEvent.setup();
+    const card = await screen.findByRole('region', { name: 'Always-on sites' });
+    expect(within(card).getByText(/No sites yet/)).toBeInTheDocument();
+    await user.type(within(card).getByLabelText('Keep DummyDrop active on'), 'https://www.Example.org/signup{enter}');
+    await waitFor(() => expect([...h.grants]).toEqual(['*://example.org/*']));
+    expect(await within(card).findByText('example.org')).toBeInTheDocument();
+  });
+
+  it('rejects bad input with guidance and reports a declined request', async () => {
+    const h = setup({}, {}, { deny: true });
+    const user = userEvent.setup();
+    const card = await screen.findByRole('region', { name: 'Always-on sites' });
+    const input = within(card).getByLabelText('Keep DummyDrop active on');
+    await user.type(input, '*.example.com{enter}');
+    expect(within(card).getByRole('alert')).toHaveTextContent('Enter a site like example.com');
+    await user.clear(input);
+    await user.type(input, 'example.com{enter}');
+    expect(await within(card).findByText(/Access wasn't granted/)).toBeInTheDocument();
+    expect(h.grants.size).toBe(0);
+  });
+
+  it('removes a site', async () => {
+    const h = setup({}, {}, { grants: ['*://example.com/*'] });
+    const card = await screen.findByRole('region', { name: 'Always-on sites' });
+    await userEvent.click(await within(card).findByRole('button', { name: 'Remove example.com' }));
+    await waitFor(() => expect(h.grants.size).toBe(0));
+    expect(await within(card).findByText(/No sites yet/)).toBeInTheDocument();
   });
 });

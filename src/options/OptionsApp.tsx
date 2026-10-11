@@ -1,10 +1,11 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { type Settings } from '../core/storage';
 import { AnimatedLogo } from '../ui/AnimatedLogo';
 import { CheckIcon } from '../ui/icons';
 import { useSettings, useSites, useTheme } from '../ui/hooks';
 import type { OptionsEnv } from './env';
 import { EmailCard, GeneralCard, PasswordCard } from './sections/Basics';
+import { AccessCard } from './sections/AccessCard';
 import { BackupCard } from './sections/BackupCard';
 import { DataCard } from './sections/DataCard';
 import { ProfilesCard } from './sections/ProfilesCard';
@@ -17,6 +18,7 @@ const NAV = [
   ['data', 'Data sources'],
   ['profiles', 'Profiles'],
   ['sites', 'Site rules'],
+  ['access', 'Always-on sites'],
   ['shortcuts', 'Shortcuts'],
   ['backup', 'Import & export'],
   ['reset', 'Reset'],
@@ -42,6 +44,15 @@ export function OptionsApp({ env }: { env: OptionsEnv }) {
     },
     [update, flashSaved],
   );
+
+  // The sections only exist once settings have loaded, after the browser already tried (and failed)
+  // to jump to `#access`: do it again when the page is ready, so deep links from the popup land.
+  const ready = settings !== null;
+  useEffect(() => {
+    if (!ready) return;
+    const id = decodeURIComponent(window.location.hash.slice(1));
+    if (id) document.getElementById(id)?.scrollIntoView({ block: 'start' });
+  }, [ready]);
 
   if (!settings) return <div aria-busy="true" />;
 
@@ -92,6 +103,7 @@ export function OptionsApp({ env }: { env: OptionsEnv }) {
           <DataCard settings={settings} save={save} now={now} />
           <ProfilesCard settings={settings} save={save} now={now} />
           <SitesCard settings={settings} save={save} />
+          <AccessCard env={env} />
           <ShortcutsCard env={env} />
           <BackupCard env={env} settings={settings} sites={sites} onSaved={flashSaved} />
         </main>

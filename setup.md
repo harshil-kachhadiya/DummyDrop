@@ -65,7 +65,16 @@ By default DummyDrop opens as a popup, which closes as soon as you click anywher
 1. Click the **pin** button at the top of the popup (or tick **Keep DummyDrop open in a side panel** in the settings).
 2. From then on the toolbar icon and **Alt+Shift+F** open a panel docked beside the page. It stays open while you click, scroll and switch tabs, and it never covers the form.
 3. The panel follows the tab you are on. On a tab you haven't clicked it asks you to click the DummyDrop icon once, because the browser only gives the extension access to a page after you click it (access carries over when you navigate within the same site).
-4. To go back to the popup, press the pin again (or untick the setting) and close the panel with the ✕ at its top.
+4. For sites you use often, turn on the shield (see _Always-on sites_ below) so you don't need to click the icon again.
+5. To go back to the popup, press the pin again (or untick the setting) and close the panel with the ✕ at its top.
+
+### Always-on sites (optional)
+
+Normally the browser gives DummyDrop access to a page only after you click its icon. For sites you use a lot you can skip that click:
+
+1. On the site, click the **shield** button at the top of the popup or panel. The browser asks you once to allow DummyDrop on that site.
+2. From then on, DummyDrop scans any tab on that site as soon as you open it, including links and redirects that bring you back to it. Other sites still need the icon click.
+3. Manage the list in settings under **Always-on sites**: add a site by typing it, or remove one with its ✕.
 
 ### Keyboard shortcuts
 

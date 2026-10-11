@@ -158,3 +158,83 @@ describe('the side panel', () => {
     await waitFor(() => expect((t.page.getElementById('e') as HTMLInputElement).value).toBe(''));
   });
 });
+
+describe('keeping DummyDrop active on a site', () => {
+  const PATTERN = '*://shop.example.com/*';
+
+  it('asks for access to exactly this host when the shield is switched on', async () => {
+    const t = open('popup');
+    await rows();
+    const shield = screen.getByRole('button', { name: 'Keep DummyDrop active on shop.example.com' });
+    expect(shield).toHaveAttribute('aria-pressed', 'false');
+    await userEvent.click(shield);
+    expect(t.siteRequests).toEqual([[PATTERN]]);
+    expect(await screen.findByTestId('toast')).toHaveTextContent('Active on shop.example.com');
+    expect(screen.getByRole('button', { name: 'Stop keeping DummyDrop active on shop.example.com' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+  });
+
+  it('shows an existing grant and removes it on request', async () => {
+    const t = open('popup', { siteGrants: [PATTERN] });
+    await rows();
+    const shield = await screen.findByRole('button', { name: 'Stop keeping DummyDrop active on shop.example.com' });
+    expect(shield).toHaveAttribute('aria-pressed', 'true');
+    await userEvent.click(shield);
+    expect(await screen.findByTestId('toast')).toHaveTextContent('No longer always active on shop.example.com');
+    expect(t.siteGrants.has(PATTERN)).toBe(false);
+    expect(screen.getByRole('button', { name: 'Keep DummyDrop active on shop.example.com' })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    );
+  });
+
+  it('explains a declined request and stays off', async () => {
+    open('popup', { denySite: true });
+    await rows();
+    await userEvent.click(screen.getByRole('button', { name: 'Keep DummyDrop active on shop.example.com' }));
+    expect(await screen.findByTestId('toast')).toHaveTextContent('Access was not granted');
+    expect(screen.getByRole('button', { name: 'Keep DummyDrop active on shop.example.com' })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    );
+  });
+
+  it('follows a grant or revoke made elsewhere (settings, the browser)', async () => {
+    const t = open('popup');
+    await rows();
+    expect(screen.getByRole('button', { name: /^Keep DummyDrop active on/ })).toBeInTheDocument();
+    await act(async () => {
+      await t.env.siteAccess.request([PATTERN]);
+    });
+    expect(await screen.findByRole('button', { name: /^Stop keeping DummyDrop active on/ })).toBeInTheDocument();
+  });
+
+  it('is not offered where the browser forbids extensions', async () => {
+    open('popup', { url: 'chrome://extensions' });
+    await screen.findByText("Browsers don't allow extensions here");
+    expect(
+      screen.queryByRole('button', { name: /keeping DummyDrop active|Keep DummyDrop active/ }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('points to settings from the "click the icon" state, where the host is unknown', async () => {
+    const t = open('panel', { noGrant: true });
+    await screen.findByText('Click the DummyDrop icon on this page');
+    expect(screen.queryByRole('button', { name: /Keep DummyDrop active on/ })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Always-on sites' }));
+    expect(t.openOptions).toHaveBeenCalledWith('access');
+  });
+
+  it('re-reads the tab when its page finishes loading (final address known), ignoring other tabs', async () => {
+    const t = open('panel');
+    await rows();
+    const calls = t.getActiveTab.mock.calls.length;
+    act(() => t.emitTab({ tabId: 99, kind: 'loaded' }));
+    await new Promise((r) => setTimeout(r, 700));
+    expect(t.getActiveTab.mock.calls.length).toBe(calls);
+    act(() => t.emitTab({ tabId: 1, kind: 'loaded' }));
+    await waitFor(() => expect(t.getActiveTab.mock.calls.length).toBeGreaterThan(calls), { timeout: 3000 });
+  });
+});

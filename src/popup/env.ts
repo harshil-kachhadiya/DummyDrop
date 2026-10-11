@@ -16,9 +16,10 @@ export interface TabEvent {
   tabId: number;
   /**
    * `activated`: the user switched tabs. `navigating`: the tab started loading a new page.
+   * `loaded`: the page finished loading (its final address is now known).
    * `granted`: the user clicked the toolbar icon on this tab, so it is now readable.
    */
-  kind: 'activated' | 'navigating' | 'granted';
+  kind: 'activated' | 'navigating' | 'loaded' | 'granted';
 }
 
 /** Everything the popup/panel needs from the outside world, so tests can fake it. */
@@ -27,13 +28,25 @@ export interface PopupEnv {
   tabApi: TabApi;
   settings: SettingsStore;
   sites: SitesStore;
-  openOptions(): void;
+  /** Open settings, optionally at a section (for example `access`). */
+  openOptions(section?: string): void;
   /** Per-site access to iframes from other origins (optional host permission, asked on click). */
   frameAccess: {
     has(origin: string): Promise<boolean>;
     /** Must be called straight from a click handler (browser requirement). */
     request(origins: string[]): Promise<boolean>;
   };
+  /**
+   * "Keep active on this site": optional host access, granted per host. `request` must be called
+   * straight from a click handler (browser requirement).
+   */
+  siteAccess: {
+    has(pattern: string): Promise<boolean>;
+    request(patterns: string[]): Promise<boolean>;
+    remove(patterns: string[]): Promise<boolean>;
+  };
+  /** Fires when site access is granted or revoked anywhere (settings, another popup, the browser). */
+  onSiteAccessChange?(cb: () => void): () => void;
   /** The docked side panel. `open` must be called straight from a click handler. */
   panel: {
     supported: boolean;
@@ -66,7 +79,23 @@ export function createChromeEnv(variant: Variant = 'popup'): PopupEnv {
     tabApi: chromeTabApi,
     settings: new SettingsStore(chromeKV),
     sites: new SitesStore(chromeKV),
-    openOptions: () => void browser.runtime.openOptionsPage(),
+    openOptions: (section) => {
+      if (section) void browser.tabs.create({ url: chrome.runtime.getURL(`/options.html#${section}`) });
+      else void browser.runtime.openOptionsPage();
+    },
+    siteAccess: {
+      has: (pattern) => browser.permissions.contains({ origins: [pattern] }),
+      request: (patterns) => browser.permissions.request({ origins: patterns }),
+      remove: (patterns) => browser.permissions.remove({ origins: patterns }),
+    },
+    onSiteAccessChange(cb) {
+      browser.permissions.onAdded.addListener(cb);
+      browser.permissions.onRemoved.addListener(cb);
+      return () => {
+        browser.permissions.onAdded.removeListener(cb);
+        browser.permissions.onRemoved.removeListener(cb);
+      };
+    },
     frameAccess: {
       has: (origin) => browser.permissions.contains({ origins: [`${origin}/*`] }),
       request: (origins) => browser.permissions.request({ origins: origins.map((o) => `${o}/*`) }),
@@ -89,6 +118,7 @@ export function createChromeEnv(variant: Variant = 'popup'): PopupEnv {
             const activated = (info: { tabId: number }): void => cb({ tabId: info.tabId, kind: 'activated' });
             const updated = (tabId: number, change: { status?: string }): void => {
               if (change.status === 'loading') cb({ tabId, kind: 'navigating' });
+              else if (change.status === 'complete') cb({ tabId, kind: 'loaded' });
             };
             const message = (msg: unknown): void => {
               const m = msg as { t?: string; tabId?: number } | null;

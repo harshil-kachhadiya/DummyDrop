@@ -4,14 +4,26 @@ import {
   effectiveType,
   executeFill,
   fillAllKeys,
+  isScannableUrl,
   reconcileSelection,
+  sitePattern,
   targetsCardFields,
   type ModeOverride,
 } from '../core/app';
 import type { TrackedField } from '../core/fill';
 import { normalizeHost } from '../core/storage';
 import type { FieldType } from '../core/types';
-import { AlertIcon, BanIcon, PinIcon, RefreshIcon, SearchIcon, SettingsIcon, SpinnerIcon, UndoIcon } from '../ui/icons';
+import {
+  AlertIcon,
+  BanIcon,
+  PinIcon,
+  RefreshIcon,
+  SearchIcon,
+  SettingsIcon,
+  ShieldIcon,
+  SpinnerIcon,
+  UndoIcon,
+} from '../ui/icons';
 import { AnimatedLogo } from '../ui/AnimatedLogo';
 import { Button, Dialog, IconButton } from '../ui/primitives';
 import type { PopupEnv, Variant } from './env';
@@ -220,6 +232,57 @@ export function PopupApp({ env, variant = 'popup' }: { env: PopupEnv; variant?: 
     });
   }, [getSession, showToast]);
 
+  // "Keep active on this site": optional per-host access, so the panel keeps working across tabs and
+  // cross-site navigation without clicking the icon each time.
+  const pattern = host && isScannableUrl(`https://${host}`) ? sitePattern(host) : null;
+  const [siteState, setSiteState] = useState<{ pattern: string; on: boolean } | null>(null);
+  useEffect(() => {
+    if (!pattern) return;
+    let alive = true;
+    const refresh = (): void => {
+      env.siteAccess
+        .has(pattern)
+        .then((on) => alive && setSiteState({ pattern, on }))
+        .catch(() => undefined);
+    };
+    refresh();
+    const off = env.onSiteAccessChange?.(refresh);
+    return () => {
+      alive = false;
+      off?.();
+    };
+  }, [env, pattern]);
+  const siteOn = pattern !== null && siteState?.pattern === pattern && siteState.on;
+
+  const toggleSite = (): void => {
+    if (!pattern || !host) return;
+    // Both calls start inside the click: the browser only shows the permission prompt for a user gesture.
+    if (siteOn) {
+      void env.siteAccess.remove([pattern]).then((removed) => {
+        if (!removed) return;
+        setSiteState({ pattern, on: false });
+        showToast({
+          tone: 'info',
+          headline: `No longer always active on ${host}`,
+          detail: 'Click the icon on a page there to use it again.',
+        });
+      });
+      return;
+    }
+    void env.siteAccess.request([pattern]).then((granted) => {
+      setSiteState({ pattern, on: granted });
+      showToast(
+        granted
+          ? { tone: 'info', headline: `Active on ${host}`, detail: 'No need to click the icon again on this site.' }
+          : {
+              tone: 'none',
+              headline: 'Access was not granted',
+              detail: 'DummyDrop still works when you click its icon on a page.',
+            },
+      );
+    });
+  };
+
   // Pin / unpin: keep DummyDrop open in the docked side panel instead of the popup.
   const togglePin = (): void => {
     if (!settings) return;
@@ -279,8 +342,10 @@ export function PopupApp({ env, variant = 'popup' }: { env: PopupEnv; variant?: 
       <StateView
         icon={<PinIcon size={22} />}
         title="Click the DummyDrop icon on this page"
-        message="The browser gives DummyDrop access to a page only when you click its toolbar icon (or press Alt+Shift+F) on that page. Chrome's own pages and the web store can't be scanned."
-      />
+        message="The browser gives DummyDrop access to a page only when you click its toolbar icon (or press Alt+Shift+F) on that page. On sites you use often, turn on the shield button once to skip this. Chrome's own pages and the web store can't be scanned."
+      >
+        <Button onClick={() => env.openOptions('access')}>Always-on sites</Button>
+      </StateView>
     );
   } else if (status.kind === 'restricted') {
     body = (
@@ -311,7 +376,7 @@ export function PopupApp({ env, variant = 'popup' }: { env: PopupEnv; variant?: 
         >
           Allow on this site
         </Button>
-        <Button onClick={env.openOptions}>Site rules</Button>
+        <Button onClick={() => env.openOptions()}>Site rules</Button>
       </StateView>
     );
   } else if (status.kind === 'error') {
@@ -375,6 +440,16 @@ export function PopupApp({ env, variant = 'popup' }: { env: PopupEnv; variant?: 
           {host && <span className="max-w-[160px] truncate text-xs text-muted">{host}</span>}
         </div>
         <div className="flex items-center">
+          {pattern && status.kind === 'ready' && (
+            <IconButton
+              label={siteOn ? `Stop keeping DummyDrop active on ${host}` : `Keep DummyDrop active on ${host}`}
+              aria-pressed={siteOn}
+              onClick={toggleSite}
+              className={siteOn ? 'bg-accent-soft text-accent-text' : ''}
+            >
+              <ShieldIcon size={15} />
+            </IconButton>
+          )}
           {env.panel.supported && (
             <IconButton
               label={settings.keepOpen ? 'Unpin from side panel' : 'Keep open in side panel'}
@@ -385,7 +460,7 @@ export function PopupApp({ env, variant = 'popup' }: { env: PopupEnv; variant?: 
               <PinIcon size={15} />
             </IconButton>
           )}
-          <IconButton label="Open settings" onClick={env.openOptions}>
+          <IconButton label="Open settings" onClick={() => env.openOptions()}>
             <SettingsIcon size={16} />
           </IconButton>
         </div>
@@ -483,7 +558,7 @@ export function PopupApp({ env, variant = 'popup' }: { env: PopupEnv; variant?: 
                 </Button>
               </div>
             ) : (
-              <Button variant="ghost" size="sm" onClick={env.openOptions}>
+              <Button variant="ghost" size="sm" onClick={() => env.openOptions()}>
                 Create a profile
               </Button>
             )}

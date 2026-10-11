@@ -24,7 +24,9 @@ export interface SessionHandlers {
 }
 
 const REPLY_TIMEOUT_MS = 8000;
-const REINJECT_MS = 1500;
+/** How often new frames are looked for. It backs off while nothing changes, so a panel left open costs almost nothing. */
+export const POLL_MIN_MS = 1500;
+export const POLL_MAX_MS = 8000;
 
 interface FrameState {
   port: FramePort;
@@ -41,7 +43,8 @@ interface FrameState {
 export class TabSession {
   private frames = new Map<number, FrameState>();
   private pending = new Map<string, (msg: FromFrame, frameId: number) => void>();
-  private timer: ReturnType<typeof setInterval> | null = null;
+  private timer: ReturnType<typeof setTimeout> | null = null;
+  private pollMs = POLL_MIN_MS;
   private stopped = false;
   private seq = 0;
 
@@ -53,12 +56,28 @@ export class TabSession {
 
   async start(): Promise<void> {
     await this.sync();
-    this.timer = setInterval(() => void this.sync().catch(() => undefined), REINJECT_MS);
+    this.schedule();
+  }
+
+  private schedule(): void {
+    if (this.stopped) return;
+    this.timer = setTimeout(() => void this.tick(), this.pollMs);
+  }
+
+  private async tick(): Promise<void> {
+    let attached = 0;
+    try {
+      attached = await this.sync();
+    } catch {
+      /* the tab may be closing or navigating: keep trying, more slowly */
+    }
+    this.pollMs = attached > 0 ? POLL_MIN_MS : Math.min(Math.round(this.pollMs * 1.5), POLL_MAX_MS);
+    this.schedule();
   }
 
   stop(): void {
     this.stopped = true;
-    if (this.timer) clearInterval(this.timer);
+    if (this.timer) clearTimeout(this.timer);
     for (const f of this.frames.values()) {
       try {
         f.port.disconnect();
@@ -83,10 +102,16 @@ export class TabSession {
   }
 
   /** Re-run injection: new frames get a scanner, existing ones are untouched. */
-  async sync(): Promise<void> {
-    if (this.stopped) return;
+  async sync(): Promise<number> {
+    if (this.stopped) return 0;
     const frameIds = await this.api.inject(this.tabId);
-    for (const frameId of frameIds) if (!this.frames.has(frameId)) this.attach(frameId);
+    let attached = 0;
+    for (const frameId of frameIds) {
+      if (this.frames.has(frameId)) continue;
+      this.attach(frameId);
+      attached++;
+    }
+    return attached;
   }
 
   rescan(): void {
@@ -166,6 +191,12 @@ export class TabSession {
       if (this.frames.get(frameId) === state) {
         this.frames.delete(frameId);
         this.handlers.onFields(this.fields, this.undoCount);
+        // A frame went away (usually a navigation): look for its replacement soon.
+        this.pollMs = POLL_MIN_MS;
+        if (this.timer && !this.stopped) {
+          clearTimeout(this.timer);
+          this.schedule();
+        }
       }
     });
     port.postMessage({ t: 'scan' });

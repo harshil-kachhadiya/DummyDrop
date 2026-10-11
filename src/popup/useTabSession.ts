@@ -81,11 +81,11 @@ export function useTabSession(env: PopupEnv, rules: SiteRules | null) {
     if (!env.onTabChange) return;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const off = env.onTabChange((e) => {
-      if (e.kind === 'navigating' && e.tabId !== tabIdRef.current) return; // a background tab loading
+      if ((e.kind === 'navigating' || e.kind === 'loaded') && e.tabId !== tabIdRef.current) return; // a background tab
       // A click on an already-readable tab changes nothing; only a blocked one needs a fresh look.
       if (e.kind === 'granted' && !needsGrantRef.current) return;
       if (timer) clearTimeout(timer);
-      timer = setTimeout(() => setAttempt((n) => n + 1), e.kind === 'navigating' ? 450 : 60);
+      timer = setTimeout(() => setAttempt((n) => n + 1), e.kind === 'activated' || e.kind === 'granted' ? 60 : 450);
     });
     return () => {
       off();

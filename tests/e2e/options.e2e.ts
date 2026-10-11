@@ -136,3 +136,11 @@ test.describe('options page', () => {
     });
   }
 });
+
+test('deep links such as #access scroll to their section once the page has loaded', async ({ ext, optionsPage }) => {
+  const opts = await optionsPage();
+  await opts.setViewportSize({ width: 1100, height: 700 });
+  await opts.goto(`chrome-extension://${ext.id}/options.html#access`);
+  await expect(opts.getByRole('heading', { name: 'Always-on sites' })).toBeInViewport({ timeout: 5000 });
+  await expect(opts.getByRole('heading', { name: 'General' })).not.toBeInViewport();
+});

@@ -14,6 +14,13 @@ export interface OptionsEnv {
   sites: SitesStore;
   getShortcuts(): Promise<ShortcutInfo[]>;
   openShortcutsPage(): void;
+  /** Host access the user has granted (match patterns), and ways to change it. */
+  siteAccess: {
+    list(): Promise<string[]>;
+    request(patterns: string[]): Promise<boolean>;
+    remove(patterns: string[]): Promise<boolean>;
+  };
+  onSiteAccessChange?(cb: () => void): () => void;
   /** Save text as a file in the user's downloads (no extra permission: a local blob link). */
   download(filename: string, text: string): void;
   now(): number;
@@ -32,6 +39,19 @@ export function createChromeOptionsEnv(): OptionsEnv {
       }));
     },
     openShortcutsPage: () => void browser.tabs.create({ url: 'chrome://extensions/shortcuts' }),
+    siteAccess: {
+      list: async () => (await browser.permissions.getAll()).origins ?? [],
+      request: (patterns) => browser.permissions.request({ origins: patterns }),
+      remove: (patterns) => browser.permissions.remove({ origins: patterns }),
+    },
+    onSiteAccessChange(cb) {
+      browser.permissions.onAdded.addListener(cb);
+      browser.permissions.onRemoved.addListener(cb);
+      return () => {
+        browser.permissions.onAdded.removeListener(cb);
+        browser.permissions.onRemoved.removeListener(cb);
+      };
+    },
     download(filename, text) {
       const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
       const a = document.createElement('a');

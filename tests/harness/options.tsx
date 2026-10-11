@@ -33,6 +33,11 @@ const env: OptionsEnv = {
       { name: 'fill-all-active-profile', description: 'Fill', shortcut: '' },
     ]),
   openShortcutsPage: () => undefined,
+  siteAccess: {
+    list: () => Promise.resolve(['*://example.com/*', '*://shop.example.org/*', 'https://pay.example.net/*']),
+    request: () => Promise.resolve(true),
+    remove: () => Promise.resolve(true),
+  },
   download: () => undefined,
   now: () => Date.now(),
 };
