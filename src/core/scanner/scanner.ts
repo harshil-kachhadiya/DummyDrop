@@ -1,5 +1,5 @@
 import { assessRisk, detectFieldType, normalize } from '../detection';
-import { detectDateFormat } from '../generators/dates';
+import { detectDateFormat, detectTimeFormat } from '../generators/dates';
 import {
   blockedFrameOrigins,
   collectControls,
@@ -250,6 +250,20 @@ export class FieldScanner {
     if (dateFormat && detection.type === 'unknown') {
       detection = { type: 'currentDate', confidence: 0.5, needsReview: true, alternatives: detection.alternatives };
     }
+    // Likewise a text field that says HH:MM wants a time.
+    const timeFormat =
+      kind === 'text' && !dateFormat && (inputType === 'text' || inputType === 'search')
+        ? detectTimeFormat([
+            signals.placeholder,
+            signals.label,
+            signals.ariaLabel,
+            el.getAttribute('title') ?? undefined,
+            describedBy(el),
+          ])
+        : null;
+    if (timeFormat && detection.type === 'unknown') {
+      detection = { type: 'randomTime', confidence: 0.5, needsReview: true, alternatives: detection.alternatives };
+    }
     const field: ScannedField = {
       id: this.idFor(el),
       kind,
@@ -262,6 +276,7 @@ export class FieldScanner {
       hasValue: this.hasValue(el, kind),
     };
     if (dateFormat) field.dateFormat = dateFormat;
+    if (timeFormat) field.timeFormat = timeFormat;
     if (signals.name) field.name = signals.name;
     if (kind === 'select') field.options = readSelectOptions(el as HTMLSelectElement);
     return field;

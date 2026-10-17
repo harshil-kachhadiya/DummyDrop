@@ -1,6 +1,15 @@
 import { FIELD_LABELS } from '../fieldTypes';
 import type { Constraints, FieldType } from '../types';
-import { formatDate, localIsoDate, localTime, parseDateInput, type DateFormat } from './dates';
+import {
+  formatDate,
+  formatTime,
+  localIsoDate,
+  localTime,
+  parseDateInput,
+  parseTimeInput,
+  type DateFormat,
+  type TimeFormat,
+} from './dates';
 import { generateLorem, generatePassword, type GeneratedType, type GeneratorOptions, type Identity } from './identity';
 import { LOCALES } from './locales';
 import { compilePattern, synthesizeFromPattern } from './pattern';
@@ -15,6 +24,8 @@ export interface FieldSpec {
   constraints: Constraints;
   /** The format a text field says it wants dates in (from its placeholder, label or pattern). */
   dateFormat?: DateFormat;
+  /** The time form a text field says it wants (24-hour or 12-hour). */
+  timeFormat?: TimeFormat;
 }
 
 /** A spec for one of the built-in types. */
@@ -57,6 +68,8 @@ const NO_SYNTHESIS = new Set<FieldType>([
   'cardExpiry',
   'dob',
   'currentDate',
+  'currentTime',
+  'randomTime',
 ]);
 
 const NUMERIC_TYPES = new Set<FieldType>([
@@ -113,8 +126,21 @@ function dateCandidates(iso: string, localeOrder: 'DMY' | 'MDY', fmt?: DateForma
   return [...new Set(all.map((f) => formatDate(iso, f)))];
 }
 
+/** One time in the common written forms, the field's own form first. */
+function timeCandidates(hhmm: string, fmt?: TimeFormat): string[] {
+  const forms = [fmt ? formatTime(hhmm, fmt) : hhmm, hhmm, formatTime(hhmm, { hour12: true })];
+  const unpadded = formatTime(hhmm, { hour12: true }).replace(/^0/, '');
+  return [...new Set([...forms, unpadded])];
+}
+
 /** Ordered alternative renderings of a type's value; first is the preferred one. */
-function candidates(type: FieldType, ctx: ProduceContext, c: Constraints, dateFormat?: DateFormat): string[] {
+function candidates(
+  type: FieldType,
+  ctx: ProduceContext,
+  c: Constraints,
+  dateFormat?: DateFormat,
+  timeFormat?: TimeFormat,
+): string[] {
   const { identity: id, rng, opts } = ctx;
   const locale = LOCALES[id.locale];
   const v = (t: GeneratedType): string => id.values[t];
@@ -151,6 +177,10 @@ function candidates(type: FieldType, ctx: ProduceContext, c: Constraints, dateFo
       return dateCandidates(id.dobISO, locale.dateOrder, dateFormat);
     case 'currentDate':
       return dateCandidates(id.values.currentDate, locale.dateOrder, dateFormat);
+    case 'currentTime':
+      return timeCandidates(id.values.currentTime, timeFormat);
+    case 'randomTime':
+      return timeCandidates(id.values.randomTime, timeFormat);
     case 'password': {
       const rules = opts.password;
       const min = c.minLength ?? 0;
@@ -287,11 +317,46 @@ function currentTemporal(kind: string, c: Constraints, now: number): ProduceResu
       );
 }
 
+/** The current time, or a random one, for a time or datetime-local input. */
+function timeTemporal(
+  type: 'currentTime' | 'randomTime',
+  kind: string,
+  c: Constraints,
+  ctx: ProduceContext,
+): ProduceResult {
+  const { rng, opts } = ctx;
+  if (kind !== 'time' && kind !== 'datetime-local') {
+    return fail(`A ${kind} field can't hold a ${FIELD_LABELS[type].toLowerCase()}`);
+  }
+  const date = localIsoDate(opts.now);
+  if (type === 'currentTime') {
+    const now = localTime(opts.now);
+    const value = kind === 'time' ? now : `${date}T${now}`;
+    return fitsTemporal(kind, value, c)
+      ? { ok: true, value }
+      : fail("The current time is outside this field's allowed range");
+  }
+  if (kind === 'time') {
+    const t = pickTime(rng, c);
+    return t === null ? fail("No time fits this field's min, max and step") : { ok: true, value: fmtTime(t) };
+  }
+  // datetime-local: a random time today, within the limits that apply on today's boundary.
+  const tc: Constraints = {};
+  if (c.min && c.min.slice(0, 10) === date) tc.min = c.min.slice(11);
+  if (c.max && c.max.slice(0, 10) === date) tc.max = c.max.slice(11);
+  if (c.step) tc.step = c.step;
+  const t = pickTime(rng, tc);
+  if (t === null) return fail("No time fits this field's min, max and step");
+  const value = `${date}T${fmtTime(t)}`;
+  return fitsTemporal(kind, value, c) ? { ok: true, value } : fail("Today is outside this field's allowed range");
+}
+
 function produceTemporal(spec: BuiltinSpec, ctx: ProduceContext): ProduceResult {
   const { inputType, type, constraints: c } = spec;
   const { rng, identity: id, opts } = ctx;
   const today = Math.floor(opts.now / MS_DAY);
   const wantsDob = type === 'dob';
+  if (type === 'currentTime' || type === 'randomTime') return timeTemporal(type, inputType, c, ctx);
   if (type !== 'unknown' && type !== 'dob' && type !== 'cardExpiry' && type !== 'currentDate') {
     return fail(`A ${inputType} field can't hold a ${FIELD_LABELS[type].toLowerCase()}`);
   }
@@ -367,6 +432,12 @@ function customDateForms(value: string, ctx: ProduceContext, fmt?: DateFormat): 
   return iso === null ? [value] : dateCandidates(iso, LOCALES[ctx.opts.locale].dateOrder, fmt);
 }
 
+/** A saved time in the forms to try for a text field; a value that is not a time is tried as typed. */
+function customTimeForms(value: string, fmt?: TimeFormat): string[] {
+  const hhmm = parseTimeInput(value);
+  return hhmm === null ? [value] : timeCandidates(hhmm, fmt);
+}
+
 function produceText(spec: BuiltinSpec, ctx: ProduceContext, customValues?: string[]): ProduceResult {
   const c = spec.constraints;
   let type = spec.type;
@@ -381,11 +452,16 @@ function produceText(spec: BuiltinSpec, ctx: ProduceContext, customValues?: stri
   const re = c.pattern !== undefined ? compilePattern(c.pattern) : null;
 
   const isDate = type === 'dob' || type === 'currentDate';
+  const isTime = type === 'currentTime' || type === 'randomTime';
   const isCustom = customValues !== undefined && customValues.length > 0;
   // A saved date is written the way this field wants it (DD/MM/YYYY, MM/DD/YYYY, YYYY-MM-DD...).
   const customPool =
-    isCustom && isDate ? customValues.flatMap((v) => customDateForms(v, ctx, spec.dateFormat)) : customValues;
-  const pool = isCustom ? (customPool as string[]) : candidates(type, ctx, c, spec.dateFormat);
+    isCustom && isDate
+      ? customValues.flatMap((v) => customDateForms(v, ctx, spec.dateFormat))
+      : isCustom && isTime
+        ? customValues.flatMap((v) => customTimeForms(v, spec.timeFormat))
+        : customValues;
+  const pool = isCustom ? (customPool as string[]) : candidates(type, ctx, c, spec.dateFormat, spec.timeFormat);
   const tried: string[] = [];
   for (const cand of pool) {
     tried.push(cand);
@@ -444,7 +520,7 @@ export function produceValue(spec: FieldSpec, ctx: ProduceContext, customValues?
 
 /** A saved date, written the way a date/time input stores it (a date typed as 21/07/1994 becomes 1994-07-21). */
 function customTemporalForm(kind: string, v: string, ctx: ProduceContext): string {
-  if (kind === 'time') return v;
+  if (kind === 'time') return parseTimeInput(v) ?? v;
   const iso = parseDateInput(v, ctx.opts.locale);
   if (iso === null) return v;
   return kind === 'month' ? iso.slice(0, 7) : kind === 'datetime-local' ? `${iso}T09:00` : iso;

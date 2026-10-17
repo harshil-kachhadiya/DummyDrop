@@ -3,6 +3,9 @@ import { FillEngine } from '../../src/core/fill';
 import {
   DEFAULT_PASSWORD_RULES,
   detectDateFormat,
+  detectTimeFormat,
+  formatTime,
+  parseTimeInput,
   formatDate,
   generateIdentity,
   localIsoDate,
@@ -233,5 +236,93 @@ describe('scanning and filling date fields', () => {
     );
     expect(results[0]).toMatchObject({ status: 'filled' });
     expect(value).toBe('07/21/1994');
+  });
+});
+
+describe('times', () => {
+  it('reads and writes times in 24-hour and 12-hour form', () => {
+    expect(parseTimeInput('14:30')).toBe('14:30');
+    expect(parseTimeInput('2:30 pm')).toBe('14:30');
+    expect(parseTimeInput('02.30 PM')).toBe('14:30');
+    expect(parseTimeInput('12:05 AM')).toBe('00:05');
+    expect(parseTimeInput('12:05 pm')).toBe('12:05');
+    expect(parseTimeInput('9:05:59')).toBe('09:05');
+    for (const bad of ['24:00', '13:61', '0:30 pm', '13:00 pm', 'noon', '', '930']) {
+      expect(parseTimeInput(bad), bad).toBeNull();
+    }
+    expect(formatTime('14:30', { hour12: false })).toBe('14:30');
+    expect(formatTime('14:30', { hour12: true })).toBe('02:30 PM');
+    expect(formatTime('00:05', { hour12: true })).toBe('12:05 AM');
+    expect(formatTime('12:00', { hour12: true })).toBe('12:00 PM');
+  });
+
+  it('works out the time form a field asks for', () => {
+    expect(detectTimeFormat(['HH:MM'])).toEqual({ hour12: false });
+    expect(detectTimeFormat(['hh:mm AM/PM'])).toEqual({ hour12: true });
+    expect(detectTimeFormat(['e.g. 09:30 AM'])).toEqual({ hour12: true });
+    expect(detectTimeFormat(['e.g. 18:45'])).toBeNull();
+    expect(detectTimeFormat(['Full name'])).toBeNull();
+  });
+
+  it('validates a typed time with a message that says how', () => {
+    const v = (value: string) =>
+      validateCustomValue('randomTime', value, { locale: 'IN', password: DEFAULT_PASSWORD_RULES, now: NOW });
+    expect(v('2:30 PM').valid).toBe(true);
+    expect(v('25:00')).toMatchObject({ valid: false, message: expect.stringContaining('14:30') });
+  });
+
+  it('fills the current time for time and datetime-local inputs, and in the form a text field asks for', () => {
+    expect(run('currentTime', 'time')).toEqual({ ok: true, value: '14:35' });
+    expect(run('currentTime', 'datetime-local')).toEqual({ ok: true, value: '2026-10-11T14:35' });
+    expect(run('currentTime', 'text')).toEqual({ ok: true, value: '14:35' });
+    expect(run('currentTime', 'text', {}, undefined, undefined, 'IN')).toEqual({ ok: true, value: '14:35' });
+    expect(run('currentTime', 'date')).toMatchObject({ ok: false });
+    expect(run('currentTime', 'time', { max: '10:00' })).toEqual({
+      ok: false,
+      reason: "The current time is outside this field's allowed range",
+    });
+  });
+
+  it('fills a random time inside the field limits, on the step', () => {
+    for (let i = 0; i < 50; i++) {
+      const r = produceValue(
+        { type: 'randomTime', inputType: 'time', constraints: { min: '10:00', max: '10:30', step: '900' } },
+        { ...ctx(), rng: new Rng(i) },
+      );
+      expect(r.ok && ['10:00', '10:15', '10:30'].includes(r.value), JSON.stringify(r)).toBe(true);
+    }
+    const dt = run('randomTime', 'datetime-local');
+    expect(dt.ok && /^2026-10-11T\d{2}:\d{2}$/.test(dt.value)).toBe(true);
+    const text = run('randomTime', 'text');
+    expect(text.ok && /^\d{2}:\d{2}$/.test(text.value)).toBe(true);
+  });
+
+  it('writes a saved time in the field own form (12-hour or 24-hour)', () => {
+    const twelve = produceValue(
+      { type: 'randomTime', inputType: 'text', constraints: {}, timeFormat: { hour12: true } },
+      ctx(),
+      ['14:30'],
+    );
+    expect(twelve).toEqual({ ok: true, value: '02:30 PM' });
+    const twentyFour = produceValue(
+      { type: 'randomTime', inputType: 'text', constraints: {}, timeFormat: { hour12: false } },
+      ctx(),
+      ['2:30 pm'],
+    );
+    expect(twentyFour).toEqual({ ok: true, value: '14:30' });
+    expect(run('randomTime', 'time', {}, ['2:30 pm'])).toEqual({ ok: true, value: '14:30' });
+  });
+
+  it('recognises time fields and reads their form when scanning', () => {
+    document.body.innerHTML = `
+      <label for="a">Current time</label><input id="a" type="text" />
+      <label for="b">Appointment time</label><input id="b" type="text" placeholder="hh:mm AM/PM" />
+      <label for="c">Slot</label><input id="c" type="text" placeholder="HH:MM" />`;
+    const [a, b, c] = new FieldScanner(document, { checkLayout: false }).scan();
+    expect(a?.detection.type).toBe('currentTime');
+    expect(b?.detection.type).toBe('randomTime');
+    expect(b?.timeFormat).toEqual({ hour12: true });
+    expect(c?.detection).toMatchObject({ type: 'randomTime', needsReview: true });
+    expect(c?.timeFormat).toEqual({ hour12: false });
   });
 });

@@ -30,6 +30,8 @@ export const FIELD_TYPES = [
   'bankAccount',
   'longText',
   'currentDate',
+  'currentTime',
+  'randomTime',
   'unknown',
 ] as const;
 export type FieldType = (typeof FIELD_TYPES)[number];

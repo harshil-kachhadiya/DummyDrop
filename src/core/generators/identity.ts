@@ -1,6 +1,6 @@
 import type { FieldType } from '../types';
 import { gstinCheckChar, verhoeffCheckDigit } from './checksums';
-import { localIsoDate } from './dates';
+import { localIsoDate, localTime } from './dates';
 import { BANK_CODES, COMPANY_WORDS, JOB_TITLES, LOCALES, LOREM_WORDS, type City, type LocaleId } from './locales';
 import type { Rng } from './rng';
 
@@ -144,6 +144,12 @@ function randomPan(rng: Rng, lastName: string): string {
   return `${rng.chars(3, UPPER)}P${surnameInitial}${rng.digits(4, true)}${rng.chars(1, UPPER)}`;
 }
 
+/** A time between 08:00 and 20:00, on a five-minute mark. */
+function randomTimeOfDay(rng: Rng): string {
+  const mins = rng.int(96, 240) * 5;
+  return `${String(Math.floor(mins / 60)).padStart(2, '0')}:${String(mins % 60).padStart(2, '0')}`;
+}
+
 /** Builds one internally consistent fake person for a single fill. */
 export function generateIdentity(rng: Rng, opts: GeneratorOptions): Identity {
   const locale = LOCALES[opts.locale];
@@ -208,6 +214,8 @@ export function generateIdentity(rng: Rng, opts: GeneratorOptions): Identity {
     bankAccount: rng.digits(rng.int(11, 16), true),
     longText: generateLorem(rng, 220),
     currentDate: localIsoDate(opts.now),
+    currentTime: localTime(opts.now),
+    randomTime: randomTimeOfDay(rng),
   };
 
   return {

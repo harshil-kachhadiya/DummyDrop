@@ -154,7 +154,9 @@
         <tbody>
           <tr>
             <td>Identity</td>
-            <td>First name, Last name, Full name, Username, Date of birth, Age, Current date</td>
+            <td>
+              First name, Last name, Full name, Username, Date of birth, Age, Current date, Current time, Random time
+            </td>
           </tr>
           <tr>
             <td>Contact</td>
@@ -197,11 +199,13 @@
         settings. The default list is {{safeDomains}}; you can add {{commonDomains}}.
       </li>
       <li>
-        <strong>Dates:</strong> a <em>Date of birth</em> is a past date. <em>Current date</em> is today's date (or the
-        current time, for a time field), taken from your computer. A text field that says how it wants a date, for
-        example a <code>DD/MM/YYYY</code> placeholder or hint, gets the date written that way; date pickers get what
-        they store. A date you save yourself can be typed as <code>21/07/1994</code> or <code>1994-07-21</code> and is
-        rewritten to match each field.
+        <strong>Dates:</strong> a <em>Date of birth</em> is a past date. <em>Current date</em> is today's date and
+        <em>Current time</em> is the time now, both taken from your computer. <em>Random time</em> is a time between
+        08:00 and 20:00 (or inside the field's own limits and step). A text field that says <code>HH:MM</code> or
+        <code>hh:mm AM/PM</code> gets the time written that way. A text field that says how it wants a date, for example
+        a <code>DD/MM/YYYY</code> placeholder or hint, gets the date written that way; date pickers get what they store.
+        A date you save yourself can be typed as <code>21/07/1994</code> or <code>1994-07-21</code> and is rewritten to
+        match each field.
       </li>
       <li>
         <strong>Phone and postal code:</strong> follow the chosen country. For India, a phone number is exactly 10

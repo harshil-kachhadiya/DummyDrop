@@ -102,6 +102,7 @@ export class FillEngine {
         inputType: field.inputType,
         constraints: field.constraints,
         ...(field.dateFormat ? { dateFormat: field.dateFormat } : {}),
+        ...(field.timeFormat ? { timeFormat: field.timeFormat } : {}),
       },
       { identity: req.identity, rng, opts: req.opts },
       item.custom,

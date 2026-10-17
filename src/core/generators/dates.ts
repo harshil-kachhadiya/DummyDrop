@@ -81,3 +81,42 @@ export function detectDateFormat(hints: readonly (string | undefined)[], pattern
   }
   return null;
 }
+
+/** How a text field wants a time written: 24-hour (14:30) or 12-hour (02:30 PM). */
+export interface TimeFormat {
+  hour12: boolean;
+}
+
+/** Reads a time typed by a person: 14:30, 2:30 pm, 02.30 PM or 14:30:00. Returns HH:MM or null. */
+export function parseTimeInput(s: string): string | null {
+  const m = /^(\d{1,2})[:.](\d{2})(?::\d{2})?\s*(am|pm|a\.m\.|p\.m\.)?$/i.exec(s.trim());
+  if (!m) return null;
+  let hour = Number(m[1]);
+  const minute = Number(m[2]);
+  const meridiem = m[3]?.toLowerCase().replace(/\./g, '');
+  if (minute > 59) return null;
+  if (meridiem) {
+    if (hour < 1 || hour > 12) return null;
+    hour = (hour % 12) + (meridiem === 'pm' ? 12 : 0);
+  } else if (hour > 23) return null;
+  return `${pad2(hour)}:${pad2(minute)}`;
+}
+
+/** Write an HH:MM time the way a field wants it. */
+export function formatTime(hhmm: string, fmt: TimeFormat): string {
+  if (!fmt.hour12) return hhmm;
+  const [h, m] = hhmm.split(':').map(Number) as [number, number];
+  return `${pad2(h % 12 === 0 ? 12 : h % 12)}:${pad2(m)} ${h >= 12 ? 'PM' : 'AM'}`;
+}
+
+/** Works out whether a text field wants a time, and in which form, from its placeholder, label and hints. */
+export function detectTimeFormat(hints: readonly (string | undefined)[]): TimeFormat | null {
+  const text = hints
+    .filter((h): h is string => Boolean(h))
+    .join(' | ')
+    .toLowerCase();
+  if (/\bh{1,2}\s?:\s?mm\b/.test(text))
+    return { hour12: /\b(am|pm)\b|\bhh?\s?:\s?mm\s?a\b|12[- ]?(hour|h)\b/.test(text) };
+  if (/\b\d{1,2}:\d{2}\s?(am|pm)\b/.test(text)) return { hour12: true };
+  return null;
+}

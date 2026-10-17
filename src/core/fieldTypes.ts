@@ -31,6 +31,8 @@ export const FIELD_LABELS: Record<FieldType, string> = {
   bankAccount: 'Bank account number',
   longText: 'Long text',
   currentDate: 'Current date',
+  currentTime: 'Current time',
+  randomTime: 'Random time',
   unknown: 'Unknown',
 };
 

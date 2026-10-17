@@ -37,7 +37,7 @@ export function DataCard({ settings, save, now }: { settings: Settings; save: Sa
     <Card
       id="data"
       title="Data sources & my values"
-      description="Choose where each field type gets its value: generated dummy data, your own saved values, or a random pick from them. You can override this for a single fill in the popup."
+      description="Choose where each field type gets its value: generated dummy data, your own saved values, or a random pick from them. You can override this for a single fill in the popup. Need a field type that isn't listed? Add your own under Your own fields."
     >
       <ul className="m-0 list-none divide-y divide-line overflow-hidden rounded-control border border-line p-0">
         {TYPES.map((t) => {

@@ -130,6 +130,13 @@ export const RULES: Rules = {
       0.78,
     ),
   ],
+  currentTime: [p(/\b(current|system|present) time\b|\btime now\b|\bnow time\b|\btime today\b/, 0.92)],
+  randomTime: [
+    p(
+      /\b(appointment|meeting|preferred|start|end|pickup|pick up|delivery|call|visit|booking|arrival|departure|check in|check out|opening|closing) time\b|\btime slot\b/,
+      0.8,
+    ),
+  ],
   age: [p(/\b(age|umar|umr|your age)\b/, 0.88)],
   website: [
     p(

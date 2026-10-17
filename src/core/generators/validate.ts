@@ -1,7 +1,7 @@
 import { FIELD_LABELS } from '../fieldTypes';
 import type { FieldType } from '../types';
 import { isGstinValid, isLuhnValid, isVerhoeffValid } from './checksums';
-import { defaultDateOrder, parseDateInput } from './dates';
+import { defaultDateOrder, parseDateInput, parseTimeInput } from './dates';
 import { ageFromDob, type PasswordRules } from './identity';
 import type { LocaleId } from './locales';
 
@@ -120,6 +120,9 @@ export function validateCustomValue(type: FieldType, rawValue: string, ctx: Vali
       const age = ageFromDob(iso, ctx.now);
       return age >= 0 && age <= 120 ? ok : bad('The date must be in the past, within the last 120 years.');
     }
+    case 'currentTime':
+    case 'randomTime':
+      return parseTimeInput(value) ? ok : bad('Use a real time such as 14:30 or 2:30 PM.');
     case 'currentDate':
       return parseDateInput(value, ctx.locale) ? ok : bad(dateHint(ctx.locale));
     case 'age':

@@ -46,7 +46,7 @@
     <p class="eyebrow">Guide</p>
     <h1>How DummyDrop works</h1>
     <p class="lead">
-      Everything DummyDrop does, from scanning a page to filling it, in the order you will meet it. Version 1.1.0.
+      Everything DummyDrop does, from scanning a page to filling it, in the order you will meet it. Version 1.2.0.
     </p>
   </div>
 </div>
@@ -182,7 +182,7 @@
 
     <h2 id="data">5. The data it generates</h2>
     <p>
-      DummyDrop can fill 29 kinds of data. Values come from lists bundled inside the extension and a seeded
+      DummyDrop can fill 31 kinds of data. Values come from lists bundled inside the extension and a seeded
       random generator; nothing is fetched from anywhere.
     </p>
     <div class="table-wrap" role="region" aria-label="Kinds of data" tabindex="0">
@@ -196,7 +196,9 @@
         <tbody>
           <tr>
             <td>Identity</td>
-            <td>First name, Last name, Full name, Username, Date of birth, Age, Current date</td>
+            <td>
+              First name, Last name, Full name, Username, Date of birth, Age, Current date, Current time, Random time
+            </td>
           </tr>
           <tr>
             <td>Contact</td>
@@ -239,11 +241,13 @@
         settings. The default list is <code>example.com</code>, <code>example.org</code> and <code>test.com</code>; you can add <code>gmail.com</code> and <code>outlook.com</code>.
       </li>
       <li>
-        <strong>Dates:</strong> a <em>Date of birth</em> is a past date. <em>Current date</em> is today's date (or the
-        current time, for a time field), taken from your computer. A text field that says how it wants a date, for
-        example a <code>DD/MM/YYYY</code> placeholder or hint, gets the date written that way; date pickers get what
-        they store. A date you save yourself can be typed as <code>21/07/1994</code> or <code>1994-07-21</code> and is
-        rewritten to match each field.
+        <strong>Dates:</strong> a <em>Date of birth</em> is a past date. <em>Current date</em> is today's date and
+        <em>Current time</em> is the time now, both taken from your computer. <em>Random time</em> is a time between
+        08:00 and 20:00 (or inside the field's own limits and step). A text field that says <code>HH:MM</code> or
+        <code>hh:mm AM/PM</code> gets the time written that way. A text field that says how it wants a date, for example
+        a <code>DD/MM/YYYY</code> placeholder or hint, gets the date written that way; date pickers get what they store.
+        A date you save yourself can be typed as <code>21/07/1994</code> or <code>1994-07-21</code> and is rewritten to
+        match each field.
       </li>
       <li>
         <strong>Phone and postal code:</strong> follow the chosen country. For India, a phone number is exactly 10
@@ -453,7 +457,7 @@
     <footer class="site-footer">
       <div class="wrap footer-grid">
         <div>
-          <p class="footer-brand">DummyDrop <span class="muted">version 1.1.0</span></p>
+          <p class="footer-brand">DummyDrop <span class="muted">version 1.2.0</span></p>
           <p class="muted small">
             Fill only the form fields you choose, with realistic dummy data. Free to use. No account, no analytics, no
             network calls.
