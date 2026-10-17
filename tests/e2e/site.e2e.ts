@@ -18,6 +18,8 @@ const PAGES = [
   'form-filler-for-testing',
   'test-data-india',
   'test-card-numbers',
+  'whats-new',
+  'practice',
   'permissions',
   'privacy',
   'terms',

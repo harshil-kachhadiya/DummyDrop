@@ -690,3 +690,58 @@ td:first-child {
     color: #000;
   }
 }
+
+/* Practice form */
+.practice fieldset {
+  margin: 0 0 20px;
+  padding: 16px 20px 6px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+.practice legend {
+  padding: 0 8px;
+  font-weight: 650;
+}
+.pf {
+  display: grid;
+  gap: 4px;
+  margin: 0 0 14px;
+}
+.pf label {
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+.practice input[type='text'],
+.practice input[type='email'],
+.practice input[type='tel'],
+.practice input[type='password'],
+.practice input[type='date'],
+.practice input[type='time'],
+.practice select {
+  width: 100%;
+  padding: 9px 11px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+}
+.practice .hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.otp {
+  display: flex;
+  gap: 8px;
+}
+.otp input {
+  width: 46px;
+  text-align: center;
+}
+.pf.choice label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 400;
+}

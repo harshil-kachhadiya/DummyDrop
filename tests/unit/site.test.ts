@@ -150,7 +150,7 @@ describe('links', () => {
     for (const slug of pageSlugs) {
       const d = doc(slug);
       expect(
-        d.querySelectorAll('script:not([type="application/ld+json"]), iframe, object, embed, form, video, audio'),
+        d.querySelectorAll('script:not([type="application/ld+json"]), iframe, object, embed, video, audio'),
         slug,
       ).toHaveLength(0);
       for (const el of d.querySelectorAll('[src], link[href]')) {
@@ -163,6 +163,30 @@ describe('links', () => {
     }
     const css = String(site.get('assets/styles.css'));
     expect(css).not.toMatch(/@import|url\(\s*['"]?(https?:)?\/\//i);
+  });
+
+  it('has no forms except the practice form, which sends nothing', () => {
+    for (const slug of pageSlugs) {
+      const forms = doc(slug).querySelectorAll('form');
+      if (slug !== 'practice') {
+        expect(forms, slug).toHaveLength(0);
+        continue;
+      }
+      expect(forms).toHaveLength(1);
+      const form = forms[0] as HTMLFormElement;
+      expect(form.getAttribute('action')).toBe('#');
+      expect(form.hasAttribute('method')).toBe(false);
+      expect(form.querySelectorAll('[type=submit], button:not([type=button]), input[type=image]')).toHaveLength(0);
+      expect(form.querySelectorAll('input[type=hidden], input[type=file]')).toHaveLength(0);
+      for (const c of form.querySelectorAll('input, select, textarea')) {
+        const el = c as HTMLInputElement;
+        const labelled =
+          el.getAttribute('aria-label') ||
+          (el.id && doc(slug).querySelector(`label[for="${el.id}"]`)) ||
+          el.closest('label');
+        expect(labelled, el.outerHTML).toBeTruthy();
+      }
+    }
   });
 
   it('uses the configured support and site addresses', () => {

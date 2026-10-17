@@ -46,6 +46,7 @@ export const EXTRA = [
   { slug: 'test-data-india', label: 'Indian test data' },
   { slug: 'test-card-numbers', label: 'Test card numbers' },
   { slug: 'whats-new', label: "What's new" },
+  { slug: 'practice', label: 'Practice form' },
 ];
 
 /** Every indexable page, then the 404 page. */
