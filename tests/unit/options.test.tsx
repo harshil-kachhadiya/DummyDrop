@@ -617,3 +617,30 @@ describe('your own fields', () => {
     await waitFor(async () => expect((await h.stored()).customFields).toEqual([]));
   });
 });
+
+describe('email +alias', () => {
+  it('turns on with your address, shows an example, and explains a bad address', async () => {
+    const h = setup();
+    const user = userEvent.setup();
+    const c = await card('Email domains');
+    const box = within(c).getByRole('checkbox', { name: /Use my own email address/ });
+    const input = within(c).getByLabelText('Your email address');
+    expect(box).not.toBeChecked();
+    expect(input).toBeDisabled();
+
+    await user.click(box);
+    await waitFor(async () => expect((await h.stored()).emailAlias.enabled).toBe(true));
+    expect(within(c).getByText(/Enter your address to start using it/)).toBeInTheDocument();
+
+    await user.type(input, 'nope');
+    expect(await within(c).findByText(/Enter a full email address/)).toBeInTheDocument();
+    await user.tab();
+    expect((await h.stored()).emailAlias.address).toBe('');
+
+    await user.clear(input);
+    await user.type(input, 'me@gmail.com');
+    await user.tab();
+    await waitFor(async () => expect((await h.stored()).emailAlias.address).toBe('me@gmail.com'));
+    expect(await within(c).findByText('me+aarav482@gmail.com')).toBeInTheDocument();
+  });
+});

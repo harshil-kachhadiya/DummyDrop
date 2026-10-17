@@ -269,7 +269,9 @@ describe('claims match the extension', () => {
     expect(text('privacy')).toContain('does not collect, transmit or sell any data');
     expect(text('privacy')).toContain('hosted on Vercel');
     for (const slug of pageSlugs) {
-      expect(html(slug), slug).not.toMatch(/@[a-z0-9-]+\.[a-z]{2,}|mailto:/i);
+      // The documented +alias example (you+name@gmail.com) is a placeholder, not a published address.
+      const withoutExamples = html(slug).replace(/\byou(\+[a-z0-9]+)?@gmail\.com\b/g, '');
+      expect(withoutExamples, slug).not.toMatch(/@[a-z0-9-]+\.[a-z]{2,}|mailto:/i);
       expect(html(slug), slug).not.toMatch(/silvertouch/i);
     }
     expect(text('index')).not.toMatch(/open[- ]source/i);

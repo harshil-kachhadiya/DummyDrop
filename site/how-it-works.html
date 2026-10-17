@@ -273,6 +273,15 @@
       close the page.
     </p>
 
+    <h3 id="code">Entering a verification code</h3>
+    <p>
+      When a page has somewhere to put a code, a <strong>Verification code</strong> box appears above the buttons. Type
+      or paste the code you received, spaces and dashes included, and press <strong>Fill code</strong>. DummyDrop puts
+      it into a single code field, or spreads it one character per box when the page uses a row of 4 to 8 single-digit
+      boxes. If the number of characters does not match the number of boxes, it tells you instead of guessing. Undo
+      takes the code out again.
+    </p>
+
     <h2 id="data">5. The data it generates</h2>
     <p>
       DummyDrop can fill 31 kinds of data. Values come from lists bundled inside the extension and a seeded
@@ -341,6 +350,13 @@
         a <code>DD/MM/YYYY</code> placeholder or hint, gets the date written that way; date pickers get what they store.
         A date you save yourself can be typed as <code>21/07/1994</code> or <code>1994-07-21</code> and is rewritten to
         match each field.
+      </li>
+      <li>
+        <strong>Your own inbox (optional):</strong> in the settings under <em>Email domains</em>, switch on
+        <em>Use my own email address with a +alias</em> and enter your address. Generated emails then look like
+        <code>you+aarav482@gmail.com</code>, which still arrive in your inbox, so you can finish sign-ups that email a
+        link or a code. Gmail, Outlook, iCloud, Fastmail and Proton support this; a few websites refuse a
+        &ldquo;+&rdquo;, and DummyDrop then skips that field and says so instead of filling a made-up address.
       </li>
       <li>
         <strong>Phone and postal code:</strong> follow the chosen country. For India, a phone number is exactly 10

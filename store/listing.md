@@ -56,7 +56,10 @@ Iframes, open shadow DOM, and forms that appear after the page loads. Dropdowns,
 **Yours to control**
 
 - Choose per field type: generated dummy data, your own saved values, or a random pick from them
+- Fill the next empty field with one shortcut (Alt+Shift+N), or fill again with a new identity in one click
 - Add field types of your own (for example Employee ID) with keywords that identify them and your own values
+- Use your own inbox: generated emails can be you+name123@gmail.com, so you can finish sign-ups that send a verification link or code
+- Verification code helper: paste the code once and it fills one field or a row of single-digit boxes
 - Named profiles ("Test User 1", "Client Demo") that fill a whole identity in one click, plus a fill-all shortcut (Alt+Shift+G)
 - Safe email domains by default (example.com, example.org, test.com)
 - Site block/allow lists, light/dark themes, import and export as JSON

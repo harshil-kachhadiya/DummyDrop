@@ -479,6 +479,9 @@ function produceText(spec: BuiltinSpec, ctx: ProduceContext, customValues?: stri
   if (isCustom) {
     return fail(`Your saved ${label.toLowerCase()} value doesn't fit this field's limits`);
   }
+  if (type === 'email' && ctx.opts.emailAlias) {
+    return fail("This field doesn't accept an address with a + alias");
+  }
   return fail(describeFailure(tried[0], label, c));
 }
 

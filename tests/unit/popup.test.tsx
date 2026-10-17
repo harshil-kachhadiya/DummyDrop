@@ -469,3 +469,54 @@ describe('fill again with a new identity', () => {
     expect(byId('e').value).not.toBe('');
   });
 });
+
+describe('email +alias in the popup', () => {
+  it('fills the email field with the +alias address', async () => {
+    open(FORM, { settings: { ...ONBOARDED, emailAlias: { enabled: true, address: 'me@gmail.com' } } });
+    await rows();
+    await userEvent.setup().click(screen.getByRole('button', { name: /Fill selected/ }));
+    await screen.findByTestId('toast');
+    expect(byId('e').value).toMatch(/^me\+[a-z]+\d{3}@gmail\.com$/);
+  });
+});
+
+describe('verification code helper', () => {
+  const BOXES = `<form>${Array.from({ length: 6 }, (_, i) => `<input type="text" maxlength="1" aria-label="Digit ${i + 1}" name="d${i}">`).join('')}</form>`;
+
+  it('is only offered when the page has somewhere to put a code', async () => {
+    open(FORM);
+    await rows();
+    expect(screen.queryByLabelText('Verification code')).not.toBeInTheDocument();
+  });
+
+  it('spreads a pasted code across single-character boxes', async () => {
+    open(BOXES);
+    await rows();
+    const user = userEvent.setup();
+    const input = screen.getByLabelText('Verification code');
+    expect(screen.getByRole('button', { name: 'Fill code' })).toBeDisabled();
+    await user.type(input, '12');
+    await user.click(screen.getByRole('button', { name: 'Fill code' }));
+    expect((await screen.findAllByText(/boxes, but the code has 2 characters/)).length).toBeGreaterThan(0);
+
+    await user.clear(input);
+    await user.type(input, '482 913');
+    await user.click(screen.getByRole('button', { name: 'Fill code' }));
+    expect((await screen.findAllByText('Verification code entered')).length).toBeGreaterThan(0);
+    expect([0, 1, 2, 3, 4, 5].map((i) => byName(`d${i}`).value).join('')).toBe('482913');
+    expect(input).toHaveValue('');
+
+    // Undo takes the code back out.
+    await user.click(screen.getByRole('button', { name: 'Undo last fill' }));
+    expect(byName('d0').value).toBe('');
+  });
+
+  it('puts the whole code into one OTP field', async () => {
+    open(`<label for="o">One-time password</label><input id="o" name="otp" maxlength="6">`);
+    await rows();
+    const user = userEvent.setup();
+    await user.type(screen.getByLabelText('Verification code'), '654321{enter}');
+    expect((await screen.findAllByText('Verification code entered')).length).toBeGreaterThan(0);
+    expect(byId('o').value).toBe('654321');
+  });
+});

@@ -61,6 +61,8 @@ export interface Settings {
   values: Partial<Record<FieldType, string[]>>;
   profiles: Profile[];
   activeProfileId: string | null;
+  /** Generate emails as you+name123@your-domain so a real inbox receives the mail. */
+  emailAlias: { enabled: boolean; address: string };
   /** The user's own field types ("Employee ID"), each with its keywords and values. */
   customFields: CustomField[];
   siteRules: SiteRules;
@@ -89,6 +91,7 @@ export const DEFAULT_SETTINGS: Settings = {
   profiles: [],
   activeProfileId: null,
   customFields: [],
+  emailAlias: { enabled: false, address: '' },
   siteRules: { mode: 'blocklist', blocklist: [], allowlist: [] },
   theme: 'system',
   onboarded: false,
@@ -143,6 +146,11 @@ export function normalizeSettings(raw: unknown): Settings {
       ? raw.activeProfileId
       : null;
   const customFields = normalizeCustomFields(raw.customFields);
+  const alias = isObj(raw.emailAlias) ? raw.emailAlias : {};
+  const emailAlias = {
+    enabled: alias.enabled === true,
+    address: typeof alias.address === 'string' ? alias.address.trim().slice(0, 254) : '',
+  };
   const domains = strings(raw.emailDomains, 20).filter((s) =>
     /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/i.test(s),
   );
@@ -170,6 +178,7 @@ export function normalizeSettings(raw: unknown): Settings {
     profiles,
     activeProfileId,
     customFields,
+    emailAlias,
     siteRules: {
       mode: rules.mode === 'allowlist' ? 'allowlist' : 'blocklist',
       blocklist: strings(rules.blocklist, 500).map(normalizeHost),

@@ -1,6 +1,13 @@
 import { decideCheckbox } from '../fill/choices';
 import { planFill, summarize, type FieldOutcome, type FillSummary, type TrackedField } from '../fill';
-import { customValuesForMode, generateIdentity, hashSeed, Rng, type GeneratorOptions } from '../generators';
+import {
+  customValuesForMode,
+  generateIdentity,
+  hashSeed,
+  parseAliasBase,
+  Rng,
+  type GeneratorOptions,
+} from '../generators';
 import { isCardType, normalize } from '../detection';
 import type { TabSession } from '../messaging/tab';
 import { normalizeHost, type CustomField, type Profile, type Settings, type SiteRules } from '../storage/schema';
@@ -127,7 +134,15 @@ export function activeProfile(settings: Settings): Profile | null {
 }
 
 export function generatorOptions(settings: Settings, now = Date.now()): GeneratorOptions {
-  return { locale: settings.locale, emailDomains: settings.emailDomains, password: settings.password, now };
+  const alias =
+    settings.emailAlias.enabled && parseAliasBase(settings.emailAlias.address) ? settings.emailAlias.address : '';
+  return {
+    locale: settings.locale,
+    emailDomains: settings.emailDomains,
+    password: settings.password,
+    ...(alias ? { emailAlias: alias } : {}),
+    now,
+  };
 }
 
 /** Where a type's values come from for this fill. */
@@ -164,6 +179,8 @@ export interface FillParams {
   override?: ModeOverride;
   /** Use the active profile's values ("one-click identity"). */
   useProfile?: boolean;
+  /** Exact values for particular fields (a typed verification code). */
+  overrides?: ReadonlyMap<string, string[]>;
   seed?: number;
 }
 
@@ -204,6 +221,7 @@ export async function executeFill(session: TabSession, p: FillParams): Promise<F
     keys: p.keys,
     typeOf: (f) => effectiveType(f, p.choices),
     customFor: (t) => customValuesFor(t, p.settings, p.override ?? 'settings', profile, seed),
+    ...(p.overrides ? { overrides: p.overrides } : {}),
     explicit: p.explicit,
     identity,
     opts,

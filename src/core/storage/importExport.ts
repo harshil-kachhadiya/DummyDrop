@@ -1,5 +1,6 @@
 import {
   LOCALE_IDS,
+  parseAliasBase,
   validateCustomValue,
   type LocaleId,
   type PasswordRules,
@@ -312,6 +313,23 @@ export function parseImport(text: string, now: number = Date.now()): ImportResul
     }
   }
 
+  // your own email address (for +alias)
+  const emailAlias = { enabled: false, address: '' };
+  if (s.emailAlias !== undefined) {
+    if (!isObj(s.emailAlias)) err('settings.emailAlias: must be an object.');
+    else {
+      const a = s.emailAlias;
+      if (a.enabled !== undefined && typeof a.enabled !== 'boolean')
+        err('settings.emailAlias.enabled: must be true or false.');
+      const address = typeof a.address === 'string' ? a.address.trim() : '';
+      if (a.address !== undefined && typeof a.address !== 'string') err('settings.emailAlias.address: must be text.');
+      else if (address !== '' && !parseAliasBase(address))
+        err('settings.emailAlias.address: not a valid email address.');
+      emailAlias.enabled = a.enabled === true;
+      emailAlias.address = address;
+    }
+  }
+
   // site rules
   const siteRules: SiteRules = { mode: 'blocklist', blocklist: [], allowlist: [] };
   if (s.siteRules !== undefined) {
@@ -376,6 +394,7 @@ export function parseImport(text: string, now: number = Date.now()): ImportResul
     profiles,
     activeProfileId,
     customFields,
+    emailAlias,
     siteRules,
     theme,
   };
@@ -465,6 +484,10 @@ export function applyImport(
       idMap.set(c.id, id);
       merged.customFields.push({ ...c, id, keywords: [...c.keywords], values: [...c.values] });
     }
+  }
+  // Your own email address: kept if you already set one.
+  if (merged.emailAlias.address === '' && imported.settings.emailAlias.address !== '') {
+    merged.emailAlias = { ...imported.settings.emailAlias };
   }
   for (const key of ['blocklist', 'allowlist'] as const) {
     for (const h of imported.settings.siteRules[key])

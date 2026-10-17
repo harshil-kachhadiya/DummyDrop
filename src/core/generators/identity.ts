@@ -1,5 +1,6 @@
 import type { FieldType } from '../types';
 import { gstinCheckChar, verhoeffCheckDigit } from './checksums';
+import { aliasAddress } from './alias';
 import { localIsoDate, localTime } from './dates';
 import { BANK_CODES, COMPANY_WORDS, JOB_TITLES, LOCALES, LOREM_WORDS, type City, type LocaleId } from './locales';
 import type { Rng } from './rng';
@@ -18,6 +19,8 @@ export interface GeneratorOptions {
   locale: LocaleId;
   emailDomains: string[];
   password: PasswordRules;
+  /** The user's own address: generated emails become you+name123@domain, so a real inbox gets the mail. */
+  emailAlias?: string;
   /** Reference "now" in ms. Injected so tests are reproducible. */
   now: number;
 }
@@ -217,6 +220,11 @@ export function generateIdentity(rng: Rng, opts: GeneratorOptions): Identity {
     currentTime: localTime(opts.now),
     randomTime: randomTimeOfDay(rng),
   };
+  // Drawn last, so turning the alias on does not change any other generated value.
+  if (opts.emailAlias) {
+    const alias = aliasAddress(opts.emailAlias, `${slug(firstName)}${rng.int(100, 999)}`);
+    if (alias) values.email = alias;
+  }
 
   return {
     values,

@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import {
+  aliasAddress,
   COMMON_EMAIL_DOMAINS,
   generatePassword,
   LOCALE_IDS,
   LOCALES,
+  parseAliasBase,
   Rng,
   SAFE_EMAIL_DOMAINS,
 } from '../../core/generators';
@@ -119,6 +121,72 @@ export function GeneralCard({ settings, save }: { settings: Settings; save: Save
   );
 }
 
+/** "Use my own address with a +alias": generated emails land in a real inbox, so sign-up flows can be finished. */
+function AliasSection({ settings, save }: { settings: Settings; save: SaveFn }) {
+  const alias = settings.emailAlias;
+  const [draft, setDraft] = useState<string | null>(null);
+  const shown = draft ?? alias.address;
+  const parsed = parseAliasBase(shown);
+  const error = shown.trim() !== '' && !parsed ? 'Enter a full email address, like you@gmail.com.' : null;
+  const preview = parsed ? aliasAddress(shown, 'aarav482') : null;
+
+  return (
+    <div className="mt-6 border-t border-line pt-5">
+      <label className="flex cursor-pointer items-start gap-3">
+        <input
+          type="checkbox"
+          checked={alias.enabled}
+          className="mt-0.5 h-4 w-4 [accent-color:var(--dd-accent)]"
+          onChange={(e) => {
+            const enabled = e.target.checked;
+            save((s) => void (s.emailAlias.enabled = enabled));
+          }}
+        />
+        <span>
+          <span className="block text-[13px] font-medium">Use my own email address with a +alias</span>
+          <span className="block max-w-[560px] text-xs leading-relaxed text-muted">
+            Generated emails become you+aarav482@your-domain, which still arrive in your inbox, so you can finish
+            sign-ups that email a verification link or code. Works with Gmail, Outlook, iCloud, Fastmail and Proton; a
+            few websites refuse a &ldquo;+&rdquo; and those fields are skipped with a reason.
+          </span>
+        </span>
+      </label>
+      <div className="ml-7 mt-3 max-w-[420px]">
+        <Field label="Your email address" error={error}>
+          {(p) => (
+            <TextInput
+              {...p}
+              type="email"
+              value={shown}
+              disabled={!alias.enabled}
+              onChange={(e) => setDraft(e.target.value)}
+              onBlur={() => {
+                if (draft === null) return;
+                const address = draft.trim();
+                if (address === '' || parseAliasBase(address)) {
+                  save((s) => void (s.emailAlias.address = address));
+                  setDraft(null);
+                }
+              }}
+              placeholder="you@gmail.com"
+              autoComplete="off"
+              spellCheck={false}
+            />
+          )}
+        </Field>
+        {alias.enabled && alias.address === '' && (
+          <p className="m-0 mt-1.5 text-xs text-muted">Enter your address to start using it.</p>
+        )}
+        {preview && (
+          <p className="m-0 mt-1.5 text-xs text-muted">
+            Example: <code>{preview}</code>. The email domains above are not used while this is on.
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}
+
 export function EmailCard({ settings, save }: { settings: Settings; save: SaveFn }) {
   const [draft, setDraft] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -205,6 +273,7 @@ export function EmailCard({ settings, save }: { settings: Settings; save: SaveFn
           Add
         </Button>
       </form>
+      <AliasSection settings={settings} save={save} />
       {hasReal && (
         <p className="m-0 mt-3 flex items-start gap-2 text-xs text-warn">
           <Chip tone="warn">Heads up</Chip>

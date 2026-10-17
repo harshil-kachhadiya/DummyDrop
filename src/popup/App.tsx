@@ -5,7 +5,9 @@ import {
   executeFill,
   fillAllKeys,
   isScannableUrl,
+  codeValues,
   matchCustomField,
+  otpTargets,
   reconcileSelection,
   resolveChoices,
   sitePattern,
@@ -90,6 +92,8 @@ export function PopupApp({ env, variant = 'popup' }: { env: PopupEnv; variant?: 
   const [override, setOverride] = useState<ModeOverride>('settings');
   const [pendingCard, setPendingCard] = useState<FillKind | null>(null);
   const [lastKind, setLastKind] = useState<FillKind | null>(null);
+  const [code, setCode] = useState('');
+  const otp = useMemo(() => otpTargets(fields, choices), [fields, choices]);
   const [accessDenied, setAccessDenied] = useState(false);
   const toastId = useRef(0);
 
@@ -220,6 +224,42 @@ export function PopupApp({ env, variant = 'popup' }: { env: PopupEnv; variant?: 
     },
     [getSession, settings, keysFor, choices, override, showToast],
   );
+
+  /** Type the code you received once, and it goes into the code field, or one character per box. */
+  const fillCode = useCallback(async () => {
+    const s = getSession();
+    if (!s || !settings || !otp) return;
+    const parsed = codeValues(code, otp);
+    if (!parsed.ok) {
+      showToast({ tone: 'none', headline: "Couldn't use that code", detail: parsed.message });
+      return;
+    }
+    setBusy(true);
+    try {
+      const res = await executeFill(s, {
+        keys: new Set(otp.keys),
+        explicit: true,
+        settings,
+        choices,
+        overrides: parsed.values,
+      });
+      const map: Record<string, RowOutcome> = {};
+      for (const o of res.outcomes) map[o.key] = { status: o.status, ...(o.reason ? { reason: o.reason } : {}) };
+      setOutcomes(map);
+      const { summary } = res;
+      showToast({
+        tone: summary.tone,
+        headline: summary.filled === 0 ? 'The code was not entered' : 'Verification code entered',
+        ...(summary.detail ? { detail: summary.detail } : {}),
+        undo: summary.filled > 0,
+      });
+      if (summary.filled > 0) setCode('');
+    } catch {
+      showToast({ tone: 'none', headline: "Couldn't enter the code", detail: 'Reload the page and try again.' });
+    } finally {
+      setBusy(false);
+    }
+  }, [getSession, settings, otp, code, choices, showToast]);
 
   const requestFill = useCallback(
     (kind: FillKind) => {
@@ -537,6 +577,29 @@ export function PopupApp({ env, variant = 'popup' }: { env: PopupEnv; variant?: 
 
       {showFooter && (
         <footer className="shrink-0 space-y-2 border-t border-line bg-surface px-4 py-3">
+          {otp && (
+            <form
+              className="flex items-center gap-2"
+              onSubmit={(e) => {
+                e.preventDefault();
+                void fillCode();
+              }}
+            >
+              <input
+                type="text"
+                aria-label="Verification code"
+                placeholder={otp.split ? `${otp.keys.length}-character code` : 'Verification code'}
+                value={code}
+                onChange={(e) => setCode(e.target.value)}
+                autoComplete="one-time-code"
+                spellCheck={false}
+                className="h-8 min-w-0 flex-1 rounded-md border border-line bg-bg px-2.5 text-[13px]"
+              />
+              <Button type="submit" size="sm" disabled={!ready || busy || code.trim() === ''}>
+                Fill code
+              </Button>
+            </form>
+          )}
           <div className="flex gap-2">
             <Button
               variant="primary"
