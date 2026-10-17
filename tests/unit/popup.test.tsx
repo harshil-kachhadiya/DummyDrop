@@ -441,3 +441,31 @@ describe('your own fields', () => {
     expect(byId('n').value).toBe('');
   });
 });
+
+describe('fill again with a new identity', () => {
+  it('is off until something has been filled, then refills with different data', async () => {
+    open(FORM);
+    await rows();
+    const user = userEvent.setup();
+    const again = screen.getByRole('button', { name: 'Fill again with a new identity' });
+    expect(again).toBeDisabled();
+
+    await user.click(screen.getByRole('button', { name: /Fill selected/ }));
+    await screen.findByTestId('toast');
+    const first = byId('e').value;
+    expect(first).toContain('@');
+    expect(again).toBeEnabled();
+
+    // A new random identity each time (retry: two identical picks are possible but vanishingly rare).
+    let changed = false;
+    for (let i = 0; i < 5 && !changed; i++) {
+      await user.click(again);
+      await waitFor(() => expect(again).toBeEnabled());
+      changed = byId('e').value !== first;
+    }
+    expect(changed).toBe(true);
+    // And Undo still goes back to the state before the latest fill.
+    await user.click(screen.getByRole('button', { name: 'Undo last fill' }));
+    expect(byId('e').value).not.toBe('');
+  });
+});

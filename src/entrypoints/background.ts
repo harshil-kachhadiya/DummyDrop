@@ -1,10 +1,19 @@
 import { browser } from 'wxt/browser';
-import { activeProfile, executeFill, fillAllKeys, isSiteAllowed, resolveChoices } from '../core/app';
+import {
+  activeProfile,
+  executeFill,
+  fillAllKeys,
+  isSiteAllowed,
+  nextFieldKey,
+  resolveChoices,
+  withoutCardFields,
+} from '../core/app';
 import { chromeTabApi, classifyUrl, TabSession } from '../core/messaging';
 import { isWhoAmI, type WhoAmIReply } from '../floating/messages';
 import { chromeKV, normalizeHost, SettingsStore, SitesStore, type OpenStyle, type Settings } from '../core/storage';
 
 const FILL_COMMAND = 'fill-all-active-profile';
+const NEXT_COMMAND = 'fill-next-field';
 const BADGE_CLEAR_MS = 3000;
 const FIRST_FIELDS_TIMEOUT_MS = 2000;
 
@@ -14,8 +23,12 @@ async function flash(tabId: number, text: string, color: string): Promise<void> 
   setTimeout(() => void browser.action.setBadgeText({ tabId, text: '' }).catch(() => undefined), BADGE_CLEAR_MS);
 }
 
-/** Shortcut: fill every detected field using the active profile, without opening the popup. */
-async function fillAllWithActiveProfile(tab: { id?: number; url?: string }): Promise<void> {
+/**
+ * Shortcuts that act on the page without opening the popup. `all` fills every detected field with the active
+ * profile; `next` fills just the next empty field, so a form can be walked through with the keyboard.
+ * Card fields are left alone until the one-time card warning has been accepted in the popup.
+ */
+async function fillFromShortcut(tab: { id?: number; url?: string }, mode: 'all' | 'next'): Promise<void> {
   const tabId = tab.id;
   if (tabId === undefined) return;
   const bad = '#b42318';
@@ -40,8 +53,15 @@ async function fillAllWithActiveProfile(tab: { id?: number; url?: string }): Pro
     await session.start();
     await Promise.race([firstFields, new Promise((r) => setTimeout(r, FIRST_FIELDS_TIMEOUT_MS))]);
     const choices = resolveChoices(session.fields, remembered, settings.customFields);
-    const keys = fillAllKeys(session.fields, choices);
-    if (keys.size === 0) return void (await flash(tabId, '0', bad));
+    let keys: Set<string>;
+    if (mode === 'next') {
+      const next = nextFieldKey(session.fields, choices);
+      keys = new Set(next ? [next] : []);
+    } else {
+      keys = fillAllKeys(session.fields, choices);
+    }
+    if (!settings.cardWarningAck) keys = withoutCardFields(session.fields, keys, choices);
+    if (keys.size === 0) return void (await flash(tabId, mode === 'next' ? 'done' : '0', bad));
     const { summary } = await executeFill(session, {
       keys,
       explicit: false,
@@ -155,6 +175,7 @@ export default defineBackground(() => {
   });
 
   browser.commands.onCommand.addListener((command, tab) => {
-    if (command === FILL_COMMAND && tab) void fillAllWithActiveProfile(tab);
+    if (command === FILL_COMMAND && tab) void fillFromShortcut(tab, 'all');
+    if (command === NEXT_COMMAND && tab) void fillFromShortcut(tab, 'next');
   });
 });

@@ -40,6 +40,10 @@ export default defineConfig({
         suggested_key: { default: 'Alt+Shift+G' },
         description: 'Fill all fields with the active profile',
       },
+      'fill-next-field': {
+        suggested_key: { default: 'Alt+Shift+N' },
+        description: 'Fill the next empty field',
+      },
     },
     content_security_policy: {
       extension_pages: "script-src 'self'; object-src 'self'",

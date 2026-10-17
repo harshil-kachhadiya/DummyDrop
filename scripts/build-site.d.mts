@@ -8,6 +8,7 @@ export interface SiteFacts {
   optionalHosts: string[];
   shortcutOpen: string;
   shortcutFill: string;
+  shortcutNext: string;
   types: { key: string; label: string }[];
   locales: string[];
   safeDomains: string[];

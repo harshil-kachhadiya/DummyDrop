@@ -8,7 +8,11 @@ import { buildSite, NAV, PAGES, readFacts } from '../../scripts/build-site.mjs';
  */
 const site = buildSite();
 const facts = readFacts();
-const config = JSON.parse(fs.readFileSync('site-src/config.json', 'utf8')) as Record<string, string>;
+const config = JSON.parse(fs.readFileSync('site-src/config.json', 'utf8')) as Record<string, string> & {
+  siteUrl: string;
+  publisher: string;
+  updated: string;
+};
 const all = [...PAGES, '404'];
 
 const html = (slug: string): string => String(site.get(`${slug}.html`));

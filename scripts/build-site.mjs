@@ -84,6 +84,11 @@ export function readFacts() {
     'fill-all shortcut',
   )[1];
 
+  const shortcutNext = must(
+    wxt.match(/'fill-next-field': \{\s*suggested_key: \{ default: '([^']+)'/),
+    'fill-next shortcut',
+  )[1];
+
   const labelsBlock = must(
     read('src', 'core', 'fieldTypes.ts').match(/FIELD_LABELS[^{]*\{([\s\S]*?)\n\};/),
     'field labels',
@@ -115,6 +120,7 @@ export function readFacts() {
     optionalHosts,
     shortcutOpen,
     shortcutFill,
+    shortcutNext,
     types,
     locales,
     safeDomains: domains('SAFE_EMAIL_DOMAINS'),
@@ -166,6 +172,7 @@ function variables(config, facts) {
     passwordLength: facts.passwordLength,
     shortcutOpen: `<kbd>${facts.shortcutOpen}</kbd>`,
     shortcutFill: `<kbd>${facts.shortcutFill}</kbd>`,
+    shortcutNext: `<kbd>${facts.shortcutNext}</kbd>`,
     installAction,
     installNote,
     cardRows: facts.cards

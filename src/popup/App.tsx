@@ -18,6 +18,7 @@ import type { FieldChoice } from '../core/types';
 import {
   AlertIcon,
   BanIcon,
+  DiceIcon,
   PinIcon,
   RefreshIcon,
   SearchIcon,
@@ -88,6 +89,7 @@ export function PopupApp({ env, variant = 'popup' }: { env: PopupEnv; variant?: 
   const [announcement, setAnnouncement] = useState({ text: '', n: 0 });
   const [override, setOverride] = useState<ModeOverride>('settings');
   const [pendingCard, setPendingCard] = useState<FillKind | null>(null);
+  const [lastKind, setLastKind] = useState<FillKind | null>(null);
   const [accessDenied, setAccessDenied] = useState(false);
   const toastId = useRef(0);
 
@@ -190,6 +192,7 @@ export function PopupApp({ env, variant = 'popup' }: { env: PopupEnv; variant?: 
         return;
       }
       setBusy(true);
+      setLastKind(kind);
       try {
         const res = await executeFill(s, {
           keys,
@@ -549,16 +552,26 @@ export function PopupApp({ env, variant = 'popup' }: { env: PopupEnv; variant?: 
             </Button>
           </div>
           <div className="flex h-8 items-center justify-between gap-2">
-            <Button
-              variant="ghost"
-              size="sm"
-              className="-ml-2"
-              disabled={undoCount === 0 || busy}
-              onClick={() => void undo()}
-            >
-              <UndoIcon size={13} />
-              Undo last fill
-            </Button>
+            <div className="flex items-center">
+              <Button
+                variant="ghost"
+                size="sm"
+                className="-ml-2"
+                disabled={undoCount === 0 || busy}
+                onClick={() => void undo()}
+              >
+                <UndoIcon size={13} />
+                Undo last fill
+              </Button>
+              <IconButton
+                label="Fill again with a new identity"
+                className="h-7 w-7"
+                disabled={lastKind === null || busy || !ready}
+                onClick={() => lastKind && requestFill(lastKind)}
+              >
+                <DiceIcon size={14} />
+              </IconButton>
+            </div>
             {settings.profiles.length > 0 ? (
               <div className="flex items-center gap-1">
                 <select

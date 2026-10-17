@@ -68,6 +68,37 @@ export function isDefaultSelected(tf: TrackedField, choices?: SiteChoices): bool
   return field.detection.type !== 'unknown' && !field.detection.needsReview;
 }
 
+/**
+ * The next field a "fill the next field" shortcut should fill: the first one, in page order, that is empty, has a
+ * known type (or one of your own) and is not a sign-in field, checkbox or radio group. Null when none is left.
+ */
+export function nextFieldKey(fields: readonly TrackedField[], choices: SiteChoices | undefined): string | null {
+  for (const tf of fields) {
+    const { field } = tf;
+    if (field.hasValue || field.risk) continue;
+    if (field.kind === 'checkbox' || field.kind === 'radio') continue;
+    if (effectiveType(tf, choices) === 'unknown') continue;
+    return tf.key;
+  }
+  return null;
+}
+
+/** Drop card fields from a set of keys (used where the one-time card warning cannot be shown). */
+export function withoutCardFields(
+  fields: readonly TrackedField[],
+  keys: ReadonlySet<string>,
+  choices: SiteChoices | undefined,
+): Set<string> {
+  const byKey = new Map(fields.map((f) => [f.key, f]));
+  return new Set(
+    [...keys].filter((k) => {
+      const tf = byKey.get(k);
+      const t = tf ? effectiveType(tf, choices) : 'unknown';
+      return isCustomChoice(t) || !isCardType(t);
+    }),
+  );
+}
+
 /** Controls whose own kind says what to put in them, even when the label is unrecognised. */
 const SELF_DESCRIBING_INPUTS = new Set(['date', 'time', 'datetime-local', 'month']);
 
