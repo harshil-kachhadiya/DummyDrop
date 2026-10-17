@@ -1,6 +1,7 @@
 import { browser } from 'wxt/browser';
 import { chromeTabApi, type TabApi } from '../core/messaging';
 import type { FloatingCommandName, WhoAmIReply } from '../floating/messages';
+import { STORE_REVIEWS_URL } from '../core/app';
 import { chromeKV, LearnedStore, SettingsStore, SitesStore } from '../core/storage';
 
 export interface TabInfo {
@@ -34,6 +35,12 @@ export interface PopupEnv {
   sites: SitesStore;
   /** Field wording learned from choices made on other sites. */
   learned: LearnedStore;
+  /** The installed extension version, to tell when "what's new" is due. */
+  version: string;
+  /** The store's review page; empty until the listing exists. */
+  reviewUrl: string;
+  /** Open a web page in a new tab. */
+  openUrl(url: string): void;
   /** Open settings, optionally at a section (for example `access`). */
   openOptions(section?: string): void;
   /** Per-site access to iframes from other origins (optional host permission, asked on click). */
@@ -110,6 +117,9 @@ export function createChromeEnv(variant: Variant = 'popup'): PopupEnv {
     settings: new SettingsStore(chromeKV),
     sites: new SitesStore(chromeKV),
     learned: new LearnedStore(chromeKV),
+    version: browser.runtime.getManifest().version,
+    reviewUrl: STORE_REVIEWS_URL,
+    openUrl: (url) => void browser.tabs.create({ url }),
     openOptions: (section) => {
       if (section) void browser.tabs.create({ url: chrome.runtime.getURL(`/options.html#${section}`) });
       else void browser.runtime.openOptionsPage();

@@ -45,6 +45,7 @@ export const EXTRA = [
   { slug: 'form-filler-for-testing', label: 'Form filler for testing' },
   { slug: 'test-data-india', label: 'Indian test data' },
   { slug: 'test-card-numbers', label: 'Test card numbers' },
+  { slug: 'whats-new', label: "What's new" },
 ];
 
 /** Every indexable page, then the 404 page. */
@@ -133,6 +134,29 @@ export function readFacts() {
 const joinWords = (items) =>
   items.length <= 1 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`;
 
+/** Release notes (site-src/changelog.json), newest first, as HTML. */
+function releaseNotesHtml() {
+  const entries = JSON.parse(read('site-src', 'changelog.json'));
+  return entries
+    .map((e) => {
+      const date = new Date(`${e.date}T00:00:00Z`).toLocaleDateString('en-GB', {
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric',
+        timeZone: 'UTC',
+      });
+      const items = e.items.map((i) => `<li>${esc(i)}</li>`).join('\n        ');
+      return `<section class="release" id="v${e.version.replace(/\./g, '-')}">
+      <h2>Version ${e.version} <span class="muted small">${date}</span></h2>
+      <p>${esc(e.summary)}</p>
+      <ul>
+        ${items}
+      </ul>
+    </section>`;
+    })
+    .join('\n    ');
+}
+
 function variables(config, facts) {
   const { storeUrl } = config;
   if (storeUrl && !/^https:\/\/(chromewebstore\.google\.com|chrome\.google\.com\/webstore)\//.test(storeUrl)) {
@@ -179,6 +203,7 @@ function variables(config, facts) {
       .map((c) => `<tr><td>${BRANDS[c.brand] ?? c.brand}</td><td><code>${groupCard(c.number)}</code></td></tr>`)
       .join('\n'),
     cardCount: String(facts.cards.length),
+    releaseNotes: releaseNotesHtml(),
   };
 }
 

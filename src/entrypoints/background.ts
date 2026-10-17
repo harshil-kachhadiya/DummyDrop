@@ -69,6 +69,7 @@ async function fillFromShortcut(tab: { id?: number; url?: string }, mode: 'all' 
       choices,
       useProfile: activeProfile(settings) !== null,
     });
+    if (summary.filled > 0) await settingsStore.update((s) => void (s.fillCount += 1));
     await flash(tabId, String(summary.filled), summary.filled > 0 ? '#12703d' : bad);
   } catch {
     await flash(tabId, '!', bad);

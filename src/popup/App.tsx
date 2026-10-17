@@ -9,12 +9,14 @@ import {
   learnedFor,
   matchCustomField,
   otpTargets,
+  pendingNotice,
   recordChoice,
   reconcileSelection,
   resolveChoices,
   sitePattern,
   targetsCardFields,
   unsure,
+  WHATS_NEW_URL,
   wordingKey,
   type ModeOverride,
 } from '../core/app';
@@ -39,6 +41,7 @@ import type { PopupEnv, Variant } from './env';
 import { FieldRow, type RowOutcome } from './FieldRow';
 import { FrameAccessNotice } from './FrameAccessNotice';
 import { useLearned, useSettings, useSites, useTheme } from '../ui/hooks';
+import { Notice } from './Notice';
 import { Onboarding } from './Onboarding';
 import { ScanSkeleton, StateView } from './StateView';
 import { Toast, type ToastData } from './Toast';
@@ -233,6 +236,7 @@ export function PopupApp({ env, variant = 'popup' }: { env: PopupEnv; variant?: 
         for (const o of res.outcomes) map[o.key] = { status: o.status, ...(o.reason ? { reason: o.reason } : {}) };
         setOutcomes(map);
         const { summary } = res;
+        if (summary.filled > 0) void update((s) => void (s.fillCount += 1));
         showToast({
           tone: summary.tone,
           headline: summary.filled === 0 ? 'Nothing was filled' : summary.headline,
@@ -245,7 +249,7 @@ export function PopupApp({ env, variant = 'popup' }: { env: PopupEnv; variant?: 
         setBusy(false);
       }
     },
-    [getSession, settings, keysFor, choices, override, showToast],
+    [getSession, settings, keysFor, choices, override, showToast, update],
   );
 
   /** Type the code you received once, and it goes into the code field, or one character per box. */
@@ -270,6 +274,7 @@ export function PopupApp({ env, variant = 'popup' }: { env: PopupEnv; variant?: 
       for (const o of res.outcomes) map[o.key] = { status: o.status, ...(o.reason ? { reason: o.reason } : {}) };
       setOutcomes(map);
       const { summary } = res;
+      if (summary.filled > 0) void update((s) => void (s.fillCount += 1));
       showToast({
         tone: summary.tone,
         headline: summary.filled === 0 ? 'The code was not entered' : 'Verification code entered',
@@ -282,7 +287,7 @@ export function PopupApp({ env, variant = 'popup' }: { env: PopupEnv; variant?: 
     } finally {
       setBusy(false);
     }
-  }, [getSession, settings, otp, code, choices, showToast]);
+  }, [getSession, settings, otp, code, choices, showToast, update]);
 
   const requestFill = useCallback(
     (kind: FillKind) => {
@@ -420,9 +425,20 @@ export function PopupApp({ env, variant = 'popup' }: { env: PopupEnv; variant?: 
     return <div className="h-full" aria-busy="true" />;
   }
   if (!settings.onboarded) {
-    return <Onboarding onDone={() => void update((s) => void (s.onboarded = true))} />;
+    return (
+      <Onboarding
+        onDone={() =>
+          void update((s) => {
+            s.onboarded = true;
+            // A new install has nothing to catch up on.
+            s.lastSeenVersion = env.version;
+          })
+        }
+      />
+    );
   }
 
+  const notice = pendingNotice(settings, env.version, env.reviewUrl);
   const profile = activeProfile(settings);
   const ready = status.kind === 'ready';
   const hasFields = ready && fields.length > 0;
@@ -591,6 +607,28 @@ export function PopupApp({ env, variant = 'popup' }: { env: PopupEnv; variant?: 
             </IconButton>
           </div>
         </div>
+      )}
+
+      {notice && (
+        <Notice
+          kind={notice}
+          version={env.version}
+          onPrimary={() => {
+            if (notice === 'whatsNew') {
+              env.openUrl(WHATS_NEW_URL);
+              void update((s) => void (s.lastSeenVersion = env.version));
+            } else {
+              env.openUrl(env.reviewUrl);
+              void update((s) => void (s.reviewState = 'done'));
+            }
+          }}
+          onDismiss={() =>
+            void update((s) => {
+              if (notice === 'whatsNew') s.lastSeenVersion = env.version;
+              else s.reviewState = 'done';
+            })
+          }
+        />
       )}
 
       <main className="scroll-area min-h-0 flex-1" aria-busy={status.kind === 'ready' && status.scanning}>

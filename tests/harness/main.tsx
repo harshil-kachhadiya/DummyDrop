@@ -67,7 +67,7 @@ iframe.addEventListener('load', () => {
     activeProfileId: 'p1',
     siteRules: { mode: 'blocklist', blocklist: state === 'blocked' ? ['example.com'] : [], allowlist: [] },
   };
-  const kv = memoryKV({ 'dd:settings': settingsInit });
+  const kv = memoryKV({ 'dd:settings': { lastSeenVersion: '1.0.0', ...settingsInit } });
   const url =
     state === 'restricted'
       ? 'chrome://extensions'
@@ -87,6 +87,9 @@ iframe.addEventListener('load', () => {
     settings: new SettingsStore(kv),
     sites: new SitesStore(kv),
     learned: new LearnedStore(kv),
+    version: '1.0.0',
+    reviewUrl: '',
+    openUrl: () => undefined,
     openOptions: () => undefined,
     panel: { supported: true, open: () => Promise.resolve(), close: () => Promise.resolve(false) },
     closeSelf: () => undefined,

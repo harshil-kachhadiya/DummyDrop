@@ -262,3 +262,31 @@ describe('store listing and manifest', () => {
     expect(listing).not.toMatch(/Angular|AI-powered|#1|best/i);
   });
 });
+
+describe('release notes', () => {
+  const log = JSON.parse(fs.readFileSync('site-src/changelog.json', 'utf8')) as {
+    version: string;
+    date: string;
+    summary: string;
+    items: string[];
+  }[];
+
+  it('starts with the version the extension has now, newest first, each with a date and entries', () => {
+    expect(log[0]?.version).toBe(facts.version);
+    const key = (v: string): number => v.split('.').reduce((n, p) => n * 1000 + Number(p), 0);
+    expect(log.map((e) => key(e.version))).toEqual([...log.map((e) => key(e.version))].sort((a, b) => b - a));
+    for (const e of log) {
+      expect(e.date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      expect(e.summary.length).toBeGreaterThan(10);
+      expect(e.items.length).toBeGreaterThan(0);
+    }
+  });
+
+  it('shows every version on the page, newest first', () => {
+    const headings = [...doc('whats-new').querySelectorAll('main h2')].map((h) => h.textContent ?? '');
+    expect(headings).toHaveLength(log.length);
+    log.forEach((e, i) => expect(headings[i]).toContain(`Version ${e.version}`));
+    expect(site.has('whats-new.html')).toBe(true);
+    expect(String(site.get('sitemap.xml'))).toContain('whats-new.html');
+  });
+});

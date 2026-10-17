@@ -32,6 +32,8 @@ export interface TestEnv {
   env: PopupEnv;
   kv: KV;
   openOptions: ReturnType<typeof vi.fn>;
+  /** Pages the popup asked to open in a new tab. */
+  openUrl: ReturnType<typeof vi.fn>;
   panelOpen: ReturnType<typeof vi.fn>;
   floatingOpen: ReturnType<typeof vi.fn>;
   floatingCommands: { cmd: string; on?: boolean }[];
@@ -56,6 +58,8 @@ export function createTestEnv(
     url?: string;
     kv?: KV;
     settings?: Record<string, unknown>;
+    /** The store review page (empty: the review prompt is off). */
+    reviewUrl?: string;
     hangScan?: boolean;
     denyAccess?: boolean;
     /** Refuse "keep active on this site" requests. */
@@ -106,6 +110,7 @@ export function createTestEnv(
     ...(opts.noGrant ? {} : { url: opts.url ?? 'https://shop.example.com/signup' }),
   };
   let tabListener: ((e: TabEvent) => void) | null = null;
+  const openUrl = vi.fn();
   const getActiveTab = vi.fn(() => Promise.resolve(activeTab));
   const env: PopupEnv = {
     getActiveTab,
@@ -113,6 +118,9 @@ export function createTestEnv(
     settings: new SettingsStore(kv),
     sites: new SitesStore(kv),
     learned: new LearnedStore(kv),
+    version: TEST_VERSION,
+    reviewUrl: opts.reviewUrl ?? '',
+    openUrl,
     openOptions,
     panel: { supported: true, open: panelOpen, close: () => Promise.resolve(opts.closePanelWorks === true) },
     closeSelf,
@@ -167,6 +175,7 @@ export function createTestEnv(
     openOptions,
     panelOpen,
     closeSelf,
+    openUrl,
     floatingOpen,
     floatingCommands,
     requested,
@@ -185,4 +194,6 @@ export function createTestEnv(
 }
 
 /** Settings that skip the first-run onboarding. */
-export const ONBOARDED = { onboarded: true };
+/** The version the test popup reports, and the one an onboarded user has already seen the news for. */
+export const TEST_VERSION = '9.9.9';
+export const ONBOARDED = { onboarded: true, lastSeenVersion: TEST_VERSION };

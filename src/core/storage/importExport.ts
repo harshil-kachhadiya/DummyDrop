@@ -38,7 +38,15 @@ const MAX_ERRORS = 15;
 /** Device-level choices (first run, warnings, where the UI opens) stay on the device. */
 export type ExportedSettings = Omit<
   Settings,
-  'version' | 'onboarded' | 'cardWarningAck' | 'keepOpen' | 'openStyle' | 'floatingFade'
+  | 'version'
+  | 'onboarded'
+  | 'cardWarningAck'
+  | 'keepOpen'
+  | 'openStyle'
+  | 'floatingFade'
+  | 'lastSeenVersion'
+  | 'fillCount'
+  | 'reviewState'
 >;
 
 export interface ExportFile {
@@ -74,9 +82,12 @@ export function buildExport(settings: Settings, sites: SiteMemory, now: Date = n
     keepOpen: _k,
     openStyle: _s,
     floatingFade: _f,
+    lastSeenVersion: _l,
+    fillCount: _n,
+    reviewState: _r,
     ...exported
   } = settings;
-  void [_v, _o, _c, _k, _s, _f];
+  void [_v, _o, _c, _k, _s, _f, _l, _n, _r];
   return {
     app: EXPORT_APP,
     schemaVersion: SCHEMA_VERSION,
@@ -440,6 +451,9 @@ export function applyImport(
     keepOpen: current.keepOpen,
     openStyle: current.openStyle,
     floatingFade: current.floatingFade,
+    lastSeenVersion: current.lastSeenVersion,
+    fillCount: current.fillCount,
+    reviewState: current.reviewState,
   };
   if (mode === 'replace') {
     return {

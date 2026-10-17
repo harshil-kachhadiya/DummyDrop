@@ -1,0 +1,59 @@
+[
+  {
+    "version": "1.4.0",
+    "date": "2026-10-18",
+    "summary": "New helpers for finishing real sign-up flows, and DummyDrop now learns from your choices.",
+    "items": [
+      "Fill again with a new identity: a dice button next to Undo repeats your last fill with fresh data.",
+      "Fill the next empty field with one shortcut (Alt+Shift+N), so you can walk through a form with the keyboard.",
+      "Use your own inbox: turn on the +alias option and generated emails become you+name123@your-domain, so verification emails reach you.",
+      "Verification code helper: paste the code you received once and DummyDrop fills one field, or one character per box.",
+      "Learns field wording across sites: after you set the same type for the same label on two sites, other sites with that label are recognised automatically.",
+      "This What’s new notice, and a one-time, gentle review prompt after you have used DummyDrop ten times.",
+      "The two keyboard shortcuts now leave card fields alone until you have accepted the one-time card warning."
+    ]
+  },
+  {
+    "version": "1.3.0",
+    "date": "2026-10-17",
+    "summary": "Easier to find, and a new website.",
+    "items": [
+      "A clearer name and description: DummyDrop: Form Filler & Test Data Generator.",
+      "A website with guides, a Privacy Policy, Terms of Use and support."
+    ]
+  },
+  {
+    "version": "1.2.0",
+    "date": "2026-10-17",
+    "summary": "Times, not just dates.",
+    "items": [
+      "Current time and Random time types, for time fields and date-time fields.",
+      "A text field that says HH:MM or hh:mm AM/PM gets the time written that way, including times you save yourself."
+    ]
+  },
+  {
+    "version": "1.1.0",
+    "date": "2026-10-11",
+    "summary": "Dates done properly, and fields of your own.",
+    "items": [
+      "Fixed: the Add button for always-on sites, and the shield button, did nothing in real Chrome.",
+      "A saved date such as 21/07/1994 is written in the format each field asks for (DD/MM/YYYY, MM/DD/YYYY, YYYY-MM-DD or a date picker).",
+      "New Current date type, detected from labels like current date, system date and date of receipt.",
+      "Fixed: a DD/MM/YYYY hint was sometimes misread as a card expiry.",
+      "Your own fields: add a field type of your own, such as Employee ID, with keywords and values.",
+      "Reset now also clears the saved floating-window position."
+    ]
+  },
+  {
+    "version": "1.0.0",
+    "date": "2026-10-11",
+    "summary": "The first release.",
+    "items": [
+      "Scans a page, including iframes, open shadow DOM and late-loading forms, and fills only the fields you tick.",
+      "28 kinds of valid data, with India, US, UK, Canada and Australia formats.",
+      "Undo, profiles, your own saved values, site rules, and import and export.",
+      "Open as a popup, a docked side panel or a floating window; optional always-on sites.",
+      "Private by design: no account, no analytics, no network calls."
+    ]
+  }
+]

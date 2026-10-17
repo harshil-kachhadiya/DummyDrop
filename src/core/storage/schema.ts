@@ -76,6 +76,12 @@ export interface Settings {
   openStyle: OpenStyle;
   /** Floating window: fade while the pointer is on a field row, so the field behind it can be seen. */
   floatingFade: boolean;
+  /** The extension version whose "what's new" the user has seen. */
+  lastSeenVersion: string;
+  /** Fills that put something into a field, to time the one-time review prompt. */
+  fillCount: number;
+  /** The review prompt is shown once; after that it is done. */
+  reviewState: 'idle' | 'done';
 }
 
 /** Remembered manual type choices: hostname -> field fingerprint -> type. */
@@ -99,6 +105,9 @@ export const DEFAULT_SETTINGS: Settings = {
   keepOpen: false,
   openStyle: 'panel',
   floatingFade: true,
+  lastSeenVersion: '',
+  fillCount: 0,
+  reviewState: 'idle',
 };
 
 export const EMAIL_DOMAIN_PRESETS = { safe: SAFE_EMAIL_DOMAINS, common: COMMON_EMAIL_DOMAINS };
@@ -190,6 +199,12 @@ export function normalizeSettings(raw: unknown): Settings {
     keepOpen: bool(raw.keepOpen, false),
     openStyle: raw.openStyle === 'floating' ? 'floating' : 'panel',
     floatingFade: bool(raw.floatingFade, true),
+    lastSeenVersion:
+      typeof raw.lastSeenVersion === 'string' && /^\d+(\.\d+){0,3}$/.test(raw.lastSeenVersion)
+        ? raw.lastSeenVersion
+        : '',
+    fillCount: num(raw.fillCount, 0, 0, 1_000_000),
+    reviewState: raw.reviewState === 'done' ? 'done' : 'idle',
   };
 }
 
