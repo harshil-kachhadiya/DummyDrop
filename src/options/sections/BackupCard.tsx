@@ -151,7 +151,7 @@ export function BackupCard({
         id="reset"
         danger
         title="Reset everything"
-        description="Delete all saved values, profiles, site rules and remembered type choices from this browser and restore the defaults."
+        description="Delete all saved values, profiles, site rules, remembered type choices and learned field wording from this browser and restore the defaults."
       >
         <Button variant="danger" onClick={() => setConfirmReset(true)}>
           Reset all settings…
@@ -225,8 +225,8 @@ export function BackupCard({
 
       <Dialog open={confirmReset} onClose={() => setConfirmReset(false)} title="Reset all settings?">
         <p className="m-0 mt-2 text-[13px] leading-relaxed text-muted">
-          This deletes all your saved values, profiles, site rules and remembered type choices on this device. It
-          can&apos;t be undone.
+          This deletes all your saved values, profiles, site rules, remembered type choices and learned field wording on
+          this device. It can&apos;t be undone.
         </p>
         <div className="mt-4 flex justify-end gap-2">
           <Button onClick={() => setConfirmReset(false)}>Cancel</Button>

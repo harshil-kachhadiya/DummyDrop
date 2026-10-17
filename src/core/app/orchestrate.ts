@@ -10,6 +10,8 @@ import {
 } from '../generators';
 import { isCardType, normalize } from '../detection';
 import type { TabSession } from '../messaging/tab';
+import { learnedFor } from './learn';
+import type { Learned } from '../storage/learned';
 import { normalizeHost, type CustomField, type Profile, type Settings, type SiteRules } from '../storage/schema';
 import { customIdOf, isCustomChoice, type FieldChoice, type FillMode } from '../types';
 
@@ -42,8 +44,9 @@ export function resolveChoices(
   fields: readonly TrackedField[],
   remembered: SiteChoices | undefined,
   customFields: readonly CustomField[],
+  learned?: Learned,
 ): SiteChoices | undefined {
-  if (customFields.length === 0 && !remembered) return remembered;
+  if (customFields.length === 0 && !remembered && !learned) return remembered;
   const live = new Set(customFields.map((c) => c.id));
   const out: SiteChoices = {};
   for (const [fp, t] of Object.entries(remembered ?? {})) {
@@ -52,7 +55,13 @@ export function resolveChoices(
   for (const tf of fields) {
     if (tf.field.fingerprint in out) continue;
     const hit = matchCustomField(tf, customFields);
-    if (hit) out[tf.field.fingerprint] = `custom:${hit.id}`;
+    if (hit) {
+      out[tf.field.fingerprint] = `custom:${hit.id}`;
+      continue;
+    }
+    // Wording you have taught DummyDrop on other sites settles a field it was unsure about.
+    const taught = learnedFor(tf, learned);
+    if (taught) out[tf.field.fingerprint] = taught;
   }
   return out;
 }

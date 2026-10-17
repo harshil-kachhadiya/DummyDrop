@@ -202,13 +202,14 @@ describe('claims match the extension', () => {
     for (const file of sourceFiles('src')) {
       for (const m of fs.readFileSync(file, 'utf8').matchAll(/'(dd:[a-z]+)'/g)) keys.add(m[1] as string);
     }
-    expect([...keys].sort()).toEqual(['dd:floating', 'dd:settings', 'dd:sites']);
+    expect([...keys].sort()).toEqual(['dd:floating', 'dd:learned', 'dd:settings', 'dd:sites']);
     // settings, saved values/profiles, remembered types, window position (+ always-on sites kept by the browser)
     const table = text('privacy');
     for (const phrase of [
       'Your settings',
       'Saved values, profiles and your own fields',
       'Remembered field types',
+      'Learned field wording',
       'Floating window position',
     ]) {
       expect(table, phrase).toContain(phrase);

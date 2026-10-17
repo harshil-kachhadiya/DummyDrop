@@ -6,17 +6,21 @@ import {
   fillAllKeys,
   isScannableUrl,
   codeValues,
+  learnedFor,
   matchCustomField,
   otpTargets,
+  recordChoice,
   reconcileSelection,
   resolveChoices,
   sitePattern,
   targetsCardFields,
+  unsure,
+  wordingKey,
   type ModeOverride,
 } from '../core/app';
 import type { TrackedField } from '../core/fill';
 import { normalizeHost } from '../core/storage';
-import type { FieldChoice } from '../core/types';
+import { isCustomChoice, type FieldChoice } from '../core/types';
 import {
   AlertIcon,
   BanIcon,
@@ -34,7 +38,7 @@ import { Button, Dialog, IconButton } from '../ui/primitives';
 import type { PopupEnv, Variant } from './env';
 import { FieldRow, type RowOutcome } from './FieldRow';
 import { FrameAccessNotice } from './FrameAccessNotice';
-import { useSettings, useSites, useTheme } from '../ui/hooks';
+import { useLearned, useSettings, useSites, useTheme } from '../ui/hooks';
 import { Onboarding } from './Onboarding';
 import { ScanSkeleton, StateView } from './StateView';
 import { Toast, type ToastData } from './Toast';
@@ -54,6 +58,7 @@ const HOVER_DELAY_MS = 50;
 export function PopupApp({ env, variant = 'popup' }: { env: PopupEnv; variant?: Variant }) {
   const { settings, update } = useSettings(env.settings);
   const sites = useSites(env.sites);
+  const learned = useLearned(env.learned);
   useTheme(settings?.theme);
 
   const {
@@ -73,7 +78,18 @@ export function PopupApp({ env, variant = 'popup' }: { env: PopupEnv; variant?: 
   const remembered = siteKey ? sites[siteKey] : undefined;
   const customFields = useMemo(() => settings?.customFields ?? [], [settings?.customFields]);
   // What each field will be filled as: your remembered choice, else your own field matched by keyword, else detection.
-  const choices = useMemo(() => resolveChoices(fields, remembered, customFields), [fields, remembered, customFields]);
+  const choices = useMemo(
+    () => resolveChoices(fields, remembered, customFields, learned),
+    [fields, remembered, customFields, learned],
+  );
+  /** A field settled by wording you taught DummyDrop on other sites (not by this site's own memory). */
+  const isLearned = useCallback(
+    (tf: TrackedField): boolean =>
+      !remembered?.[tf.field.fingerprint] &&
+      matchCustomField(tf, customFields) === null &&
+      learnedFor(tf, learned) !== null,
+    [remembered, customFields, learned],
+  );
 
   // `seen` remembers which fields were already offered for default-ticking, so a field the
   // user unticks is not re-ticked on the next scan. Kept in state (not a ref) so updates stay pure.
@@ -169,6 +185,13 @@ export function PopupApp({ env, variant = 'popup' }: { env: PopupEnv; variant?: 
       // Back to plain detection is stored as "no choice", unless one of your fields would otherwise claim the field.
       const backToDetected = type === tf.field.detection.type && matchCustomField(tf, customFields) === null;
       void env.sites.setChoice(siteKey, tf.field.fingerprint, backToDetected ? null : type);
+      // Teach the wording, so other sites with the same words are recognised without asking. Only choices made
+      // for fields DummyDrop was unsure about are taught; taking a choice back forgets it.
+      const wording = wordingKey(tf.field.label);
+      if (wording && !isCustomChoice(type)) {
+        const teach = unsure(tf) && !backToDetected && type !== 'unknown' ? type : null;
+        void env.learned.update((l) => recordChoice(l, siteKey, wording, teach));
+      }
       setOutcomes((o) => Object.fromEntries(Object.entries(o).filter(([k]) => k !== tf.key)));
       setSelected((prev) => {
         const next = new Set(prev);
@@ -177,7 +200,7 @@ export function PopupApp({ env, variant = 'popup' }: { env: PopupEnv; variant?: 
         return next;
       });
     },
-    [env.sites, siteKey, setSelected, customFields],
+    [env.sites, env.learned, siteKey, setSelected, customFields],
   );
 
   // ---- actions ----
@@ -491,6 +514,7 @@ export function PopupApp({ env, variant = 'popup' }: { env: PopupEnv; variant?: 
               checked={selected.has(tf.key)}
               type={effectiveType(tf, choices)}
               remembered={Boolean(remembered?.[tf.field.fingerprint])}
+              learned={isLearned(tf)}
               customFields={customFields}
               outcome={outcomes[tf.key]}
               hovered={hoverKey === tf.key}

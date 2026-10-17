@@ -3,7 +3,7 @@ import ReactDOM from 'react-dom/client';
 import { PORT_NAME, type FromFrame, type ToFrame } from '../../src/core/messaging/protocol';
 import type { FramePort } from '../../src/core/messaging/tab';
 import { FrameSession, type PortLike } from '../../src/core/scanner';
-import { memoryKV, SettingsStore, SitesStore } from '../../src/core/storage';
+import { memoryKV, SettingsStore, LearnedStore, SitesStore } from '../../src/core/storage';
 import { PopupApp } from '../../src/popup/App';
 import type { PopupEnv } from '../../src/popup/env';
 import '../../src/styles/app.css';
@@ -86,6 +86,7 @@ iframe.addEventListener('load', () => {
     },
     settings: new SettingsStore(kv),
     sites: new SitesStore(kv),
+    learned: new LearnedStore(kv),
     openOptions: () => undefined,
     panel: { supported: true, open: () => Promise.resolve(), close: () => Promise.resolve(false) },
     closeSelf: () => undefined,

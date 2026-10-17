@@ -1,7 +1,7 @@
 import { browser } from 'wxt/browser';
 import { chromeTabApi, type TabApi } from '../core/messaging';
 import type { FloatingCommandName, WhoAmIReply } from '../floating/messages';
-import { chromeKV, SettingsStore, SitesStore } from '../core/storage';
+import { chromeKV, LearnedStore, SettingsStore, SitesStore } from '../core/storage';
 
 export interface TabInfo {
   id: number;
@@ -32,6 +32,8 @@ export interface PopupEnv {
   tabApi: TabApi;
   settings: SettingsStore;
   sites: SitesStore;
+  /** Field wording learned from choices made on other sites. */
+  learned: LearnedStore;
   /** Open settings, optionally at a section (for example `access`). */
   openOptions(section?: string): void;
   /** Per-site access to iframes from other origins (optional host permission, asked on click). */
@@ -107,6 +109,7 @@ export function createChromeEnv(variant: Variant = 'popup'): PopupEnv {
     tabApi: chromeTabApi,
     settings: new SettingsStore(chromeKV),
     sites: new SitesStore(chromeKV),
+    learned: new LearnedStore(chromeKV),
     openOptions: (section) => {
       if (section) void browser.tabs.create({ url: chrome.runtime.getURL(`/options.html#${section}`) });
       else void browser.runtime.openOptionsPage();

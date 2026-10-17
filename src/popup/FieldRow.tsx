@@ -16,6 +16,8 @@ interface Props {
   /** Type that will be used (manual/remembered choice, your own field by keyword, else detected). */
   type: FieldChoice;
   remembered: boolean;
+  /** Recognised from wording you taught DummyDrop on other sites. */
+  learned: boolean;
   customFields: readonly CustomField[];
   outcome: RowOutcome | undefined;
   hovered: boolean;
@@ -160,6 +162,7 @@ function FieldRowImpl({
   checked,
   type,
   remembered,
+  learned,
   customFields,
   outcome,
   hovered,
@@ -213,7 +216,7 @@ function FieldRowImpl({
               <Confidence
                 value={field.detection.confidence}
                 type={type}
-                manual={remembered || type !== field.detection.type}
+                manual={remembered || learned || type !== field.detection.type}
               />
             )}
             <span className="truncate">{kindMeta(tf)}</span>
@@ -227,6 +230,14 @@ function FieldRowImpl({
               </span>
             )}
             {field.hasValue && <span className="rounded bg-surface-2 px-1">Has value</span>}
+            {learned && (
+              <span
+                className="rounded bg-surface-2 px-1"
+                title="Recognised from choices you made for the same wording on other sites"
+              >
+                Learned
+              </span>
+            )}
             {remembered && (
               <span className="rounded bg-surface-2 px-1" title="Your choice is remembered for this site">
                 Saved

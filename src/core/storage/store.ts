@@ -8,7 +8,8 @@ import {
   type SiteMemory,
   type Settings,
 } from './schema';
-import { FLOATING_POSITION_KEY } from './keys';
+import { FLOATING_POSITION_KEY, LEARNED_KEY } from './keys';
+import { normalizeLearned, type Learned } from './learned';
 import type { FieldChoice } from '../types';
 
 /** Minimal key-value surface (chrome.storage.local in production, a Map in tests). */
@@ -85,6 +86,7 @@ export class SettingsStore {
       await this.kv.remove(SETTINGS_KEY);
       await this.kv.remove(SITES_KEY);
       await this.kv.remove(FLOATING_POSITION_KEY);
+      await this.kv.remove(LEARNED_KEY);
       return normalizeSettings(DEFAULT_SETTINGS);
     });
   }
@@ -130,6 +132,32 @@ export class SitesStore {
   subscribe(cb: (m: SiteMemory) => void): () => void {
     return this.kv.subscribe((key, value) => {
       if (key === SITES_KEY) cb(normalizeSites(value));
+    });
+  }
+}
+
+/** Field wording learned from the user's choices across sites. */
+export class LearnedStore {
+  private readonly queue = new Queue();
+  constructor(private readonly kv: KV) {}
+
+  async load(): Promise<Learned> {
+    return normalizeLearned(await this.kv.get(LEARNED_KEY));
+  }
+
+  /** Read the latest memory, apply `change`, write it back. */
+  update(change: (current: Learned) => Learned): Promise<Learned> {
+    return this.queue.run(async () => {
+      const next = normalizeLearned(change(normalizeLearned(await this.kv.get(LEARNED_KEY))));
+      if (Object.keys(next).length === 0) await this.kv.remove(LEARNED_KEY);
+      else await this.kv.set(LEARNED_KEY, next);
+      return next;
+    });
+  }
+
+  subscribe(cb: (l: Learned) => void): () => void {
+    return this.kv.subscribe((key, value) => {
+      if (key === LEARNED_KEY) cb(normalizeLearned(value));
     });
   }
 }

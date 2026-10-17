@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
   normalizeSettings,
+  type Learned,
+  type LearnedStore,
   type Settings,
   type SettingsStore,
   type SiteMemory,
@@ -50,6 +52,20 @@ export function useSites(store: SitesStore) {
     };
   }, [store]);
   return memory;
+}
+
+export function useLearned(store: LearnedStore) {
+  const [learned, setLearned] = useState<Learned>({});
+  useEffect(() => {
+    let alive = true;
+    void store.load().then((l) => alive && setLearned(l));
+    const off = store.subscribe((l) => alive && setLearned(l));
+    return () => {
+      alive = false;
+      off();
+    };
+  }, [store]);
+  return learned;
 }
 
 /** Apply the chosen theme to <html>; "system" leaves the OS preference in charge. */

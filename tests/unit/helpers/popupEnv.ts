@@ -2,7 +2,7 @@ import { vi } from 'vitest';
 import { PORT_NAME, type FromFrame, type ToFrame } from '../../../src/core/messaging/protocol';
 import type { FramePort, TabApi } from '../../../src/core/messaging/tab';
 import { FrameSession, type PortLike } from '../../../src/core/scanner';
-import { memoryKV, SettingsStore, SitesStore, type KV } from '../../../src/core/storage';
+import { LearnedStore, memoryKV, SettingsStore, SitesStore, type KV } from '../../../src/core/storage';
 import type { PopupEnv, TabEvent, TabInfo } from '../../../src/popup/env';
 
 function linkedPorts() {
@@ -112,6 +112,7 @@ export function createTestEnv(
     tabApi,
     settings: new SettingsStore(kv),
     sites: new SitesStore(kv),
+    learned: new LearnedStore(kv),
     openOptions,
     panel: { supported: true, open: panelOpen, close: () => Promise.resolve(opts.closePanelWorks === true) },
     closeSelf,

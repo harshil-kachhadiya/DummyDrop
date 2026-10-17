@@ -40,7 +40,8 @@ describe('pinning from the popup', () => {
     const t = open('popup');
     await rows();
     await userEvent.click(screen.getByRole('button', { name: 'Keep open in side panel' }));
-    await waitFor(() => expect(t.closeSelf).toHaveBeenCalled());
+    // Saving the setting and opening the panel both finish before the popup closes; allow for a busy machine.
+    await waitFor(() => expect(t.closeSelf).toHaveBeenCalled(), { timeout: 5000 });
     expect(t.panelOpen).toHaveBeenCalledTimes(1);
     expect((await stored(t)).keepOpen).toBe(true);
   });

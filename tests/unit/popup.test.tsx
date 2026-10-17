@@ -1,6 +1,7 @@
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
+import { memoryKV } from '../../src/core/storage';
 import { PopupApp } from '../../src/popup/App';
 import { createTestEnv, ONBOARDED, type TestEnv } from './helpers/popupEnv';
 
@@ -518,5 +519,55 @@ describe('verification code helper', () => {
     await user.type(screen.getByLabelText('Verification code'), '654321{enter}');
     expect((await screen.findAllByText('Verification code entered')).length).toBeGreaterThan(0);
     expect(byId('o').value).toBe('654321');
+  });
+});
+
+describe('learning wording across sites', () => {
+  const UNSURE = `<label for="s">Staff ref</label><input id="s" name="zzz_unknown_77" aria-label="Staff ref">`;
+
+  it('learns a choice made on two sites and applies it on a third, ticked and labelled', async () => {
+    const kv = memoryKV({ 'dd:settings': ONBOARDED });
+    const user = userEvent.setup();
+
+    for (const host of ['a.example.com', 'b.example.org']) {
+      current = createTestEnv({ html: UNSURE, url: `https://${host}/form`, kv, settings: ONBOARDED });
+      const ui = render(<PopupApp env={current.env} />);
+      await rows();
+      expect(within(row('Staff ref')).queryByText('Learned')).not.toBeInTheDocument();
+      await user.selectOptions(within(row('Staff ref')).getByRole('combobox'), 'city');
+      await waitFor(async () => expect(Object.keys((await kv.get('dd:sites')) as object)).toContain(host));
+      current.destroy();
+      ui.unmount();
+      document.body.innerHTML = '';
+    }
+    expect(await kv.get('dd:learned')).toEqual({ 'staff ref': { city: ['a.example.com', 'b.example.org'] } });
+
+    current = createTestEnv({ html: UNSURE, url: 'https://c.example.net/form', kv, settings: ONBOARDED });
+    render(<PopupApp env={current.env} />);
+    await rows();
+    const r = row('Staff ref');
+    expect(within(r).getByText('Learned')).toBeInTheDocument();
+    expect(within(r).getByRole('checkbox')).toBeChecked();
+    expect(within(r).getByRole('button', { name: /Type for Staff ref: City/ })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /Fill selected/ }));
+    await screen.findByTestId('toast');
+    expect(byId('s').value).toMatch(/^[A-Za-z ]+$/);
+    // Nothing was written for site C: the lesson came from other sites.
+    expect(Object.keys((await kv.get('dd:sites')) as object)).not.toContain('c.example.net');
+  });
+
+  it('forgets a lesson when the choice is taken back', async () => {
+    const kv = memoryKV({ 'dd:settings': ONBOARDED, 'dd:learned': { 'staff ref': { city: ['x.com', 'y.com'] } } });
+    current = createTestEnv({ html: UNSURE, url: 'https://c.example.net/form', kv, settings: ONBOARDED });
+    render(<PopupApp env={current.env} />);
+    await rows();
+    const user = userEvent.setup();
+    await user.click(within(row('Staff ref')).getByRole('button', { name: /Type for Staff ref/ }));
+    await user.selectOptions(within(row('Staff ref')).getByRole('combobox'), 'state');
+    await waitFor(async () =>
+      expect((await kv.get('dd:learned')) as object).toEqual({
+        'staff ref': { city: ['x.com', 'y.com'], state: ['c.example.net'] },
+      }),
+    );
   });
 });
