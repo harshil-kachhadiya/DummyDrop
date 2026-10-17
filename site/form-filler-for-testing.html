@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Form Filler for QA Testing | DummyDrop</title>
+    <meta name="description" content="How to fill web forms with test data without typing it by hand: what a good form filler should do, and how DummyDrop handles validation, undo and safety." />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta name="author" content="Harshil Kachhadiya" />
+    <meta name="application-name" content="DummyDrop" />
+    
+    <link rel="canonical" href="https://dummydrop.extention.in/form-filler-for-testing.html" />
+    <link rel="sitemap" type="application/xml" href="sitemap.xml" />
+    <meta name="theme-color" content="#5b5bd6" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#14151a" media="(prefers-color-scheme: dark)" />
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="DummyDrop" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:title" content="Form Filler for QA Testing | DummyDrop" />
+    <meta property="og:description" content="How to fill web forms with test data without typing it by hand: what a good form filler should do, and how DummyDrop handles validation, undo and safety." />
+    <meta property="og:url" content="https://dummydrop.extention.in/form-filler-for-testing.html" />
+    <meta property="og:image" content="https://dummydrop.extention.in/assets/og-image.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="DummyDrop: a free form filler and test data generator for Chrome, Edge and Brave."
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Form Filler for QA Testing | DummyDrop" />
+    <meta name="twitter:description" content="How to fill web forms with test data without typing it by hand: what a good form filler should do, and how DummyDrop handles validation, undo and safety." />
+    <meta name="twitter:image" content="https://dummydrop.extention.in/assets/og-image.png" />
+    <meta
+      name="twitter:image:alt"
+      content="DummyDrop: a free form filler and test data generator for Chrome, Edge and Brave."
+    />
+    <link rel="icon" href="assets/icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="assets/styles.css" />
+    <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Person",
+      "@id": "https://dummydrop.extention.in/#publisher",
+      "name": "Harshil Kachhadiya",
+      "url": "https://dummydrop.extention.in/"
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://dummydrop.extention.in/#website",
+      "url": "https://dummydrop.extention.in/",
+      "name": "DummyDrop",
+      "description": "Free browser extension that fills only the form fields you choose with realistic dummy data.",
+      "inLanguage": "en",
+      "publisher": {
+        "@id": "https://dummydrop.extention.in/#publisher"
+      }
+    },
+    {
+      "@type": "Article",
+      "@id": "https://dummydrop.extention.in/form-filler-for-testing.html#webpage",
+      "url": "https://dummydrop.extention.in/form-filler-for-testing.html",
+      "name": "Form Filler for QA Testing | DummyDrop",
+      "description": "How to fill web forms with test data without typing it by hand: what a good form filler should do, and how DummyDrop handles validation, undo and safety.",
+      "isPartOf": {
+        "@id": "https://dummydrop.extention.in/#website"
+      },
+      "inLanguage": "en",
+      "dateModified": "2026-10-17",
+      "headline": "A form filler for testing: fill only the fields you choose",
+      "image": [
+        "https://dummydrop.extention.in/assets/og-image.png"
+      ],
+      "datePublished": "2026-10-17",
+      "author": {
+        "@id": "https://dummydrop.extention.in/#publisher"
+      },
+      "publisher": {
+        "@id": "https://dummydrop.extention.in/#publisher"
+      },
+      "mainEntityOfPage": "https://dummydrop.extention.in/form-filler-for-testing.html",
+      "about": {
+        "@id": "https://dummydrop.extention.in/#app"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://dummydrop.extention.in/form-filler-for-testing.html#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://dummydrop.extention.in/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Guides",
+          "item": "https://dummydrop.extention.in/guides.html"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "Form filler for testing",
+          "item": "https://dummydrop.extention.in/form-filler-for-testing.html"
+        }
+      ]
+    }
+  ]
+}
+</script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="wrap header-row">
+        <a class="brand" href="index.html">
+          <img src="assets/icon.svg" width="32" height="32" alt="" />
+          <span>DummyDrop</span>
+        </a>
+        <nav aria-label="Main">
+          <ul class="nav">
+            <li><a href="index.html">Home</a></li>
+            <li><a href="how-it-works.html">How it works</a></li>
+            <li><a href="getting-started.html">Get started</a></li>
+            <li><a href="guides.html" aria-current="page">Guides</a></li>
+            <li><a href="permissions.html">Permissions</a></li>
+            <li><a href="privacy.html">Privacy</a></li>
+            <li><a href="terms.html">Terms</a></li>
+            <li><a href="support.html">Support</a></li>
+          </ul>
+        </nav>
+      </div>
+    </header>
+    <nav class="crumbs wrap" aria-label="Breadcrumb"><ol><li><a href="index.html">Home</a></li><li><a href="guides.html">Guides</a></li><li aria-current="page">Form filler for testing</li></ol></nav>
+    <main id="main"><div class="page-head">
+  <div class="wrap">
+    <p class="eyebrow">Guide</p>
+    <h1>A form filler for testing: fill only the fields you choose</h1>
+    <p class="lead">
+      Typing fake names, phone numbers and card numbers into the same sign-up form for the tenth time is slow and
+      error-prone. Here is what a good form filler should do for testers and developers, and how DummyDrop does it.
+    </p>
+    <p class="updated">Updated 17 October 2026 &middot; DummyDrop version 1.3.0</p>
+  </div>
+</div>
+
+<div class="wrap page-body has-toc">
+  <nav class="toc" aria-label="On this page">
+    <h2>On this page</h2>
+    <ol>
+      <li><a href="#problem">The problem</a></li>
+      <li><a href="#checklist">What a good form filler does</a></li>
+      <li><a href="#how">How DummyDrop does each</a></li>
+      <li><a href="#workflow">A five-step QA workflow</a></li>
+      <li><a href="#tips">Tips</a></li>
+      <li><a href="#limits">What no form filler can do</a></li>
+    </ol>
+  </nav>
+
+  <div class="prose">
+    <h2 id="problem">The problem with filling test forms by hand</h2>
+    <p>
+      Testing a sign-up, checkout or onboarding flow means filling the same fields again and again. Typing values by
+      hand wastes time and invites mistakes: a phone number with nine digits, an email the validator rejects, a date in
+      the wrong format. Browser autofill is built for your real details, so it is the wrong tool when you want throwaway
+      data, and many &ldquo;random data&rdquo; fillers fill everything, ignore validation, or even submit the form for
+      you.
+    </p>
+
+    <h2 id="checklist">What a good test-data form filler does</h2>
+    <ol>
+      <li><strong>Lets you choose.</strong> It fills only the fields you pick, and leaves the rest alone.</li>
+      <li>
+        <strong>Produces valid data.</strong> Values pass the field's own rules: length, pattern, range, required.
+      </li>
+      <li>
+        <strong>Understands the field.</strong> It recognises a phone number, a postal code or a date of birth from the
+        label, name and placeholder, not only from the input type.
+      </li>
+      <li>
+        <strong>Registers with frameworks.</strong> A value that looks filled but is empty inside a React or Vue form is
+        a bug waiting to happen.
+      </li>
+      <li><strong>Never submits.</strong> Submitting is your decision.</li>
+      <li><strong>Can undo.</strong> One click restores exactly what was there.</li>
+      <li>
+        <strong>Stays safe.</strong> Card fields get test numbers only, and sign-in fields are not touched by accident.
+      </li>
+      <li><strong>Stays private.</strong> Nothing about your pages or data leaves your machine.</li>
+    </ol>
+
+    <h2 id="how">How DummyDrop does each</h2>
+    <ul>
+      <li>
+        <strong>Choose.</strong> DummyDrop lists every field it finds, with its detected type and a confidence
+        indicator. You tick what to fill; <em>Fill selected</em> touches only those. Hovering a row outlines the field
+        on the page. See <a href="how-it-works.html#choose">Choosing fields</a>.
+      </li>
+      <li>
+        <strong>Valid data.</strong> 31 kinds of data, each valid for its type. DummyDrop respects
+        <code>maxlength</code>, <code>minlength</code>, <code>pattern</code>, <code>min</code>, <code>max</code>,
+        <code>step</code> and <code>required</code>, and when no valid value fits it skips the field and says why.
+      </li>
+      <li>
+        <strong>Understands the field.</strong> It weighs the input type, name, id, placeholder, label,
+        <code>autocomplete</code> and nearby text, in English, common Hinglish and short forms such as <code>mob</code>,
+        <code>pin</code> and <code>dob</code>. When it is unsure it asks, and remembers your answer for that site.
+      </li>
+      <li>
+        <strong>Frameworks.</strong> It sets values the way a browser does and fires the focus, input, change and blur
+        events, so forms built with React or Vue register them.
+      </li>
+      <li><strong>No submit.</strong> A fill only writes into fields.</li>
+      <li>
+        <strong>Undo.</strong> <em>Undo last fill</em> restores the exact previous values, until you reload the page.
+      </li>
+      <li>
+        <strong>Safe.</strong> Test card numbers only, with a one-time warning (see
+        <a href="test-card-numbers.html">test card numbers</a>). Sign-in and banking-login fields start unticked.
+      </li>
+      <li>
+        <strong>Private.</strong> No server, account or analytics. Read the <a href="privacy.html">Privacy Policy</a>.
+      </li>
+    </ul>
+
+    <h2 id="workflow">A five-step QA workflow</h2>
+    <ol>
+      <li>
+        <strong>Open DummyDrop on the form.</strong> Click its icon or press <kbd>Alt+Shift+F</kbd>. It scans the page,
+        including iframes and forms that load later.
+      </li>
+      <li>
+        <strong>Review the list.</strong> Check the detected types. Fix any unsure row with its type menu, and untick
+        fields you want to leave empty for a negative test.
+      </li>
+      <li>
+        <strong>Fill selected.</strong> Look at the result message: <em>Filled 7 of 9</em> tells you how many fields
+        took a value, and each skipped field shows its reason.
+      </li>
+      <li><strong>Submit and observe.</strong> Press the form's own button. DummyDrop never does it for you.</li>
+      <li>
+        <strong>Reset or repeat.</strong> Press <em>Undo last fill</em>, or fill again for a different identity. For a
+        regression suite, make a <a href="getting-started.html#profile">profile</a> and press <kbd>Alt+Shift+G</kbd> to fill
+        every field with it, without opening anything.
+      </li>
+    </ol>
+
+    <h2 id="tips">Tips for better test data</h2>
+    <ul>
+      <li>
+        <strong>Keep the safe email domains.</strong> The default list is <code>example.com</code>, <code>example.org</code> and <code>test.com</code>. Reserved example domains such
+        as <code>example.com</code> do not belong to a real mailbox owner.
+      </li>
+      <li>
+        <strong>Set the country first.</strong> Names, phone numbers, postal codes and addresses follow it
+        (India, United States, United Kingdom, Canada and Australia).
+      </li>
+      <li>
+        <strong>Use your own values for boundary cases.</strong> Save the longest name or the odd postal code you need
+        under <em>My values</em> and choose <em>My values</em> for that type.
+      </li>
+      <li>
+        <strong>Add your own fields.</strong> For something DummyDrop has no type for, such as an employee ID, add a
+        field of your own with keywords so every matching field is filled.
+      </li>
+      <li>
+        <strong>Keep it open.</strong> On long forms, pin DummyDrop to the side panel or the floating window so it stays
+        on screen while you work.
+      </li>
+    </ul>
+
+    <h2 id="limits">What no form filler can do</h2>
+    <p>
+      A valid value can still be refused by a website's own server-side rules. Closed shadow DOM, canvas-drawn widgets
+      and PDF forms cannot be read by any extension, and iframes from other sites need one extra permission step. The
+      full list is in <a href="how-it-works.html#limits">What it cannot do</a>.
+    </p>
+
+    <div class="callout">
+      <strong>Keep reading</strong>
+      <p>
+        <a href="test-data-india.html">Indian test data for forms</a> &middot;
+        <a href="test-card-numbers.html">Test card numbers for checkouts</a> &middot;
+        <a href="how-it-works.html">How DummyDrop works</a> &middot; <a href="guides.html">All guides</a>
+      </p>
+    </div>
+  </div>
+</div></main>
+    <footer class="site-footer">
+      <div class="wrap footer-grid">
+        <div>
+          <p class="footer-brand">DummyDrop <span class="muted">version 1.3.0</span></p>
+          <p class="muted small">
+            Fill only the form fields you choose, with realistic dummy data. Free to use. No account, no analytics, no
+            network calls.
+          </p>
+        </div>
+        <nav aria-label="Footer">
+          <ul class="footer-links">
+            <li><a href="guides.html">Guides</a></li>
+            <li><a href="privacy.html">Privacy Policy</a></li>
+            <li><a href="terms.html">Terms of Use</a></li>
+            <li><a href="permissions.html">Permissions</a></li>
+            <li><a href="support.html">Support</a></li>
+          </ul>
+        </nav>
+      </div>
+      <div class="wrap">
+        <p class="muted small legal-line">
+          &copy; 2026 Harshil Kachhadiya. All rights reserved. DummyDrop is not affiliated with, endorsed by or sponsored
+          by Google, Microsoft or Brave. Product and company names belong to their owners.
+        </p>
+      </div>
+    </footer>
+  </body>
+</html>

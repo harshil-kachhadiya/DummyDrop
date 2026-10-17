@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { buildSite, NAV, readFacts, staleFiles } from '../../scripts/build-site.mjs';
+import { buildSite, NAV, PAGES, readFacts, staleFiles } from '../../scripts/build-site.mjs';
 import { FIELD_LABELS } from '../../src/core/fieldTypes';
 import { FIELD_TYPES } from '../../src/core/types';
 
@@ -12,7 +12,7 @@ import { FIELD_TYPES } from '../../src/core/types';
 const site = buildSite();
 const facts = readFacts();
 const config = JSON.parse(fs.readFileSync('site-src/config.json', 'utf8')) as Record<string, string>;
-const pageSlugs = [...NAV.map((n) => n.slug), '404'];
+const pageSlugs = [...PAGES, '404'];
 
 const html = (slug: string): string => String(site.get(`${slug}.html`));
 const doc = (slug: string): Document => new DOMParser().parseFromString(html(slug), 'text/html');
@@ -109,6 +109,7 @@ describe('links', () => {
     'developer.chrome.com',
     'www.rfc-editor.org',
     'chromewebstore.google.com',
+    'vercel.com',
   ]);
 
   it('every internal link and anchor resolves', () => {
@@ -148,7 +149,10 @@ describe('links', () => {
   it('loads nothing from other origins and runs no scripts', () => {
     for (const slug of pageSlugs) {
       const d = doc(slug);
-      expect(d.querySelectorAll('script, iframe, object, embed, form, video, audio'), slug).toHaveLength(0);
+      expect(
+        d.querySelectorAll('script:not([type="application/ld+json"]), iframe, object, embed, form, video, audio'),
+        slug,
+      ).toHaveLength(0);
       for (const el of d.querySelectorAll('[src], link[href]')) {
         const ref = el.getAttribute('src') ?? el.getAttribute('href') ?? '';
         if (el.tagName === 'LINK' && el.getAttribute('rel') === 'canonical') continue;
@@ -263,7 +267,7 @@ describe('claims match the extension', () => {
       expect(text(slug), slug).toContain(`Last updated: ${longDate(config.updated as string)}`);
     }
     expect(text('privacy')).toContain('does not collect, transmit or sell any data');
-    expect(text('privacy')).toContain('GitHub Pages');
+    expect(text('privacy')).toContain('hosted on Vercel');
     for (const slug of pageSlugs) {
       expect(html(slug), slug).not.toMatch(/@[a-z0-9-]+\.[a-z]{2,}|mailto:/i);
       expect(html(slug), slug).not.toMatch(/silvertouch/i);

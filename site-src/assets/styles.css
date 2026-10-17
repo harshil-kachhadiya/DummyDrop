@@ -182,6 +182,33 @@ a:hover {
   font-weight: 600;
 }
 
+/* Breadcrumbs */
+.crumbs {
+  padding-top: 14px;
+  padding-bottom: 4px;
+  font-size: 0.9rem;
+}
+.crumbs ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--muted);
+}
+.crumbs li {
+  margin: 0;
+}
+.crumbs li + li::before {
+  content: '\203A';
+  margin: 0 8px;
+  color: var(--muted);
+}
+.crumbs a {
+  color: var(--muted);
+}
+
 /* Typography */
 h1,
 h2,

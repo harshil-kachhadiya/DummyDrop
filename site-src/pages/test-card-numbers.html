@@ -1,0 +1,121 @@
+<!--meta {"title": "Test Card Numbers for Checkout Testing", "description": "The well-known payment-processor test card numbers DummyDrop uses in checkout forms, what a test card is for, and why a one-time warning appears first.", "type": "article", "parent": "guides", "crumb": "Test card numbers", "headline": "Test card numbers for checkout testing"} -->
+<div class="page-head">
+  <div class="wrap">
+    <p class="eyebrow">Guide</p>
+    <h1>Test card numbers for checkout testing</h1>
+    <p class="lead">
+      A checkout form will not let you continue with a made-up number: card numbers carry a checksum. Payment providers
+      publish test numbers for exactly this. This page lists the ones DummyDrop uses and explains how to use them
+      safely.
+    </p>
+    <p class="updated">Updated {{updatedLong}} &middot; DummyDrop version {{version}}</p>
+  </div>
+</div>
+
+<div class="wrap page-body has-toc">
+  <nav class="toc" aria-label="On this page">
+    <h2>On this page</h2>
+    <ol>
+      <li><a href="#what">What a test card is</a></li>
+      <li><a href="#numbers">The numbers DummyDrop uses</a></li>
+      <li><a href="#details">Expiry and CVV</a></li>
+      <li><a href="#warning">The one-time warning</a></li>
+      <li><a href="#rules">Rules of thumb</a></li>
+      <li><a href="#questions">Questions people ask</a></li>
+    </ol>
+  </nav>
+
+  <div class="prose">
+    <h2 id="what">What a test card is</h2>
+    <p>
+      A test card number passes the standard card checksum (the Luhn check), so a form accepts it, but it is not a real
+      account. Payment providers document such numbers for their sandbox or test mode, where a checkout can be run end
+      to end without moving money. Outside a sandbox, a test number is simply declined.
+    </p>
+
+    <h2 id="numbers">The numbers DummyDrop uses</h2>
+    <p>
+      DummyDrop picks one of these {{cardCount}} well-known numbers for each fill. They are widely published in payment
+      documentation and are not anyone's card.
+    </p>
+    <div class="table-wrap" role="region" aria-label="Test card numbers" tabindex="0">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Brand</th>
+            <th scope="col">Test number</th>
+          </tr>
+        </thead>
+        <tbody>
+          {{cardRows}}
+        </tbody>
+      </table>
+    </div>
+    <p>
+      All have 16 digits and a 3-digit security code, so they fit the length limits of most checkout fields. DummyDrop
+      writes the number with spaces, with dashes or as plain digits, whichever the field accepts.
+    </p>
+
+    <h2 id="details">Expiry and CVV</h2>
+    <p>
+      The card expiry is always a future month and year, written the way the field asks (for example
+      <code>08/29</code>), and the CVV has 3 digits. A <em>Card expiry</em> field that is a month picker gets a valid
+      future month.
+    </p>
+
+    <h2 id="warning">The one-time warning</h2>
+    <p>
+      The first time DummyDrop is about to fill a card field it shows a notice: only test card numbers are used, they
+      are meant for sandbox and staging checkouts, and they will not work for real payments. Cancel fills nothing. After
+      you confirm once, it does not ask again.
+    </p>
+
+    <h2 id="rules">Rules of thumb</h2>
+    <ul>
+      <li>Use test numbers only in a sandbox, staging or test-mode checkout.</li>
+      <li>
+        Prefer the list in your payment provider's own documentation when it names specific numbers for specific
+        outcomes, such as a declined card; DummyDrop's numbers are general-purpose.
+      </li>
+      <li>
+        If you need one particular number, save it under <em>My values</em> for <em>Card number</em>. DummyDrop checks
+        it against the card checksum first.
+      </li>
+      <li>Never enter a real card number into a form you are testing.</li>
+    </ul>
+
+    <h2 id="questions">Questions people ask</h2>
+    <h3>Is it safe to use these numbers?</h3>
+    <p>
+      They identify no account and are published in many payment providers' documentation, so using them in a test
+      checkout exposes nothing. The risk is the other way round: typing a <em>real</em> card into a form you are
+      testing. DummyDrop never does that, because it only ever generates test numbers.
+    </p>
+    <h3>Why does my checkout still decline the card?</h3>
+    <p>
+      Test numbers only succeed against a payment provider's sandbox or test mode. A live store will decline them, and
+      some sandboxes accept only specific numbers for specific outcomes, or need extra steps such as a one-time code.
+      Check your provider's testing guide for the exact numbers.
+    </p>
+    <h3>How do I test a declined or failed payment?</h3>
+    <p>
+      Providers publish particular numbers that trigger a decline, a fraud check or an authentication step. Save the one
+      you need under <em>My values</em> for <em>Card number</em> and choose <em>My values</em> as the data source;
+      DummyDrop will fill it as you typed it, after checking the checksum.
+    </p>
+    <h3>Does DummyDrop store or send the card number?</h3>
+    <p>
+      No. The number is generated on your device, written into the field you ticked, and not saved. Nothing is sent
+      anywhere. The <a href="privacy.html">Privacy Policy</a> lists everything DummyDrop handles.
+    </p>
+
+    <div class="callout">
+      <strong>Keep reading</strong>
+      <p>
+        <a href="form-filler-for-testing.html">A form filler for QA testing</a> &middot;
+        <a href="test-data-india.html">Indian test data for forms</a> &middot;
+        <a href="how-it-works.html#safety">Safety rules</a> &middot; <a href="guides.html">All guides</a>
+      </p>
+    </div>
+  </div>
+</div>

@@ -5,7 +5,17 @@ import globals from 'globals';
 
 export default tseslint.config(
   {
-    ignores: ['.output', '.output-e2e', '.wxt', 'node_modules', 'test-page', 'test-results', 'playwright-report'],
+    ignores: [
+      '.output',
+      '.output-e2e',
+      '.wxt',
+      'node_modules',
+      'test-page',
+      'test-results',
+      'playwright-report',
+      'dummydrop-*',
+      'site',
+    ],
   },
   js.configs.recommended,
   ...tseslint.configs.recommended,

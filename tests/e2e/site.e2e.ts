@@ -10,7 +10,20 @@ import { expect, test, type Page } from '@playwright/test';
  * themes, a working skip link and FAQ. Set DD_SHOTS=<folder> to also save screenshots of every page.
  */
 const SITE = path.resolve('site');
-const PAGES = ['index', 'how-it-works', 'getting-started', 'permissions', 'privacy', 'terms', 'support', '404'];
+const PAGES = [
+  'index',
+  'how-it-works',
+  'getting-started',
+  'guides',
+  'form-filler-for-testing',
+  'test-data-india',
+  'test-card-numbers',
+  'permissions',
+  'privacy',
+  'terms',
+  'support',
+  '404',
+];
 const TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
   '.css': 'text/css; charset=utf-8',

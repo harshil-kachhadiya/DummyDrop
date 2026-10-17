@@ -144,7 +144,7 @@ test('generate store screenshots', async ({ ext, open, popupFor, optionsPage }) 
   await shell.setViewportSize({ width: 440, height: 280 });
   const icon = fs.readFileSync(path.resolve('store/icon-128.png')).toString('base64');
   await shell.setContent(`<body style="margin:0;width:440px;height:280px;overflow:hidden;background:linear-gradient(135deg,#5b5bd6,#3d3da8);color:#fff;font-family:system-ui,'Segoe UI',sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center">
-    <img src="data:image/png;base64,${icon}" width="84" height="84" />
+    <img src="data:image/png;base64,${icon}" width="72" height="72" />
     <div style="font-size:38px;font-weight:700;margin-top:14px;letter-spacing:-0.02em">DummyDrop</div>
     <div style="font-size:16px;margin-top:6px;opacity:.9">Fill only the fields you choose<br/>with realistic, valid dummy data</div>
   </body>`);
@@ -194,4 +194,22 @@ test('generate floating window screenshot', async ({ ext, open }) => {
     </div>
   </body>`);
   await shell.screenshot({ path: path.join(OUT, '06-floating-window.png') });
+});
+
+test('generate social sharing image', async ({ ext }) => {
+  const shell = await ext.context.newPage();
+  const icon = fs.readFileSync(path.resolve('store/icon-128.png')).toString('base64');
+  const shot = fs.readFileSync(path.resolve('store/screenshots/01-choose-fields.png')).toString('base64');
+  await shell.setViewportSize({ width: 1200, height: 630 });
+  await shell.setContent(`<!doctype html><body style="margin:0;width:1200px;height:630px;overflow:hidden;background:linear-gradient(135deg,#5b5bd6,#3a3aa6);color:#fff;font-family:system-ui,'Segoe UI',sans-serif;position:relative">
+    <div style="position:absolute;left:64px;top:92px;width:440px">
+      <div style="display:flex;align-items:center;gap:20px"><img src="data:image/png;base64,${icon}" width="72" height="72" /><div style="font-size:50px;font-weight:750;letter-spacing:-0.02em">DummyDrop</div></div>
+      <div style="font-size:38px;font-weight:700;line-height:1.18;margin-top:34px;letter-spacing:-0.02em">Free form filler &amp; test data generator</div>
+      <div style="font-size:23px;line-height:1.4;margin-top:20px;opacity:.92">Fill only the fields you choose, with realistic, valid data.</div>
+      <div style="font-size:19px;margin-top:26px;opacity:.85">Chrome &middot; Edge &middot; Brave &middot; Offline &middot; No tracking</div>
+    </div>
+    <img src="data:image/png;base64,${shot}" style="position:absolute;left:520px;top:118px;width:640px;height:400px;border-radius:18px;box-shadow:0 30px 70px rgba(10,10,50,.45)" />
+  </body>`);
+  fs.mkdirSync('site-src/assets', { recursive: true });
+  await shell.screenshot({ path: path.resolve('site-src/assets/og-image.png') });
 });

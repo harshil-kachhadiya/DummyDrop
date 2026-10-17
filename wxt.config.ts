@@ -13,12 +13,14 @@ export default defineConfig({
   // __DD_E2E__ is true only in the test build, where the floating window's shadow root is left open so tests can look inside.
   vite: () => ({ plugins: [tailwindcss()], define: { __DD_E2E__: JSON.stringify(e2e) } }),
   manifest: {
-    name: 'DummyDrop',
+    // The store reads these two: keep them in step with store/listing.md.
+    name: 'DummyDrop: Form Filler & Test Data Generator',
     description:
-      'Scan a page for form fields and fill only the ones you pick with realistic, validation-safe dummy data. 100% offline.',
-    version: '1.2.1',
+      'Auto-fill forms with realistic test data. Pick which fields to fill, undo anytime. For QA and developers. Offline, no tracking.',
+    version: '1.3.0',
     // Minimal permissions. See README for the justification of each.
     // sidePanel: lets the user keep DummyDrop open beside the page (no site access, no install warning).
+    action: { default_title: 'DummyDrop' },
     permissions: ['activeTab', 'storage', 'scripting', 'sidePanel'],
     // Asked only when the user clicks "Allow access" for an iframe from another site.
     // One pattern covering http and https: Chrome only accepts requests (such as `*://host/*`) that sit inside it.

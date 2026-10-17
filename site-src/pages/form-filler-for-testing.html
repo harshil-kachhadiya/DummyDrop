@@ -1,0 +1,155 @@
+<!--meta {"title": "Form Filler for QA Testing", "description": "How to fill web forms with test data without typing it by hand: what a good form filler should do, and how DummyDrop handles validation, undo and safety.", "type": "article", "parent": "guides", "crumb": "Form filler for testing", "headline": "A form filler for testing: fill only the fields you choose"} -->
+<div class="page-head">
+  <div class="wrap">
+    <p class="eyebrow">Guide</p>
+    <h1>A form filler for testing: fill only the fields you choose</h1>
+    <p class="lead">
+      Typing fake names, phone numbers and card numbers into the same sign-up form for the tenth time is slow and
+      error-prone. Here is what a good form filler should do for testers and developers, and how DummyDrop does it.
+    </p>
+    <p class="updated">Updated {{updatedLong}} &middot; DummyDrop version {{version}}</p>
+  </div>
+</div>
+
+<div class="wrap page-body has-toc">
+  <nav class="toc" aria-label="On this page">
+    <h2>On this page</h2>
+    <ol>
+      <li><a href="#problem">The problem</a></li>
+      <li><a href="#checklist">What a good form filler does</a></li>
+      <li><a href="#how">How DummyDrop does each</a></li>
+      <li><a href="#workflow">A five-step QA workflow</a></li>
+      <li><a href="#tips">Tips</a></li>
+      <li><a href="#limits">What no form filler can do</a></li>
+    </ol>
+  </nav>
+
+  <div class="prose">
+    <h2 id="problem">The problem with filling test forms by hand</h2>
+    <p>
+      Testing a sign-up, checkout or onboarding flow means filling the same fields again and again. Typing values by
+      hand wastes time and invites mistakes: a phone number with nine digits, an email the validator rejects, a date in
+      the wrong format. Browser autofill is built for your real details, so it is the wrong tool when you want throwaway
+      data, and many &ldquo;random data&rdquo; fillers fill everything, ignore validation, or even submit the form for
+      you.
+    </p>
+
+    <h2 id="checklist">What a good test-data form filler does</h2>
+    <ol>
+      <li><strong>Lets you choose.</strong> It fills only the fields you pick, and leaves the rest alone.</li>
+      <li>
+        <strong>Produces valid data.</strong> Values pass the field's own rules: length, pattern, range, required.
+      </li>
+      <li>
+        <strong>Understands the field.</strong> It recognises a phone number, a postal code or a date of birth from the
+        label, name and placeholder, not only from the input type.
+      </li>
+      <li>
+        <strong>Registers with frameworks.</strong> A value that looks filled but is empty inside a React or Vue form is
+        a bug waiting to happen.
+      </li>
+      <li><strong>Never submits.</strong> Submitting is your decision.</li>
+      <li><strong>Can undo.</strong> One click restores exactly what was there.</li>
+      <li>
+        <strong>Stays safe.</strong> Card fields get test numbers only, and sign-in fields are not touched by accident.
+      </li>
+      <li><strong>Stays private.</strong> Nothing about your pages or data leaves your machine.</li>
+    </ol>
+
+    <h2 id="how">How DummyDrop does each</h2>
+    <ul>
+      <li>
+        <strong>Choose.</strong> DummyDrop lists every field it finds, with its detected type and a confidence
+        indicator. You tick what to fill; <em>Fill selected</em> touches only those. Hovering a row outlines the field
+        on the page. See <a href="how-it-works.html#choose">Choosing fields</a>.
+      </li>
+      <li>
+        <strong>Valid data.</strong> {{typeCount}} kinds of data, each valid for its type. DummyDrop respects
+        <code>maxlength</code>, <code>minlength</code>, <code>pattern</code>, <code>min</code>, <code>max</code>,
+        <code>step</code> and <code>required</code>, and when no valid value fits it skips the field and says why.
+      </li>
+      <li>
+        <strong>Understands the field.</strong> It weighs the input type, name, id, placeholder, label,
+        <code>autocomplete</code> and nearby text, in English, common Hinglish and short forms such as <code>mob</code>,
+        <code>pin</code> and <code>dob</code>. When it is unsure it asks, and remembers your answer for that site.
+      </li>
+      <li>
+        <strong>Frameworks.</strong> It sets values the way a browser does and fires the focus, input, change and blur
+        events, so forms built with React or Vue register them.
+      </li>
+      <li><strong>No submit.</strong> A fill only writes into fields.</li>
+      <li>
+        <strong>Undo.</strong> <em>Undo last fill</em> restores the exact previous values, until you reload the page.
+      </li>
+      <li>
+        <strong>Safe.</strong> Test card numbers only, with a one-time warning (see
+        <a href="test-card-numbers.html">test card numbers</a>). Sign-in and banking-login fields start unticked.
+      </li>
+      <li>
+        <strong>Private.</strong> No server, account or analytics. Read the <a href="privacy.html">Privacy Policy</a>.
+      </li>
+    </ul>
+
+    <h2 id="workflow">A five-step QA workflow</h2>
+    <ol>
+      <li>
+        <strong>Open DummyDrop on the form.</strong> Click its icon or press {{shortcutOpen}}. It scans the page,
+        including iframes and forms that load later.
+      </li>
+      <li>
+        <strong>Review the list.</strong> Check the detected types. Fix any unsure row with its type menu, and untick
+        fields you want to leave empty for a negative test.
+      </li>
+      <li>
+        <strong>Fill selected.</strong> Look at the result message: <em>Filled 7 of 9</em> tells you how many fields
+        took a value, and each skipped field shows its reason.
+      </li>
+      <li><strong>Submit and observe.</strong> Press the form's own button. DummyDrop never does it for you.</li>
+      <li>
+        <strong>Reset or repeat.</strong> Press <em>Undo last fill</em>, or fill again for a different identity. For a
+        regression suite, make a <a href="getting-started.html#profile">profile</a> and press {{shortcutFill}} to fill
+        every field with it, without opening anything.
+      </li>
+    </ol>
+
+    <h2 id="tips">Tips for better test data</h2>
+    <ul>
+      <li>
+        <strong>Keep the safe email domains.</strong> The default list is {{safeDomains}}. Reserved example domains such
+        as <code>example.com</code> do not belong to a real mailbox owner.
+      </li>
+      <li>
+        <strong>Set the country first.</strong> Names, phone numbers, postal codes and addresses follow it
+        ({{localeList}}).
+      </li>
+      <li>
+        <strong>Use your own values for boundary cases.</strong> Save the longest name or the odd postal code you need
+        under <em>My values</em> and choose <em>My values</em> for that type.
+      </li>
+      <li>
+        <strong>Add your own fields.</strong> For something DummyDrop has no type for, such as an employee ID, add a
+        field of your own with keywords so every matching field is filled.
+      </li>
+      <li>
+        <strong>Keep it open.</strong> On long forms, pin DummyDrop to the side panel or the floating window so it stays
+        on screen while you work.
+      </li>
+    </ul>
+
+    <h2 id="limits">What no form filler can do</h2>
+    <p>
+      A valid value can still be refused by a website's own server-side rules. Closed shadow DOM, canvas-drawn widgets
+      and PDF forms cannot be read by any extension, and iframes from other sites need one extra permission step. The
+      full list is in <a href="how-it-works.html#limits">What it cannot do</a>.
+    </p>
+
+    <div class="callout">
+      <strong>Keep reading</strong>
+      <p>
+        <a href="test-data-india.html">Indian test data for forms</a> &middot;
+        <a href="test-card-numbers.html">Test card numbers for checkouts</a> &middot;
+        <a href="how-it-works.html">How DummyDrop works</a> &middot; <a href="guides.html">All guides</a>
+      </p>
+    </div>
+  </div>
+</div>

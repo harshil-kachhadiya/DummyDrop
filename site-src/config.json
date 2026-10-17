@@ -1,9 +1,10 @@
 {
   "name": "DummyDrop",
   "publisher": "Harshil Kachhadiya",
-  "siteUrl": "https://harshil-kachhadiya.github.io/dummydrop-site/",
+  "siteUrl": "https://dummydrop.extention.in/",
   "issuesUrl": "https://github.com/harshil-kachhadiya/dummydrop-site/issues",
   "newIssueUrl": "https://github.com/harshil-kachhadiya/dummydrop-site/issues/new",
   "storeUrl": "",
-  "updated": "2026-10-11"
+  "published": "2026-10-17",
+  "updated": "2026-10-17"
 }

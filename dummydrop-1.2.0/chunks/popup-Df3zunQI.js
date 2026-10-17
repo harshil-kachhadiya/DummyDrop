@@ -1,1 +1,0 @@
-import{S as e,gt as t,ht as n,mt as r}from"./app-VZNo5_Iu.js";import{n as i,t as a}from"./env-1C1gPOrL.js";var o=t(n(),1),s=t(r(),1),c=e();document.body.classList.add(`popup`),s.createRoot(document.getElementById(`root`)).render((0,c.jsx)(o.StrictMode,{children:(0,c.jsx)(i,{env:a()})}));

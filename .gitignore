@@ -8,3 +8,4 @@ test-results
 .env
 .output-e2e
 tests/e2e/real-world-report.json
+dummydrop-*/

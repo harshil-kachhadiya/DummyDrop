@@ -16,6 +16,9 @@ export interface SiteFacts {
   cards: { brand: string; number: string }[];
 }
 export const NAV: NavItem[];
+export const EXTRA: NavItem[];
+/** Every indexable page, in order. */
+export const PAGES: string[];
 export function readFacts(): SiteFacts;
 /** Every file in the built site, keyed by relative path. */
 export function buildSite(): Map<string, string | Buffer>;

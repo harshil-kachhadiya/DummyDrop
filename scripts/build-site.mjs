@@ -1,5 +1,5 @@
 /**
- * Builds the DummyDrop website (site-src/ -> site/): plain HTML and CSS, no scripts, no third-party requests.
+ * Builds the DummyDrop website (site-src/ -> site/): plain HTML and CSS, no JavaScript, no third-party requests.
  *
  *   node scripts/build-site.mjs           write site/
  *   node scripts/build-site.mjs --check   exit 1 if site/ is out of date
@@ -11,6 +11,16 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import {
+  absoluteUrl,
+  breadcrumbHtml,
+  breadcrumbTrail,
+  buildGraph,
+  jsonLdScript,
+  robotsTxt,
+  sitemapXml,
+  vercelConfig,
+} from './site-seo.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (...p) => {
@@ -23,11 +33,25 @@ export const NAV = [
   { slug: 'index', label: 'Home' },
   { slug: 'how-it-works', label: 'How it works' },
   { slug: 'getting-started', label: 'Get started' },
+  { slug: 'guides', label: 'Guides' },
   { slug: 'permissions', label: 'Permissions' },
   { slug: 'privacy', label: 'Privacy' },
   { slug: 'terms', label: 'Terms' },
   { slug: 'support', label: 'Support' },
 ];
+
+/** Guides reached from the Guides page (not in the main navigation). */
+export const EXTRA = [
+  { slug: 'form-filler-for-testing', label: 'Form filler for testing' },
+  { slug: 'test-data-india', label: 'Indian test data' },
+  { slug: 'test-card-numbers', label: 'Test card numbers' },
+];
+
+/** Every indexable page, then the 404 page. */
+export const PAGES = [...NAV.map((n) => n.slug), ...EXTRA.map((e) => e.slug)];
+
+const BRANDS = { visa: 'Visa', mastercard: 'Mastercard', discover: 'Discover' };
+const groupCard = (n) => n.replace(/(\d{4})(?=\d)/g, '$1 ');
 
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
@@ -144,6 +168,10 @@ function variables(config, facts) {
     shortcutFill: `<kbd>${facts.shortcutFill}</kbd>`,
     installAction,
     installNote,
+    cardRows: facts.cards
+      .map((c) => `<tr><td>${BRANDS[c.brand] ?? c.brand}</td><td><code>${groupCard(c.number)}</code></td></tr>`)
+      .join('\n'),
+    cardCount: String(facts.cards.length),
   };
 }
 
@@ -172,26 +200,41 @@ export function buildSite() {
   const layout = read('site-src', 'layout.html');
   const out = new Map();
 
-  const pages = [...NAV.map((n) => n.slug), '404'];
+  const labels = Object.fromEntries([...NAV, ...EXTRA].map((n) => [n.slug, n.label]));
+  const imageUrl = `${vars.siteUrl}assets/og-image.png`;
+  const pages = [...PAGES, '404'];
   for (const slug of pages) {
     const { meta, body } = parsePage(slug);
     const file = `${slug}.html`;
     const nav = NAV.map(
       (n) =>
-        `<li><a href="${n.slug === 'index' ? 'index.html' : `${n.slug}.html`}"${n.slug === slug ? ' aria-current="page"' : ''}>${n.label}</a></li>`,
+        `<li><a href="${n.slug === 'index' ? 'index.html' : `${n.slug}.html`}"${n.slug === slug || (meta.parent && n.slug === meta.parent) ? ' aria-current="page"' : ''}>${n.label}</a></li>`,
     ).join('\n            ');
-    const pageTitle = slug === 'index' ? meta.title : `${meta.title} | ${config.name}`;
+    const title = fill(meta.title, vars, `${file} title`);
+    const description = fill(meta.description, vars, `${file} description`);
+    const pageTitle = title.includes(config.name) ? title : `${title} | ${config.name}`;
+    const filled = fill(body, vars, file);
+    const trail = breadcrumbTrail(slug, meta, labels);
+    const graph =
+      slug === '404'
+        ? null
+        : buildGraph({ slug, meta, config, facts, body: filled, trail, title: pageTitle, description, imageUrl });
     const html = fill(
       layout,
       {
         ...vars,
-        pageTitle: esc(fill(pageTitle, vars, `${file} title`)),
-        pageDescription: esc(fill(meta.description, vars, `${file} description`)),
-        canonical: slug === '404' ? vars.siteUrl : `${vars.siteUrl}${slug === 'index' ? '' : file}`,
+        pageTitle: esc(pageTitle),
+        pageDescription: esc(description),
+        canonical: slug === '404' ? vars.siteUrl : absoluteUrl(vars.siteUrl, slug),
+        robots: slug === '404' ? 'noindex, follow' : 'index, follow, max-image-preview:large, max-snippet:-1',
+        ogType: meta.type === 'article' ? 'article' : 'website',
+        ogImage: imageUrl,
+        jsonld: graph ? jsonLdScript(graph) : '',
+        breadcrumbs: breadcrumbHtml(trail),
         // A 404 page is served from whatever path was requested, so its relative links need a base.
         base: slug === '404' ? `<base href="${vars.siteUrl}" />\n    ` : '',
         nav,
-        content: fill(body, vars, file),
+        content: filled,
       },
       'layout',
     );
@@ -205,13 +248,19 @@ export function buildSite() {
   const shots = path.join(root, 'store', 'screenshots');
   for (const f of fs.readdirSync(shots)) out.set(`assets/screenshots/${f}`, fs.readFileSync(path.join(shots, f)));
 
-  const urls = NAV.map((n) => `${vars.siteUrl}${n.slug === 'index' ? '' : `${n.slug}.html`}`);
   out.set(
     'sitemap.xml',
-    `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls
-      .map((u) => `  <url><loc>${u}</loc><lastmod>${config.updated}</lastmod></url>`)
-      .join('\n')}\n</urlset>\n`,
+    sitemapXml(
+      PAGES.map((slug) => ({
+        loc: absoluteUrl(vars.siteUrl, slug),
+        lastmod: config.updated,
+        changefreq: slug === 'index' ? 'weekly' : 'monthly',
+        priority: slug === 'index' ? '1.0' : slug === 'privacy' || slug === 'terms' ? '0.3' : '0.8',
+      })),
+    ),
   );
+  out.set('robots.txt', robotsTxt(vars.siteUrl));
+  out.set('vercel.json', vercelConfig());
   // Tells GitHub Pages not to run the files through Jekyll (nothing here needs it).
   out.set('.nojekyll', '');
   return out;
