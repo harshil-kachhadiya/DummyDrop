@@ -37,6 +37,7 @@ const opts: GeneratorOptions = {
   emailDomains: ['example.com'],
   password: DEFAULT_PASSWORD_RULES,
   now: NOW,
+  fillUnknown: true,
 };
 const identity = generateIdentity(new Rng(5), opts);
 
@@ -167,7 +168,7 @@ describe('choosing what a field is filled as', () => {
   it('includes your fields in Fill all, and never treats one as a card field', () => {
     const fields = track(`<label for="e">Employee number</label><input id="e" />`);
     const choices = resolveChoices(fields, undefined, [emp]);
-    expect([...fillAllKeys(fields, choices)]).toEqual([fields[0]!.key]);
+    expect([...fillAllKeys(fields, choices, false)]).toEqual([fields[0]!.key]);
     expect(targetsCardFields(fields, new Set([fields[0]!.key]), choices)).toBe(false);
   });
 });

@@ -75,7 +75,11 @@ const SELF_DESCRIBING_INPUTS = new Set(['date', 'time', 'datetime-local', 'month
  * Keys for "Fill all": every field whose type is known, plus dropdowns, radio groups and
  * date/time pickers. Undetected text fields need a manual choice first.
  */
-export function fillAllKeys(fields: TrackedField[], choices: SiteChoices | undefined): Set<string> {
+export function fillAllKeys(
+  fields: TrackedField[],
+  choices: SiteChoices | undefined,
+  fillUnknown: boolean,
+): Set<string> {
   const keys = new Set<string>();
   for (const tf of fields) {
     const known = effectiveType(tf, choices) !== 'unknown';
@@ -84,7 +88,16 @@ export function fillAllKeys(fields: TrackedField[], choices: SiteChoices | undef
     const clearCheckbox =
       kind === 'checkbox' &&
       'checked' in decideCheckbox(`${tf.field.label} ${tf.field.name ?? ''}`, Boolean(tf.field.constraints.required));
-    if (known || kind === 'select' || kind === 'radio' || clearCheckbox || SELF_DESCRIBING_INPUTS.has(inputType)) {
+    // An undetected text/number field can be guessed too, unless the setting says to leave it skipped.
+    const guessable = fillUnknown && kind !== 'checkbox' && kind !== 'radio';
+    if (
+      known ||
+      guessable ||
+      kind === 'select' ||
+      kind === 'radio' ||
+      clearCheckbox ||
+      SELF_DESCRIBING_INPUTS.has(inputType)
+    ) {
       keys.add(tf.key);
     }
   }
@@ -96,7 +109,13 @@ export function activeProfile(settings: Settings): Profile | null {
 }
 
 export function generatorOptions(settings: Settings, now = Date.now()): GeneratorOptions {
-  return { locale: settings.locale, emailDomains: settings.emailDomains, password: settings.password, now };
+  return {
+    locale: settings.locale,
+    emailDomains: settings.emailDomains,
+    password: settings.password,
+    now,
+    fillUnknown: settings.unknownFieldFill !== 'skip',
+  };
 }
 
 /** Where a type's values come from for this fill. */

@@ -344,6 +344,13 @@ export function parseImport(text: string, now: number = Date.now()): ImportResul
     else err('settings.theme: use "system", "light" or "dark".');
   }
 
+  // a field DummyDrop can't identify
+  let unknownFieldFill: Settings['unknownFieldFill'] = 'random';
+  if (s.unknownFieldFill !== undefined) {
+    if (s.unknownFieldFill === 'random' || s.unknownFieldFill === 'skip') unknownFieldFill = s.unknownFieldFill;
+    else err('settings.unknownFieldFill: use "random" or "skip".');
+  }
+
   // remembered type choices
   const sites: SiteMemory = {};
   if (raw.sites !== undefined) {
@@ -377,6 +384,7 @@ export function parseImport(text: string, now: number = Date.now()): ImportResul
     activeProfileId,
     customFields,
     siteRules,
+    unknownFieldFill,
     theme,
   };
   return {

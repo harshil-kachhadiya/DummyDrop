@@ -246,14 +246,14 @@ describe('filling and undo', () => {
     expect(byId('e').value).toBe('');
   });
 
-  it('Fill all skips undetected fields instead of guessing', async () => {
+  it('Fill all guesses undetected fields with a generic value by default', async () => {
     open(FORM);
     await rows();
     await userEvent.click(screen.getByRole('button', { name: 'Select all' }));
     await userEvent.click(screen.getByRole('button', { name: 'Select none' }));
     await userEvent.click(screen.getByRole('button', { name: 'Fill all' }));
-    expect(await screen.findByTestId('toast')).toHaveTextContent('Filled 2 of 2');
-    expect(byName('fld_9').value).toBe('');
+    expect(await screen.findByTestId('toast')).toHaveTextContent('Filled 3 of 3');
+    expect(byName('fld_9').value).not.toBe('');
   });
 
   it('uses saved values per the data-source override', async () => {

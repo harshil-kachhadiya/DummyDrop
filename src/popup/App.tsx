@@ -176,8 +176,9 @@ export function PopupApp({ env, variant = 'popup' }: { env: PopupEnv; variant?: 
 
   // ---- actions ----
   const keysFor = useCallback(
-    (kind: FillKind): Set<string> => (kind === 'selected' ? new Set(selected) : fillAllKeys(fields, choices)),
-    [selected, fields, choices],
+    (kind: FillKind): Set<string> =>
+      kind === 'selected' ? new Set(selected) : fillAllKeys(fields, choices, settings?.unknownFieldFill !== 'skip'),
+    [selected, fields, choices, settings?.unknownFieldFill],
   );
 
   const run = useCallback(

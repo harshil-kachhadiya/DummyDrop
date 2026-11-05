@@ -24,6 +24,11 @@ const THEMES: { value: Theme; label: string }[] = [
   { value: 'dark', label: 'Dark' },
 ];
 
+const UNKNOWN_FIELD_OPTIONS: { value: Settings['unknownFieldFill']; label: string }[] = [
+  { value: 'random', label: 'Fill with a random value' },
+  { value: 'skip', label: 'Skip it' },
+];
+
 export function GeneralCard({ settings, save }: { settings: Settings; save: SaveFn }) {
   return (
     <Card id="general" title="General" description="Where generated data comes from, and how DummyDrop looks.">
@@ -58,6 +63,23 @@ export function GeneralCard({ settings, save }: { settings: Settings; save: Save
             onChange={(v) => save((s) => void (s.theme = v))}
           />
         </div>
+      </div>
+      <div className="mt-5">
+        <p className="m-0 mb-1.5 text-[13px] font-medium" id="unknown-field-label">
+          A field DummyDrop can't identify
+        </p>
+        <Segmented
+          name="unknown-field-fill"
+          label="A field DummyDrop can't identify"
+          value={settings.unknownFieldFill}
+          options={UNKNOWN_FIELD_OPTIONS}
+          onChange={(v) => save((s) => void (s.unknownFieldFill = v))}
+        />
+        <p className="m-0 mt-1.5 max-w-[520px] text-xs leading-relaxed text-muted">
+          {settings.unknownFieldFill === 'random'
+            ? "Fields DummyDrop couldn't recognise still get filled, with a value sized to fit the field, instead of being left for you to choose a type."
+            : "Fields DummyDrop couldn't recognise are left skipped until you choose a type for them."}
+        </p>
       </div>
       <label className="mt-5 flex cursor-pointer items-start gap-3">
         <input

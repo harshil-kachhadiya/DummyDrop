@@ -74,6 +74,8 @@ export interface Settings {
   openStyle: OpenStyle;
   /** Floating window: fade while the pointer is on a field row, so the field behind it can be seen. */
   floatingFade: boolean;
+  /** A field whose type DummyDrop couldn't detect: fill it with a plausible random value, or leave it skipped. */
+  unknownFieldFill: 'random' | 'skip';
 }
 
 /** Remembered manual type choices: hostname -> field fingerprint -> type. */
@@ -96,6 +98,7 @@ export const DEFAULT_SETTINGS: Settings = {
   keepOpen: false,
   openStyle: 'panel',
   floatingFade: true,
+  unknownFieldFill: 'random',
 };
 
 export const EMAIL_DOMAIN_PRESETS = { safe: SAFE_EMAIL_DOMAINS, common: COMMON_EMAIL_DOMAINS };
@@ -181,6 +184,7 @@ export function normalizeSettings(raw: unknown): Settings {
     keepOpen: bool(raw.keepOpen, false),
     openStyle: raw.openStyle === 'floating' ? 'floating' : 'panel',
     floatingFade: bool(raw.floatingFade, true),
+    unknownFieldFill: raw.unknownFieldFill === 'skip' ? 'skip' : 'random',
   };
 }
 

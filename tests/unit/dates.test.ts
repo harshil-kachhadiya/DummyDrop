@@ -28,6 +28,7 @@ const opts = (locale: Loc = 'IN'): GeneratorOptions => ({
   emailDomains: ['example.com'],
   password: DEFAULT_PASSWORD_RULES,
   now: NOW,
+  fillUnknown: true,
 });
 const ctx = (locale: Loc = 'IN') => ({
   identity: generateIdentity(new Rng(3), opts(locale)),
