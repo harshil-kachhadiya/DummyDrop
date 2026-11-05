@@ -20,6 +20,8 @@ export interface PlanInput {
   typeOf: (f: TrackedField) => FieldChoice;
   /** Saved custom values for a type, already ordered for this fill (undefined = dummy data). */
   customFor: (type: FieldChoice) => string[] | undefined;
+  /** A value recorded from a real fill for this exact field, if any — wins over everything else. */
+  recordedFor?: (f: TrackedField) => string | undefined;
   /** true when the user ticked the fields themselves ("Fill selected"). */
   explicit: boolean;
   identity: Identity;
@@ -34,7 +36,8 @@ export function planFill(input: PlanInput): Map<number, FillRequest> {
   for (const tf of input.fields) {
     if (!input.keys.has(tf.key)) continue;
     const type = input.typeOf(tf);
-    const custom = input.customFor(type);
+    const recorded = input.recordedFor?.(tf);
+    const custom = recorded !== undefined ? [recorded] : input.customFor(type);
     const item: FillItem = {
       id: tf.field.id,
       type: isCustomChoice(type) ? 'custom' : type,

@@ -101,6 +101,31 @@ export class FieldScanner {
     return this.entries.get(id)?.elements ?? [];
   }
 
+  /** The field's current value, for recording what the user typed/picked. Passwords are never read. */
+  readValue(id: string): string | null {
+    const entry = this.entries.get(id);
+    if (!entry) return null;
+    const { field, elements } = entry;
+    if (field.inputType === 'password') return null;
+    switch (field.kind) {
+      case 'checkbox':
+        return (elements[0] as HTMLInputElement).checked ? 'true' : 'false';
+      case 'radio': {
+        const checked = elements.find((e) => (e as HTMLInputElement).checked) as HTMLInputElement | undefined;
+        return checked ? (field.options?.find((o) => o.value === checked.value)?.label ?? checked.value) : null;
+      }
+      case 'select': {
+        const el = elements[0] as HTMLSelectElement;
+        const opt = field.options?.find((o) => o.value === el.value);
+        return opt && !opt.placeholder ? opt.label : null;
+      }
+      case 'contenteditable':
+        return ((elements[0] as HTMLElement).textContent ?? '').trim() || null;
+      default:
+        return (elements[0] as HTMLInputElement | HTMLTextAreaElement).value || null;
+    }
+  }
+
   /** Field id for an element inside (or the label of) a known control. */
   idForElement(el: Element | null): string | null {
     for (let node: Element | null = el; node; node = node.parentElement) {

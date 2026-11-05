@@ -101,7 +101,7 @@ export function ProfilesCard({ settings, save, now }: { settings: Settings; save
     const id = crypto.randomUUID();
     const name = uniqueName(`Profile ${profiles.length + 1}`, profiles);
     save((s) => {
-      s.profiles.push({ id, name, values: {} });
+      s.profiles.push({ id, name, values: {}, recorded: {} });
       if (s.activeProfileId === null) s.activeProfileId = id;
     });
     setSelectedId(id);
@@ -110,7 +110,7 @@ export function ProfilesCard({ settings, save, now }: { settings: Settings; save
   const duplicate = (p: Profile): void => {
     const id = crypto.randomUUID();
     const name = uniqueName(`${p.name} copy`, profiles);
-    save((s) => void s.profiles.push({ id, name, values: { ...p.values } }));
+    save((s) => void s.profiles.push({ id, name, values: { ...p.values }, recorded: { ...p.recorded } }));
     setSelectedId(id);
   };
 

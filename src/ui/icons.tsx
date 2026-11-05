@@ -139,6 +139,12 @@ export const PinIcon = (p: IconProps) => (
   </Svg>
 );
 
+export const RecordIcon = (p: IconProps) => (
+  <Svg {...p} fill="currentColor" stroke="none">
+    <circle cx="12" cy="12" r="7" />
+  </Svg>
+);
+
 export const PanelIcon = (p: IconProps) => (
   <Svg {...p}>
     <rect x="3" y="4" width="18" height="16" rx="2" />

@@ -11,7 +11,9 @@ export type ToFrame =
   | { t: 'highlight'; id: string | null }
   | { t: 'fill'; request: FillRequest }
   /** Restore the previous values of this frame's last fill. */
-  | { t: 'undo'; requestId: string };
+  | { t: 'undo'; requestId: string }
+  /** Read the current value of every field (recording mode), keyed by fingerprint. */
+  | { t: 'captureValues'; requestId: string };
 
 /** Frame -> popup. */
 export type FromFrame =
@@ -26,4 +28,5 @@ export type FromFrame =
   /** The user is hovering a field on the page (null = left it). */
   | { t: 'hover'; id: string | null }
   | { t: 'fill-result'; requestId: string; results: FillResult[] }
-  | { t: 'undo-result'; requestId: string; restored: number };
+  | { t: 'undo-result'; requestId: string; restored: number }
+  | { t: 'captured'; requestId: string; values: Record<string, string> };

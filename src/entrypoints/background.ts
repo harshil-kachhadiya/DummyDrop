@@ -40,14 +40,15 @@ async function fillAllWithActiveProfile(tab: { id?: number; url?: string }): Pro
     await session.start();
     await Promise.race([firstFields, new Promise((r) => setTimeout(r, FIRST_FIELDS_TIMEOUT_MS))]);
     const choices = resolveChoices(session.fields, remembered, settings.customFields);
-    const keys = fillAllKeys(session.fields, choices, settings.unknownFieldFill !== 'skip');
+    const profile = activeProfile(settings);
+    const keys = fillAllKeys(session.fields, choices, settings.unknownFieldFill !== 'skip', profile?.recorded);
     if (keys.size === 0) return void (await flash(tabId, '0', bad));
     const { summary } = await executeFill(session, {
       keys,
       explicit: false,
       settings,
       choices,
-      useProfile: activeProfile(settings) !== null,
+      useProfile: profile !== null,
     });
     await flash(tabId, String(summary.filled), summary.filled > 0 ? '#12703d' : bad);
   } catch {

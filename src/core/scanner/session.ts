@@ -73,6 +73,8 @@ export class FrameSession {
         const restored = this.engine.undoLast();
         port.postMessage({ t: 'undo-result', requestId: msg.requestId, restored });
         port.postMessage(this.fieldsMessage());
+      } else if (msg.t === 'captureValues') {
+        port.postMessage({ t: 'captured', requestId: msg.requestId, values: this.captureValues() });
       }
     });
     port.onDisconnect.addListener(() => {
@@ -83,6 +85,16 @@ export class FrameSession {
         this.highlighter.hide();
       }
     });
+  }
+
+  /** This frame's fields and their current values, keyed by fingerprint (empty/password values skipped). */
+  private captureValues(): Record<string, string> {
+    const out: Record<string, string> = {};
+    for (const field of this.scanner.scan()) {
+      const value = this.scanner.readValue(field.id);
+      if (value !== null && value !== '') out[field.fingerprint] = value;
+    }
+    return out;
   }
 
   private fieldsMessage(): FromFrame {

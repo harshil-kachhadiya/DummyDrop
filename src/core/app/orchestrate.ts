@@ -79,6 +79,7 @@ export function fillAllKeys(
   fields: TrackedField[],
   choices: SiteChoices | undefined,
   fillUnknown: boolean,
+  recorded?: Record<string, string>,
 ): Set<string> {
   const keys = new Set<string>();
   for (const tf of fields) {
@@ -90,9 +91,12 @@ export function fillAllKeys(
       'checked' in decideCheckbox(`${tf.field.label} ${tf.field.name ?? ''}`, Boolean(tf.field.constraints.required));
     // An undetected text/number field can be guessed too, unless the setting says to leave it skipped.
     const guessable = fillUnknown && kind !== 'checkbox' && kind !== 'radio';
+    // A field with a recorded value is always worth filling, however it was detected.
+    const hasRecorded = recorded?.[tf.field.fingerprint] !== undefined;
     if (
       known ||
       guessable ||
+      hasRecorded ||
       kind === 'select' ||
       kind === 'radio' ||
       clearCheckbox ||
@@ -187,11 +191,13 @@ export async function executeFill(session: TabSession, p: FillParams): Promise<F
   const opts = generatorOptions(p.settings);
   const identity = generateIdentity(new Rng(seed), opts);
   const profile = p.useProfile ? activeProfile(p.settings) : null;
+  const recordedProfile = activeProfile(p.settings);
   const plan = planFill({
     fields,
     keys: p.keys,
     typeOf: (f) => effectiveType(f, p.choices),
     customFor: (t) => customValuesFor(t, p.settings, p.override ?? 'settings', profile, seed),
+    recordedFor: recordedProfile ? (tf) => recordedProfile.recorded[tf.field.fingerprint] : undefined,
     explicit: p.explicit,
     identity,
     opts,
