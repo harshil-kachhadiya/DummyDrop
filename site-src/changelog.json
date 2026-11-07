@@ -10,7 +10,9 @@
       "Verification code helper: paste the code you received once and DummyDrop fills one field, or one character per box.",
       "Learns field wording across sites: after you set the same type for the same label on two sites, other sites with that label are recognised automatically.",
       "This What’s new notice, and a one-time, gentle review prompt after you have used DummyDrop ten times.",
-      "The two keyboard shortcuts now leave card fields alone until you have accepted the one-time card warning."
+      "The two keyboard shortcuts now leave card fields alone until you have accepted the one-time card warning.",
+      "Record mode: type values into a page once and save them on your active profile, so that exact field is filled with them next time.",
+      "A field DummyDrop cannot identify is now filled with a plausible value that fits its limits instead of being skipped. You can switch this back to “skip” in the settings."
     ]
   },
   {

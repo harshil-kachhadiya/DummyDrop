@@ -10,7 +10,15 @@ import {
   type DateFormat,
   type TimeFormat,
 } from './dates';
-import { generateLorem, generatePassword, type GeneratedType, type GeneratorOptions, type Identity } from './identity';
+import {
+  generateLorem,
+  generatePassword,
+  generateShortText,
+  generateWord,
+  type GeneratedType,
+  type GeneratorOptions,
+  type Identity,
+} from './identity';
 import { LOCALES } from './locales';
 import { compilePattern, synthesizeFromPattern } from './pattern';
 import { hashSeed, Rng } from './rng';
@@ -54,6 +62,7 @@ const TRUNCATABLE = new Set<FieldType>([
   'country',
   'firstName',
   'lastName',
+  'unknown',
 ]);
 
 /** Types that are never synthesized from a bare `pattern` (structure or checksum matters). */
@@ -210,8 +219,11 @@ function candidates(
       const min = c.minLength ?? 0;
       return [generateLorem(rng, Math.max(220, min + 20))];
     }
-    case 'unknown':
-      return [];
+    case 'unknown': {
+      // No detected type: a short, readable placeholder sized to the field's own limits.
+      const min = c.minLength ?? 0;
+      return [generateShortText(rng, Math.max(min, 8)), generateWord(rng), generateLorem(rng, Math.max(min + 20, 40))];
+    }
     default: {
       const s = v(type);
       return [s, s.toUpperCase(), s.toLowerCase()];
@@ -256,6 +268,9 @@ function produceNumber(spec: FieldSpec, ctx: ProduceContext, custom?: string): P
 
   let raw: string | undefined = custom;
   if (raw === undefined) {
+    if (type === 'unknown' && !ctx.opts.fillUnknown) {
+      return fail('Field type not recognised. Choose a type to fill it');
+    }
     if (type === 'unknown' || type === 'age') {
       const lo = min ?? (type === 'age' ? 21 : 1);
       const hi = max ?? Math.max(lo, type === 'age' ? 55 : lo + 99);
@@ -446,7 +461,8 @@ function produceText(spec: BuiltinSpec, ctx: ProduceContext, customValues?: stri
     else if (spec.inputType === 'url') type = 'website';
     else if (spec.inputType === 'tel') type = 'phone';
     else if (spec.inputType === 'password') type = 'password';
-    else return fail('Field type not recognised. Choose a type to fill it');
+    else if (!ctx.opts.fillUnknown) return fail('Field type not recognised. Choose a type to fill it');
+    // else: stays 'unknown' and falls through to a generic random placeholder below.
   }
   const label = FIELD_LABELS[type];
   const re = c.pattern !== undefined ? compilePattern(c.pattern) : null;

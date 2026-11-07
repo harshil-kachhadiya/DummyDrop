@@ -86,15 +86,22 @@ export function isDefaultSelected(tf: TrackedField, choices?: SiteChoices): bool
 
 /**
  * The next field a "fill the next field" shortcut should fill: the first one, in page order, that is empty, has a
- * known type (or one of your own) and is not a sign-in field, checkbox or radio group. Null when none is left.
+ * known type (or one of your own, or a guess when guessing is on) and is not a sign-in field, checkbox or radio group. Null when none is left.
  */
-export function nextFieldKey(fields: readonly TrackedField[], choices: SiteChoices | undefined): string | null {
+export function nextFieldKey(
+  fields: readonly TrackedField[],
+  choices: SiteChoices | undefined,
+  fillUnknown = false,
+  recorded?: Record<string, string>,
+): string | null {
   for (const tf of fields) {
     const { field } = tf;
     if (field.hasValue || field.risk) continue;
     if (field.kind === 'checkbox' || field.kind === 'radio') continue;
-    if (effectiveType(tf, choices) === 'unknown') continue;
-    return tf.key;
+    // Same rule as "Fill all": a known type, a recorded value, or a guess when the setting allows guessing.
+    const usable =
+      effectiveType(tf, choices) !== 'unknown' || fillUnknown || recorded?.[field.fingerprint] !== undefined;
+    if (usable) return tf.key;
   }
   return null;
 }
@@ -122,7 +129,12 @@ const SELF_DESCRIBING_INPUTS = new Set(['date', 'time', 'datetime-local', 'month
  * Keys for "Fill all": every field whose type is known, plus dropdowns, radio groups and
  * date/time pickers. Undetected text fields need a manual choice first.
  */
-export function fillAllKeys(fields: TrackedField[], choices: SiteChoices | undefined): Set<string> {
+export function fillAllKeys(
+  fields: TrackedField[],
+  choices: SiteChoices | undefined,
+  fillUnknown: boolean,
+  recorded?: Record<string, string>,
+): Set<string> {
   const keys = new Set<string>();
   for (const tf of fields) {
     const known = effectiveType(tf, choices) !== 'unknown';
@@ -131,7 +143,19 @@ export function fillAllKeys(fields: TrackedField[], choices: SiteChoices | undef
     const clearCheckbox =
       kind === 'checkbox' &&
       'checked' in decideCheckbox(`${tf.field.label} ${tf.field.name ?? ''}`, Boolean(tf.field.constraints.required));
-    if (known || kind === 'select' || kind === 'radio' || clearCheckbox || SELF_DESCRIBING_INPUTS.has(inputType)) {
+    // An undetected text/number field can be guessed too, unless the setting says to leave it skipped.
+    const guessable = fillUnknown && kind !== 'checkbox' && kind !== 'radio';
+    // A field with a recorded value is always worth filling, however it was detected.
+    const hasRecorded = recorded?.[tf.field.fingerprint] !== undefined;
+    if (
+      known ||
+      guessable ||
+      hasRecorded ||
+      kind === 'select' ||
+      kind === 'radio' ||
+      clearCheckbox ||
+      SELF_DESCRIBING_INPUTS.has(inputType)
+    ) {
       keys.add(tf.key);
     }
   }
@@ -151,6 +175,7 @@ export function generatorOptions(settings: Settings, now = Date.now()): Generato
     password: settings.password,
     ...(alias ? { emailAlias: alias } : {}),
     now,
+    fillUnknown: settings.unknownFieldFill !== 'skip',
   };
 }
 
@@ -225,12 +250,14 @@ export async function executeFill(session: TabSession, p: FillParams): Promise<F
   const opts = generatorOptions(p.settings);
   const identity = generateIdentity(new Rng(seed), opts);
   const profile = p.useProfile ? activeProfile(p.settings) : null;
+  const recordedProfile = activeProfile(p.settings);
   const plan = planFill({
     fields,
     keys: p.keys,
     typeOf: (f) => effectiveType(f, p.choices),
     customFor: (t) => customValuesFor(t, p.settings, p.override ?? 'settings', profile, seed),
     ...(p.overrides ? { overrides: p.overrides } : {}),
+    recordedFor: recordedProfile ? (tf) => recordedProfile.recorded[tf.field.fingerprint] : undefined,
     explicit: p.explicit,
     identity,
     opts,

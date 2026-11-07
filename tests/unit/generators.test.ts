@@ -34,6 +34,7 @@ const opts = (locale: LocaleId = 'IN', extra: Partial<GeneratorOptions> = {}): G
   emailDomains: ['example.com', 'example.org', 'test.com'],
   password: DEFAULT_PASSWORD_RULES,
   now: NOW,
+  fillUnknown: true,
   ...extra,
 });
 
@@ -253,9 +254,9 @@ const spec = (type: FieldType, inputType = 'text', constraints: FieldSpec['const
   constraints,
 });
 
-function produce(s: FieldSpec, seed: number, locale: LocaleId = 'IN') {
+function produce(s: FieldSpec, seed: number, locale: LocaleId = 'IN', extra: Partial<GeneratorOptions> = {}) {
   const rng = new Rng(seed);
-  const o = opts(locale);
+  const o = opts(locale, extra);
   return produceValue(s, { rng, opts: o, identity: generateIdentity(rng, o) });
 }
 
@@ -402,8 +403,15 @@ describe('produceValue constraints', () => {
     expect(plain.ok && ageFromDob(plain.value, NOW) >= 18).toBe(true);
   });
 
-  it('unknown text fields are skipped with a clear reason', () => {
-    const r = produce(spec('unknown', 'text'), 1);
+  it('unknown text fields get a generic value that fits the field by default', () => {
+    for (let i = 0; i < 200; i++) {
+      const r = produce(spec('unknown', 'text', { maxLength: 12 }), i);
+      expect(r.ok && r.value.length <= 12 && r.value.length > 0).toBe(true);
+    }
+  });
+
+  it('unknown text fields are skipped with a clear reason when fillUnknown is off', () => {
+    const r = produce(spec('unknown', 'text'), 1, 'IN', { fillUnknown: false });
     expect(r.ok).toBe(false);
     if (!r.ok) expect(r.reason).toMatch(/Choose a type/);
   });

@@ -28,6 +28,7 @@ import {
   BanIcon,
   DiceIcon,
   PinIcon,
+  RecordIcon,
   RefreshIcon,
   SearchIcon,
   SettingsIcon,
@@ -60,6 +61,7 @@ const HOVER_DELAY_MS = 50;
 
 export function PopupApp({ env, variant = 'popup' }: { env: PopupEnv; variant?: Variant }) {
   const { settings, update } = useSettings(env.settings);
+  const profile = settings ? activeProfile(settings) : null;
   const sites = useSites(env.sites);
   const learned = useLearned(env.learned);
   useTheme(settings?.theme);
@@ -208,8 +210,11 @@ export function PopupApp({ env, variant = 'popup' }: { env: PopupEnv; variant?: 
 
   // ---- actions ----
   const keysFor = useCallback(
-    (kind: FillKind): Set<string> => (kind === 'selected' ? new Set(selected) : fillAllKeys(fields, choices)),
-    [selected, fields, choices],
+    (kind: FillKind): Set<string> =>
+      kind === 'selected'
+        ? new Set(selected)
+        : fillAllKeys(fields, choices, settings?.unknownFieldFill !== 'skip', profile?.recorded),
+    [selected, fields, choices, settings?.unknownFieldFill, profile?.recorded],
   );
 
   const run = useCallback(
@@ -301,6 +306,48 @@ export function PopupApp({ env, variant = 'popup' }: { env: PopupEnv; variant?: 
     },
     [settings, fields, keysFor, choices, run],
   );
+
+  // ---- recording: capture what the user types into the page, into the active profile ----
+  const [recording, setRecording] = useState(false);
+  const toggleRecording = useCallback(() => {
+    if (!recording) {
+      if (!profile) {
+        showToast({
+          tone: 'none',
+          headline: 'Choose a profile first',
+          detail: 'Recording saves into the active profile.',
+        });
+        return;
+      }
+      setRecording(true);
+      showToast({
+        tone: 'info',
+        headline: 'Recording started',
+        detail: 'Fill in the page yourself, then stop recording.',
+      });
+      return;
+    }
+    setRecording(false);
+    const s = getSession();
+    const p = profile;
+    if (!s || !p) return;
+    void s.captureValues().then((values) => {
+      const n = Object.keys(values).length;
+      if (n === 0) {
+        showToast({ tone: 'none', headline: 'Nothing was recorded', detail: 'No fields had a value on the page.' });
+        return;
+      }
+      void update((draft) => {
+        const dp = draft.profiles.find((x) => x.id === p.id);
+        if (dp) dp.recorded = { ...dp.recorded, ...values };
+      });
+      showToast({
+        tone: 'success',
+        headline: `Saved ${n} ${n === 1 ? 'value' : 'values'}`,
+        detail: `Added to “${p.name}”.`,
+      });
+    });
+  }, [recording, profile, getSession, update, showToast]);
 
   const undo = useCallback(async () => {
     const s = getSession();
@@ -439,7 +486,6 @@ export function PopupApp({ env, variant = 'popup' }: { env: PopupEnv; variant?: 
   }
 
   const notice = pendingNotice(settings, env.version, env.reviewUrl);
-  const profile = activeProfile(settings);
   const ready = status.kind === 'ready';
   const hasFields = ready && fields.length > 0;
   // Actions only make sense while loading/scanning or once fields exist (no dead buttons on error/empty/blocked screens).
@@ -723,6 +769,22 @@ export function PopupApp({ env, variant = 'popup' }: { env: PopupEnv; variant?: 
                   title={profile ? `Fill everything with “${profile.name}”` : 'Choose a profile first'}
                 >
                   Fill profile
+                </Button>
+                <Button
+                  size="sm"
+                  variant={recording ? 'danger' : 'secondary'}
+                  disabled={!ready || (!recording && !profile)}
+                  onClick={toggleRecording}
+                  title={
+                    recording
+                      ? 'Stop recording and save what you typed into the profile'
+                      : profile
+                        ? `Record what you fill in by hand into “${profile.name}”`
+                        : 'Choose a profile first'
+                  }
+                >
+                  <RecordIcon size={12} />
+                  {recording ? 'Stop recording' : 'Record'}
                 </Button>
               </div>
             ) : (

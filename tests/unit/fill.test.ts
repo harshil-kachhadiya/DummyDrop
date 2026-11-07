@@ -36,6 +36,7 @@ const opts: GeneratorOptions = {
   emailDomains: ['example.com'],
   password: DEFAULT_PASSWORD_RULES,
   now: NOW,
+  fillUnknown: true,
 };
 const identity: Identity = generateIdentity(new Rng(7), opts);
 
@@ -51,13 +52,13 @@ function setup(html: string) {
   };
   const run = (
     items: { name: string; type?: FieldType; explicit?: boolean; custom?: string[] }[],
-    seed = 1,
+    overrides: { seed?: number; fillUnknown?: boolean } = {},
   ): FillResult[] => {
     const req: FillRequest = {
       requestId: 'r1',
-      seed,
+      seed: overrides.seed ?? 1,
       identity,
-      opts,
+      opts: overrides.fillUnknown === undefined ? opts : { ...opts, fillUnknown: overrides.fillUnknown },
       items: items.map<FillItem>((i) => ({
         id: idOf(i.name),
         type: i.type ?? 'unknown',
@@ -221,9 +222,15 @@ describe('FillEngine: skipping and safety', () => {
     expect(el<HTMLInputElement>('input').value).toBe('');
   });
 
-  it('skips unrecognised text fields with guidance', () => {
+  it('fills an unrecognised text field with a generic value by default', () => {
     const { run } = setup('<input name="fld_1">');
-    expect(run([{ name: 'fld_1' }])[0]?.reason).toMatch(/Choose a type/);
+    expect(run([{ name: 'fld_1' }])[0]).toMatchObject({ status: 'filled' });
+    expect(el<HTMLInputElement>('input').value).not.toBe('');
+  });
+
+  it('skips unrecognised text fields with guidance when fillUnknown is off', () => {
+    const { run } = setup('<input name="fld_1">');
+    expect(run([{ name: 'fld_1' }], { fillUnknown: false })[0]?.reason).toMatch(/Choose a type/);
   });
 
   it('skips risky fields unless the user explicitly ticked them', () => {
@@ -327,7 +334,7 @@ describe('FillEngine: selects, radios, checkboxes, contenteditable', () => {
         <label><input type="radio" name="c" value="e"> Email</label>
         <label><input type="radio" name="c" value="p"> Phone</label>
         <label><input type="radio" name="c" value="o"> Other</label></fieldset>`);
-      run([{ name: 'Contact by' }], seed);
+      run([{ name: 'Contact by' }], { seed });
       const checked = document.querySelectorAll<HTMLInputElement>('input:checked');
       expect(checked).toHaveLength(1);
       expect(checked[0]?.value).not.toBe('o');
@@ -388,7 +395,7 @@ describe('undo', () => {
     const { run, engine } = setup('<input name="email" type="email" value="a@b.co"><input name="fld_1">');
     run([{ name: 'email', type: 'email' }]);
     const filled = el<HTMLInputElement>('[name=email]').value;
-    run([{ name: 'fld_1' }]); // skipped: unknown type, nothing changed
+    run([{ name: 'fld_1' }], { fillUnknown: false }); // skipped: unknown type, nothing changed
     expect(engine.undoCount).toBe(1);
     expect(engine.undoLast()).toBe(1);
     expect(el<HTMLInputElement>('[name=email]').value).toBe('a@b.co');

@@ -23,6 +23,8 @@ export interface GeneratorOptions {
   emailAlias?: string;
   /** Reference "now" in ms. Injected so tests are reproducible. */
   now: number;
+  /** A field whose type couldn't be detected gets a plausible random value instead of being skipped. */
+  fillUnknown: boolean;
 }
 
 export const DEFAULT_PASSWORD_RULES: PasswordRules = {
@@ -41,6 +43,7 @@ export const DEFAULT_GENERATOR_OPTIONS: GeneratorOptions = {
   emailDomains: SAFE_EMAIL_DOMAINS,
   password: DEFAULT_PASSWORD_RULES,
   now: Date.now(),
+  fillUnknown: true,
 };
 
 /** Well-known processor test cards (Luhn valid). 16 digits, 3-digit CVV, so they fit common field limits. */
@@ -124,6 +127,24 @@ export function generateEmail(rng: Rng, first: string, last: string, domains: st
   ]);
   const domain = domains.length > 0 ? rng.pick(domains) : 'example.com';
   return `${local}@${domain}`;
+}
+
+/** One lowercase placeholder word, for a field whose type couldn't be detected. */
+export function generateWord(rng: Rng): string {
+  return rng.pick(LOREM_WORDS);
+}
+
+/** A short, readable placeholder phrase of about `targetLength` characters, for an undetected field. */
+export function generateShortText(rng: Rng, targetLength: number): string {
+  const words: string[] = [];
+  let total = 0;
+  while (total < targetLength || words.length === 0) {
+    const w = rng.pick(LOREM_WORDS);
+    words.push(w);
+    total += w.length + 1;
+  }
+  const text = words.join(' ');
+  return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
 export function generateLorem(rng: Rng, targetLength: number): string {

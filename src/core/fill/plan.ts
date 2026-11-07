@@ -22,6 +22,8 @@ export interface PlanInput {
   customFor: (type: FieldChoice) => string[] | undefined;
   /** Exact values for particular fields (a typed verification code); these win over everything else. */
   overrides?: ReadonlyMap<string, string[]>;
+  /** A value recorded from a real fill for this exact field, if any; wins over saved values and dummy data. */
+  recordedFor?: (f: TrackedField) => string | undefined;
   /** true when the user ticked the fields themselves ("Fill selected"). */
   explicit: boolean;
   identity: Identity;
@@ -37,7 +39,8 @@ export function planFill(input: PlanInput): Map<number, FillRequest> {
     if (!input.keys.has(tf.key)) continue;
     const type = input.typeOf(tf);
     const exact = input.overrides?.get(tf.key);
-    const custom = exact ?? input.customFor(type);
+    const recorded = input.recordedFor?.(tf);
+    const custom = exact ?? (recorded !== undefined ? [recorded] : input.customFor(type));
     const item: FillItem = {
       id: tf.field.id,
       type: exact ? 'otp' : isCustomChoice(type) ? 'custom' : type,

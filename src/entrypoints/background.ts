@@ -53,12 +53,13 @@ async function fillFromShortcut(tab: { id?: number; url?: string }, mode: 'all' 
     await session.start();
     await Promise.race([firstFields, new Promise((r) => setTimeout(r, FIRST_FIELDS_TIMEOUT_MS))]);
     const choices = resolveChoices(session.fields, remembered, settings.customFields);
+    const profile = activeProfile(settings);
     let keys: Set<string>;
     if (mode === 'next') {
-      const next = nextFieldKey(session.fields, choices);
+      const next = nextFieldKey(session.fields, choices, settings.unknownFieldFill !== 'skip', profile?.recorded);
       keys = new Set(next ? [next] : []);
     } else {
-      keys = fillAllKeys(session.fields, choices);
+      keys = fillAllKeys(session.fields, choices, settings.unknownFieldFill !== 'skip', profile?.recorded);
     }
     if (!settings.cardWarningAck) keys = withoutCardFields(session.fields, keys, choices);
     if (keys.size === 0) return void (await flash(tabId, mode === 'next' ? 'done' : '0', bad));
@@ -67,7 +68,7 @@ async function fillFromShortcut(tab: { id?: number; url?: string }, mode: 'all' 
       explicit: false,
       settings,
       choices,
-      useProfile: activeProfile(settings) !== null,
+      useProfile: profile !== null,
     });
     if (summary.filled > 0) await settingsStore.update((s) => void (s.fillCount += 1));
     await flash(tabId, String(summary.filled), summary.filled > 0 ? '#12703d' : bad);

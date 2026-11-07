@@ -16,6 +16,7 @@ const opts = (alias?: string): GeneratorOptions => ({
   locale: 'IN',
   emailDomains: ['example.com'],
   password: DEFAULT_PASSWORD_RULES,
+  fillUnknown: true,
   ...(alias ? { emailAlias: alias } : {}),
   now: NOW,
 });

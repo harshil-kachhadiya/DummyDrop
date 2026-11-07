@@ -42,7 +42,11 @@ export interface Profile {
   id: string;
   name: string;
   values: Partial<Record<FieldType, string>>;
+  /** Values recorded from a real fill, keyed by field fingerprint (not a fixed set of types). */
+  recorded: Record<string, string>;
 }
+
+export const RECORDED_LIMITS = { fields: 300, keyLength: 300, valueLength: 2000 } as const;
 
 export interface SiteRules {
   mode: SiteRuleMode;
@@ -82,6 +86,8 @@ export interface Settings {
   fillCount: number;
   /** The review prompt is shown once; after that it is done. */
   reviewState: 'idle' | 'done';
+  /** A field whose type DummyDrop couldn't detect: fill it with a plausible random value, or leave it skipped. */
+  unknownFieldFill: 'random' | 'skip';
 }
 
 /** Remembered manual type choices: hostname -> field fingerprint -> type. */
@@ -108,6 +114,7 @@ export const DEFAULT_SETTINGS: Settings = {
   lastSeenVersion: '',
   fillCount: 0,
   reviewState: 'idle',
+  unknownFieldFill: 'random',
 };
 
 export const EMAIL_DOMAIN_PRESETS = { safe: SAFE_EMAIL_DOMAINS, common: COMMON_EMAIL_DOMAINS };
@@ -147,7 +154,7 @@ export function normalizeSettings(raw: unknown): Settings {
       if (isObj(p.values)) {
         for (const [k, v] of Object.entries(p.values)) if (isFieldType(k) && typeof v === 'string') pv[k] = v;
       }
-      profiles.push({ id: p.id, name: p.name.slice(0, 80), values: pv });
+      profiles.push({ id: p.id, name: p.name.slice(0, 80), values: pv, recorded: normalizeRecorded(p.recorded) });
     }
   }
   const activeProfileId =
@@ -205,6 +212,7 @@ export function normalizeSettings(raw: unknown): Settings {
         : '',
     fillCount: num(raw.fillCount, 0, 0, 1_000_000),
     reviewState: raw.reviewState === 'done' ? 'done' : 'idle',
+    unknownFieldFill: raw.unknownFieldFill === 'skip' ? 'skip' : 'random',
   };
 }
 
@@ -237,6 +245,19 @@ function normalizeCustomFields(raw: unknown): CustomField[] {
       values: [...new Set(values)],
       mode: f.mode === 'randomMine' ? 'randomMine' : 'mine',
     });
+  }
+  return out;
+}
+
+/** A profile's recorded key/value map, lenient like the rest of normalizeSettings. */
+export function normalizeRecorded(raw: unknown): Record<string, string> {
+  const out: Record<string, string> = {};
+  if (!isObj(raw)) return out;
+  const L = RECORDED_LIMITS;
+  for (const [k, v] of Object.entries(raw)) {
+    if (Object.keys(out).length >= L.fields) break;
+    if (typeof v !== 'string' || v === '' || v.length > L.valueLength || k.length > L.keyLength) continue;
+    out[k] = v;
   }
   return out;
 }

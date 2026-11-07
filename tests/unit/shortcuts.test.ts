@@ -41,6 +41,13 @@ describe('the next field to fill by keyboard', () => {
     expect(fields.find((f) => f.key === next)?.field.label).toBe('Email');
   });
 
+  it('includes unclear fields when guessing is on, or when a value was recorded for them', () => {
+    const fields = track(`<label for="m">Mystery</label><input id="m" name="zzz_unknown_77">`);
+    expect(nextFieldKey(fields, undefined, false)).toBeNull();
+    expect(nextFieldKey(fields, undefined, true)).toBe(fields[0]!.key);
+    expect(nextFieldKey(fields, undefined, false, { [fields[0]!.field.fingerprint]: 'X1' })).toBe(fields[0]!.key);
+  });
+
   it('returns null when nothing is left, and honours a type you chose for an unclear field', () => {
     const fields = track(`<label for="m">Mystery</label><input id="m" name="zzz_unknown_77">`);
     expect(nextFieldKey(fields, undefined)).toBeNull();
@@ -57,7 +64,7 @@ describe('card fields behind the one-time warning', () => {
 
   it('removes card fields from a set of keys, and keeps the rest', () => {
     const fields = track(CARDS);
-    const all = fillAllKeys(fields, undefined);
+    const all = fillAllKeys(fields, undefined, false);
     expect(all.size).toBe(3);
     const safe = withoutCardFields(fields, all, undefined);
     expect([...safe].map((k) => fields.find((f) => f.key === k)?.field.label)).toEqual(['Email']);

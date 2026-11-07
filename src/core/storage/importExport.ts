@@ -19,7 +19,9 @@ import {
   cleanKeyword,
   CUSTOM_LIMITS,
   normalizeHost,
+  normalizeRecorded,
   normalizeSettings,
+  RECORDED_LIMITS,
   SCHEMA_VERSION,
   type CustomField,
   type Profile,
@@ -256,7 +258,12 @@ export function parseImport(text: string, now: number = Date.now()): ImportResul
             else err(`${at} "${name}" ${k} "${shorten(v)}": ${r.message}`);
           }
         }
-        profiles.push({ id, name, values: pv });
+        if (p.recorded !== undefined && !isObj(p.recorded)) err(`${at}.recorded: must be an object.`);
+        const recorded = normalizeRecorded(isObj(p.recorded) ? p.recorded : undefined);
+        if (isObj(p.recorded) && Object.keys(p.recorded).length > RECORDED_LIMITS.fields) {
+          err(`${at}.recorded: at most ${RECORDED_LIMITS.fields} recorded values.`);
+        }
+        profiles.push({ id, name, values: pv, recorded });
       });
     }
   }
@@ -373,6 +380,13 @@ export function parseImport(text: string, now: number = Date.now()): ImportResul
     else err('settings.theme: use "system", "light" or "dark".');
   }
 
+  // a field DummyDrop can't identify
+  let unknownFieldFill: Settings['unknownFieldFill'] = 'random';
+  if (s.unknownFieldFill !== undefined) {
+    if (s.unknownFieldFill === 'random' || s.unknownFieldFill === 'skip') unknownFieldFill = s.unknownFieldFill;
+    else err('settings.unknownFieldFill: use "random" or "skip".');
+  }
+
   // remembered type choices
   const sites: SiteMemory = {};
   if (raw.sites !== undefined) {
@@ -407,6 +421,7 @@ export function parseImport(text: string, now: number = Date.now()): ImportResul
     customFields,
     emailAlias,
     siteRules,
+    unknownFieldFill,
     theme,
   };
   return {
@@ -478,7 +493,7 @@ export function applyImport(
     const id = usedIds.has(p.id) ? newId() : p.id;
     usedIds.add(id);
     usedNames.add(name.toLowerCase());
-    merged.profiles.push({ id, name, values: { ...p.values } });
+    merged.profiles.push({ id, name, values: { ...p.values }, recorded: { ...p.recorded } });
   }
   // Your own fields: one with the same name gains the file's keywords and values; the rest are added.
   const idMap = new Map<string, string>();

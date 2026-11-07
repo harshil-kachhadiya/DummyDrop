@@ -147,6 +147,19 @@ export class TabSession {
     return outcomes;
   }
 
+  /** Read every frame's current field values, merged and keyed by fingerprint (later frames win on collision). */
+  async captureValues(): Promise<Record<string, string>> {
+    const requestId = `c${++this.seq}`;
+    const out: Record<string, string> = {};
+    await Promise.all(
+      [...this.frames.keys()].map(async (frameId) => {
+        const reply = await this.request(frameId, { t: 'captureValues', requestId }, requestId, 'captured');
+        if (reply && reply.t === 'captured') Object.assign(out, reply.values);
+      }),
+    );
+    return out;
+  }
+
   /** Undo the last fill in every frame; resolves to the number of restored fields. */
   async undo(): Promise<number> {
     const requestId = `u${++this.seq}`;
@@ -206,7 +219,7 @@ export class TabSession {
     frameId: number,
     msg: ToFrame,
     requestId: string,
-    replyType: 'fill-result' | 'undo-result',
+    replyType: 'fill-result' | 'undo-result' | 'captured',
   ): Promise<FromFrame | null> {
     const frame = this.frames.get(frameId);
     if (!frame) return Promise.resolve(null);
