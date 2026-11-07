@@ -124,6 +124,12 @@ export function ProfilesCard({ settings, save, now }: { settings: Settings; save
     setConfirmDelete(false);
   };
 
+  const clearRecorded = (p: Profile): void =>
+    save((s) => {
+      const target = s.profiles.find((x) => x.id === p.id);
+      if (target) target.recorded = {};
+    });
+
   const setValue = (p: Profile, type: FieldType, v: string): void =>
     save((s) => {
       const target = s.profiles.find((x) => x.id === p.id);
@@ -247,6 +253,22 @@ export function ProfilesCard({ settings, save, now }: { settings: Settings; save
               <Button size="sm" onClick={() => fillEmpty(selected)}>
                 Fill empty fields with a sample identity
               </Button>
+            </div>
+
+            <div className="mb-4 flex flex-wrap items-center gap-3 rounded-control border border-line bg-surface px-3 py-2 text-[13px]">
+              <span>
+                <strong>{Object.keys(selected.recorded).length}</strong> recorded{' '}
+                {Object.keys(selected.recorded).length === 1 ? 'value' : 'values'}
+              </span>
+              <span className="min-w-0 flex-1 text-xs text-muted">
+                Saved with Record in the side panel or floating window, and filled back into the same fields. Passwords
+                and card details are never recorded.
+              </span>
+              {Object.keys(selected.recorded).length > 0 && (
+                <Button size="sm" onClick={() => clearRecorded(selected)}>
+                  Clear recorded values
+                </Button>
+              )}
             </div>
 
             <div className="grid gap-4 sm:grid-cols-2">

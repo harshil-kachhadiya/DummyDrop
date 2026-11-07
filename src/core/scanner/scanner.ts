@@ -101,15 +101,30 @@ export class FieldScanner {
     return this.entries.get(id)?.elements ?? [];
   }
 
-  /** The field's current value, for recording what the user typed/picked. Passwords are never read. */
+  /**
+   * Fields whose value must never be recorded: passwords, anything that looks like a sign-in, card number, expiry
+   * or security code, and one-time codes. Recording is for ordinary form details.
+   */
+  isSensitive(id: string): boolean {
+    const field = this.entries.get(id)?.field;
+    if (!field) return false;
+    return (
+      field.inputType === 'password' ||
+      field.risk !== null ||
+      ['cardNumber', 'cardExpiry', 'cvv', 'otp'].includes(field.detection.type)
+    );
+  }
+
+  /** The field's current value, for recording what the user typed/picked. Sensitive fields are never read. */
   readValue(id: string): string | null {
     const entry = this.entries.get(id);
     if (!entry) return null;
     const { field, elements } = entry;
-    if (field.inputType === 'password') return null;
+    if (this.isSensitive(id)) return null;
     switch (field.kind) {
       case 'checkbox':
-        return (elements[0] as HTMLInputElement).checked ? 'true' : 'false';
+        // A box is never filled from a recorded value (its meaning decides), so recording it would only be noise.
+        return null;
       case 'radio': {
         const checked = elements.find((e) => (e as HTMLInputElement).checked) as HTMLInputElement | undefined;
         return checked ? (field.options?.find((o) => o.value === checked.value)?.label ?? checked.value) : null;

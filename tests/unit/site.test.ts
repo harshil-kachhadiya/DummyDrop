@@ -234,6 +234,7 @@ describe('claims match the extension', () => {
       'Saved values, profiles and your own fields',
       'Remembered field types',
       'Learned field wording',
+      'Recorded values',
       'Floating window position',
     ]) {
       expect(table, phrase).toContain(phrase);

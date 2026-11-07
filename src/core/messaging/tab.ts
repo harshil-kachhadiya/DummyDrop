@@ -147,17 +147,24 @@ export class TabSession {
     return outcomes;
   }
 
-  /** Read every frame's current field values, merged and keyed by fingerprint (later frames win on collision). */
-  async captureValues(): Promise<Record<string, string>> {
+  /**
+   * Read every frame's current field values, merged and keyed by fingerprint (later frames win on collision).
+   * `skipped` counts filled-in sensitive fields that were deliberately not read.
+   */
+  async captureValues(): Promise<{ values: Record<string, string>; skipped: number }> {
     const requestId = `c${++this.seq}`;
-    const out: Record<string, string> = {};
+    const values: Record<string, string> = {};
+    let skipped = 0;
     await Promise.all(
       [...this.frames.keys()].map(async (frameId) => {
         const reply = await this.request(frameId, { t: 'captureValues', requestId }, requestId, 'captured');
-        if (reply && reply.t === 'captured') Object.assign(out, reply.values);
+        if (reply && reply.t === 'captured') {
+          Object.assign(values, reply.values);
+          skipped += reply.skipped;
+        }
       }),
     );
-    return out;
+    return { values, skipped };
   }
 
   /** Undo the last fill in every frame; resolves to the number of restored fields. */

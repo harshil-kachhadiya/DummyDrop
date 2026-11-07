@@ -29,4 +29,4 @@ export type FromFrame =
   | { t: 'hover'; id: string | null }
   | { t: 'fill-result'; requestId: string; results: FillResult[] }
   | { t: 'undo-result'; requestId: string; restored: number }
-  | { t: 'captured'; requestId: string; values: Record<string, string> };
+  | { t: 'captured'; requestId: string; values: Record<string, string>; skipped: number };

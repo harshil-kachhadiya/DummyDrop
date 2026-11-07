@@ -119,12 +119,22 @@
   <div class="wrap">
     <p class="eyebrow">Release notes</p>
     <h1>What's new in DummyDrop</h1>
-    <p class="lead">Every version, newest first. You are looking at version 1.4.0 of the extension.</p>
+    <p class="lead">Every version, newest first. You are looking at version 1.4.1 of the extension.</p>
   </div>
 </div>
 
 <div class="wrap page-body">
-  <div class="prose"><section class="release" id="v1-4-0">
+  <div class="prose"><section class="release" id="v1-4-1">
+      <h2>Version 1.4.1 <span class="muted small">7 November 2026</span></h2>
+      <p>Safer, clearer Record mode.</p>
+      <ul>
+        <li>Record never reads or saves passwords, card numbers, expiry dates, security codes, one-time codes or sign-in fields, and tells you how many it left out.</li>
+        <li>Checkboxes are no longer recorded (their meaning decides how they are filled, so a recorded value was only noise).</li>
+        <li>Record asks you to keep DummyDrop open (side panel or floating window), because the popup closes when you click the page.</li>
+        <li>Settings show how many recorded values each profile holds, with a button to clear them.</li>
+      </ul>
+    </section>
+    <section class="release" id="v1-4-0">
       <h2>Version 1.4.0 <span class="muted small">18 October 2026</span></h2>
       <p>New helpers for finishing real sign-up flows, and DummyDrop now learns from your choices.</p>
       <ul>
@@ -135,7 +145,7 @@
         <li>Learns field wording across sites: after you set the same type for the same label on two sites, other sites with that label are recognised automatically.</li>
         <li>This What’s new notice, and a one-time, gentle review prompt after you have used DummyDrop ten times.</li>
         <li>The two keyboard shortcuts now leave card fields alone until you have accepted the one-time card warning.</li>
-        <li>Record mode: type values into a page once and save them on your active profile, so that exact field is filled with them next time.</li>
+        <li>Record mode: fill a page in yourself, press Stop recording, and your active profile saves the ordinary fields (never passwords, card details or one-time codes) to fill back next time. Use it with the side panel or floating window.</li>
         <li>A field DummyDrop cannot identify is now filled with a plausible value that fits its limits instead of being skipped. You can switch this back to “skip” in the settings.</li>
       </ul>
     </section>
@@ -182,7 +192,7 @@
     <footer class="site-footer">
       <div class="wrap footer-grid">
         <div>
-          <p class="footer-brand">DummyDrop <span class="muted">version 1.4.0</span></p>
+          <p class="footer-brand">DummyDrop <span class="muted">version 1.4.1</span></p>
           <p class="muted small">
             Fill only the form fields you choose, with realistic dummy data. Free to use. No account, no analytics, no
             network calls.

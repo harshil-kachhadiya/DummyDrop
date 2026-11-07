@@ -124,7 +124,7 @@
       and no network access of its own.
     </p>
     <p class="updated">
-      Last updated: 17 October 2026 &middot; applies to DummyDrop version 1.4.0 and this website
+      Last updated: 17 October 2026 &middot; applies to DummyDrop version 1.4.1 and this website
     </p>
   </div>
 </div>
@@ -199,7 +199,21 @@
             <td>To list the fields, recognise what each one is, and fill valid values.</td>
             <td>
               In the memory of the page and of DummyDrop's window while they are open. Not saved. DummyDrop does not
-              read the text you have typed into a field; it only notes whether the field is empty.
+              read the text you have typed into a field, except when you use <em>Record</em> (see the row about recorded
+              values); otherwise it only notes whether the field is empty.
+            </td>
+          </tr>
+          <tr>
+            <td>
+              <strong>Recorded values</strong>: only if you press <em>Record</em> and then <em>Stop recording</em>, the
+              current values of the ordinary fields on the page (names, email, address, dropdowns and the like), each
+              with the identifier of its field
+            </td>
+            <td>So your active profile can fill those same fields with exactly what you typed.</td>
+            <td>
+              Saved in your active profile in the same local extension storage, unencrypted. Passwords, card numbers,
+              expiry dates, security codes, one-time codes and sign-in fields are never read or saved, and checkboxes
+              are not recorded. You can see how many values a profile holds, and clear them, in the settings.
             </td>
           </tr>
           <tr>
@@ -220,7 +234,9 @@
             <td>The browser's local extension storage on your device (<code>chrome.storage.local</code>).</td>
           </tr>
           <tr>
-            <td><strong>Saved values, profiles and your own fields</strong> that you type in</td>
+            <td>
+              <strong>Saved values, profiles and your own fields</strong> that you type in (including recorded values)
+            </td>
             <td>To fill your own values and identities.</td>
             <td>
               The same local extension storage, <strong>unencrypted</strong>. If you save a password here it is stored
@@ -398,7 +414,7 @@
     <footer class="site-footer">
       <div class="wrap footer-grid">
         <div>
-          <p class="footer-brand">DummyDrop <span class="muted">version 1.4.0</span></p>
+          <p class="footer-brand">DummyDrop <span class="muted">version 1.4.1</span></p>
           <p class="muted small">
             Fill only the form fields you choose, with realistic dummy data. Free to use. No account, no analytics, no
             network calls.

@@ -323,7 +323,10 @@ export function PopupApp({ env, variant = 'popup' }: { env: PopupEnv; variant?: 
       showToast({
         tone: 'info',
         headline: 'Recording started',
-        detail: 'Fill in the page yourself, then stop recording.',
+        detail:
+          variant === 'popup'
+            ? 'The popup closes when you click the page. Keep DummyDrop open (pin it) to record.'
+            : 'Fill in the page yourself, then press Stop recording. Passwords and card details are never saved.',
       });
       return;
     }
@@ -331,10 +334,15 @@ export function PopupApp({ env, variant = 'popup' }: { env: PopupEnv; variant?: 
     const s = getSession();
     const p = profile;
     if (!s || !p) return;
-    void s.captureValues().then((values) => {
+    void s.captureValues().then(({ values, skipped }) => {
       const n = Object.keys(values).length;
+      const note = skipped > 0 ? ` ${skipped} sensitive ${skipped === 1 ? 'field was' : 'fields were'} not saved.` : '';
       if (n === 0) {
-        showToast({ tone: 'none', headline: 'Nothing was recorded', detail: 'No fields had a value on the page.' });
+        showToast({
+          tone: 'none',
+          headline: 'Nothing was recorded',
+          detail: `No ordinary fields had a value on the page.${note}`,
+        });
         return;
       }
       void update((draft) => {
@@ -344,10 +352,10 @@ export function PopupApp({ env, variant = 'popup' }: { env: PopupEnv; variant?: 
       showToast({
         tone: 'success',
         headline: `Saved ${n} ${n === 1 ? 'value' : 'values'}`,
-        detail: `Added to “${p.name}”.`,
+        detail: `Added to “${p.name}”.${note}`,
       });
     });
-  }, [recording, profile, getSession, update, showToast]);
+  }, [recording, profile, getSession, update, showToast, variant]);
 
   const undo = useCallback(async () => {
     const s = getSession();

@@ -74,7 +74,7 @@ export class FrameSession {
         port.postMessage({ t: 'undo-result', requestId: msg.requestId, restored });
         port.postMessage(this.fieldsMessage());
       } else if (msg.t === 'captureValues') {
-        port.postMessage({ t: 'captured', requestId: msg.requestId, values: this.captureValues() });
+        port.postMessage({ t: 'captured', requestId: msg.requestId, ...this.captureValues() });
       }
     });
     port.onDisconnect.addListener(() => {
@@ -87,14 +87,22 @@ export class FrameSession {
     });
   }
 
-  /** This frame's fields and their current values, keyed by fingerprint (empty/password values skipped). */
-  private captureValues(): Record<string, string> {
-    const out: Record<string, string> = {};
+  /**
+   * This frame's fields and their current values, keyed by fingerprint. Empty fields are left out, and sensitive
+   * ones (passwords, cards, one-time codes, sign-in fields) are never read: they are only counted in `skipped`.
+   */
+  private captureValues(): { values: Record<string, string>; skipped: number } {
+    const values: Record<string, string> = {};
+    let skipped = 0;
     for (const field of this.scanner.scan()) {
+      if (this.scanner.isSensitive(field.id)) {
+        if (field.hasValue) skipped += 1;
+        continue;
+      }
       const value = this.scanner.readValue(field.id);
-      if (value !== null && value !== '') out[field.fingerprint] = value;
+      if (value !== null && value !== '') values[field.fingerprint] = value;
     }
-    return out;
+    return { values, skipped };
   }
 
   private fieldsMessage(): FromFrame {
