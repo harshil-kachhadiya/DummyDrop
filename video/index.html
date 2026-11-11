@@ -1,0 +1,713 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>DummyDrop demo video (stage)</title>
+    <style>
+      :root {
+        --accent: #5b5bd6;
+        --accent-soft: #ececfd;
+        --ink: #15161a;
+        --font: 'Segoe UI', system-ui, -apple-system, Roboto, 'Helvetica Neue', Arial, sans-serif;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: #12131a;
+        font-family: var(--font);
+        -webkit-font-smoothing: antialiased;
+      }
+      #stage {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background:
+          radial-gradient(1200px 800px at 18% 12%, #34347f 0%, rgba(52, 52, 127, 0) 60%),
+          radial-gradient(1100px 800px at 90% 95%, #2c2c6a 0%, rgba(44, 44, 106, 0) 60%),
+          linear-gradient(135deg, #14151f 0%, #1c1d34 55%, #14151f 100%);
+      }
+      #grid {
+        position: absolute;
+        inset: 0;
+        opacity: 0.06;
+        background-image:
+          linear-gradient(#fff 1px, transparent 1px), linear-gradient(90deg, #fff 1px, transparent 1px);
+        background-size: 64px 64px;
+        mask-image: radial-gradient(ellipse at center, #000 30%, transparent 75%);
+      }
+      #glow {
+        position: absolute;
+        left: 640px;
+        top: 240px;
+        width: 640px;
+        height: 640px;
+        border-radius: 50%;
+        background: radial-gradient(circle, rgba(123, 123, 239, 0.5), rgba(123, 123, 239, 0) 65%);
+        filter: blur(30px);
+      }
+      .abs {
+        position: absolute;
+      }
+      .center {
+        left: 0;
+        width: 1920px;
+        text-align: center;
+      }
+      .layer {
+        position: absolute;
+        left: 0;
+        top: 0;
+      }
+
+      /* ---- title and end card */
+      .brand {
+        color: #fff;
+        font-weight: 700;
+        letter-spacing: -0.03em;
+      }
+      #logo1,
+      #logo2 {
+        position: absolute;
+        width: 260px;
+        height: 260px;
+        filter: drop-shadow(0 24px 50px rgba(20, 20, 70, 0.6));
+      }
+      #logo1 svg,
+      #logo2 svg {
+        width: 100%;
+        height: 100%;
+      }
+      .tag {
+        color: #d9dafc;
+        font-weight: 500;
+      }
+      .pills span {
+        display: inline-block;
+        margin: 0 10px;
+        padding: 10px 24px;
+        border-radius: 999px;
+        font-size: 30px;
+        font-weight: 600;
+        color: #fff;
+        background: rgba(255, 255, 255, 0.12);
+        border: 1px solid rgba(255, 255, 255, 0.22);
+      }
+
+      /* ---- browser window */
+      #win {
+        position: absolute;
+        left: 84px;
+        top: 120px;
+        width: 1080px;
+        height: 790px;
+        border-radius: 18px;
+        background: #fff;
+        overflow: hidden;
+        box-shadow:
+          0 40px 90px rgba(5, 5, 30, 0.55),
+          0 4px 14px rgba(5, 5, 30, 0.35);
+      }
+      #bar {
+        height: 46px;
+        background: #e9eaf3;
+        display: flex;
+        align-items: center;
+        padding: 0 16px;
+        gap: 9px;
+      }
+      #bar i {
+        width: 13px;
+        height: 13px;
+        border-radius: 50%;
+        display: block;
+      }
+      #url {
+        margin-left: 16px;
+        height: 28px;
+        flex: 0 1 560px;
+        border-radius: 14px;
+        background: #fff;
+        color: #5b6070;
+        font-size: 15px;
+        line-height: 28px;
+        padding: 0 16px;
+      }
+      #view {
+        position: absolute;
+        left: 0;
+        top: 46px;
+        width: 1080px;
+        height: 744px;
+        overflow: hidden;
+        background: #fff;
+      }
+      .pg {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 1000px;
+        height: 3450px;
+        transform-origin: 0 0;
+      }
+      .pg img {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 1000px;
+        height: 3450px;
+        display: block;
+      }
+      .rev {
+        position: absolute;
+        background-image: url('assets/page-filled.png');
+        background-size: 1000px 3450px;
+        background-repeat: no-repeat;
+        border-radius: 8px;
+      }
+      .typed {
+        position: absolute;
+        font: 400 16px/38px var(--font);
+        color: #15161a;
+        padding-left: 12px;
+        white-space: nowrap;
+        pointer-events: none;
+      }
+      .err {
+        position: absolute;
+        font: 600 13px/16px var(--font);
+        color: #b42318;
+      }
+      .errbox {
+        position: absolute;
+        border: 2px solid #b42318;
+        border-radius: 8px;
+        background: rgba(180, 35, 24, 0.05);
+      }
+
+      /* ---- popup */
+      #pop {
+        position: absolute;
+        left: 1236px;
+        top: 128px;
+        width: 520px;
+        height: 728px;
+        border-radius: 22px;
+        overflow: hidden;
+        background: #fff;
+        box-shadow:
+          0 40px 90px rgba(5, 5, 30, 0.6),
+          0 4px 16px rgba(5, 5, 30, 0.35);
+      }
+      #pop img {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 520px;
+        height: 728px;
+      }
+
+      /* ---- captions */
+      #cap {
+        position: absolute;
+        left: 0;
+        width: 1920px;
+        top: 948px;
+        display: flex;
+        justify-content: center;
+        pointer-events: none;
+      }
+      .capbox {
+        position: absolute;
+        top: 0;
+        max-width: 1500px;
+        padding: 16px 38px;
+        border-radius: 20px;
+        background: rgba(12, 12, 36, 0.78);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
+        color: #fff;
+        font-size: 40px;
+        font-weight: 600;
+        letter-spacing: -0.01em;
+        white-space: nowrap;
+      }
+      .capbox b {
+        color: #aeaefb;
+        font-weight: 700;
+      }
+
+      /* ---- feature cards */
+      .feat {
+        position: absolute;
+        left: 120px;
+        top: 130px;
+        width: 1680px;
+        height: 760px;
+        border-radius: 32px;
+        background: linear-gradient(145deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.04));
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        box-shadow: 0 40px 90px rgba(0, 0, 0, 0.4);
+        overflow: hidden;
+      }
+      .feat .num {
+        position: absolute;
+        left: 70px;
+        top: 70px;
+        width: 64px;
+        height: 64px;
+        border-radius: 50%;
+        background: var(--accent);
+        color: #fff;
+        font-size: 32px;
+        font-weight: 700;
+        text-align: center;
+        line-height: 64px;
+      }
+      .feat h2 {
+        position: absolute;
+        left: 70px;
+        top: 170px;
+        width: 620px;
+        margin: 0;
+        color: #fff;
+        font-size: 62px;
+        line-height: 1.08;
+        font-weight: 700;
+        letter-spacing: -0.03em;
+      }
+      .feat p {
+        position: absolute;
+        left: 70px;
+        top: 440px;
+        width: 560px;
+        margin: 0;
+        color: #cfd0f7;
+        font-size: 30px;
+        line-height: 1.4;
+      }
+      .shot {
+        position: absolute;
+        background: #fff;
+        border-radius: 18px;
+        overflow: hidden;
+        box-shadow: 0 30px 70px rgba(0, 0, 0, 0.5);
+      }
+      .shot .inner {
+        position: absolute;
+        left: 0;
+        top: 0;
+        transform-origin: 0 0;
+      }
+      .shot .inner img {
+        position: absolute;
+        left: 0;
+        top: 0;
+        display: block;
+      }
+      .badge {
+        position: absolute;
+        padding: 8px 18px;
+        border-radius: 999px;
+        background: var(--accent);
+        color: #fff;
+        font-size: 26px;
+        font-weight: 700;
+        box-shadow: 0 10px 26px rgba(40, 40, 120, 0.5);
+        white-space: nowrap;
+      }
+
+      /* ---- cursor */
+      #cursor {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 34px;
+        height: 34px;
+        filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.45));
+      }
+      .ripple {
+        position: absolute;
+        width: 36px;
+        height: 36px;
+        margin: -18px 0 0 -18px;
+        border-radius: 50%;
+        border: 4px solid #7b7bef;
+        background: rgba(123, 123, 239, 0.25);
+      }
+      .stepchip {
+        position: absolute;
+        left: 84px;
+        top: 52px;
+        color: #aeaefb;
+        font-size: 24px;
+        font-weight: 700;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="stage">
+      <div id="grid"></div>
+      <div id="glow"></div>
+
+      <!-- title -->
+      <div id="title">
+        <div id="logo1" data-t0="0" style="left: 830px; top: 250px"></div>
+        <div id="t-brand" class="abs center brand" style="top: 540px; font-size: 128px">DummyDrop</div>
+        <div id="t-tag" class="abs center tag" style="top: 700px; font-size: 52px">Fill only the form fields you choose.</div>
+        <div id="t-pills" class="abs center pills" style="top: 800px"><span>Free</span><span>Offline</span><span>No account</span></div>
+      </div>
+
+      <!-- demo -->
+      <div id="demo">
+        <div id="win">
+          <div id="bar">
+            <i style="background: #ff5f57"></i><i style="background: #febc2e"></i><i style="background: #28c840"></i>
+            <div id="url">dummydrop.extention.in/practice</div>
+          </div>
+          <div id="view">
+            <div class="pg" id="pg">
+              <img src="assets/page-empty.png" alt="" />
+              <img id="hov0" src="assets/page-hover-0.png" alt="" />
+              <div id="revs"></div>
+              <div id="typedlayer"></div>
+            </div>
+          </div>
+        </div>
+        <div id="pop">
+          <img src="assets/popup-list.png" alt="" />
+          <img id="p-hov0" src="assets/popup-hover-0.png" alt="" />
+          <img id="p-filled" src="assets/popup-filled.png" alt="" />
+          <img id="p-undone" src="assets/popup-undone.png" alt="" />
+        </div>
+      </div>
+
+      <!-- features -->
+      <div id="f1" class="feat">
+        <div class="num">1</div>
+        <h2>Dates, in the format each field wants</h2>
+        <p>DD/MM/YYYY, MM/DD/YYYY, YYYY-MM-DD or a date picker, read from the field itself.</p>
+        <div class="shot" id="f1shot" style="left: 700px; top: 80px; width: 900px; height: 600px">
+          <div class="inner" id="f1inner"></div>
+        </div>
+        <div class="badge" id="f1b1">DD/MM/YYYY</div>
+        <div class="badge" id="f1b2">MM/DD/YYYY</div>
+      </div>
+      <div id="f2" class="feat">
+        <div class="num">2</div>
+        <h2>Verification codes, one box at a time</h2>
+        <p>Paste the code you received once. DummyDrop spreads it across the boxes.</p>
+        <div class="shot" id="f2a" style="left: 700px; top: 60px; width: 900px; height: 270px"><div class="inner" id="f2ainner"></div></div>
+        <div class="shot" id="f2b" style="left: 700px; top: 380px; width: 900px; height: 300px"><div class="inner" id="f2binner"></div></div>
+      </div>
+      <div id="f3" class="feat">
+        <div class="num">3</div>
+        <h2>Finish real sign-ups with your own inbox</h2>
+        <p>Emails become <b>you+name123@gmail.com</b>, and the mail still reaches you.</p>
+        <div class="shot" id="f3shot" style="left: 700px; top: 170px; width: 900px; height: 280px"><div class="inner" id="f3inner"></div></div>
+        <div class="badge" id="f3b" style="left: 760px; top: 500px; font-size: 32px">lands in your inbox</div>
+      </div>
+      <div id="f4" class="feat">
+        <div class="num">4</div>
+        <h2>Safe by design</h2>
+        <p>Card fields get test numbers only, after a one-time warning. Sign-in fields stay untouched.</p>
+        <div class="shot" id="f4shot" style="left: 1010px; top: 16px; width: 520px; height: 728px"><div class="inner" id="f4inner"></div></div>
+      </div>
+
+      <!-- end card -->
+      <div id="end">
+        <div id="logo2" data-t0="26.5" style="left: 830px; top: 130px"></div>
+        <div id="e-brand" class="abs center brand" style="top: 420px; font-size: 120px">DummyDrop</div>
+        <div id="e-tag" class="abs center tag" style="top: 570px; font-size: 48px">Form filler &amp; test data generator</div>
+        <div id="e-pills" class="abs center pills" style="top: 670px"><span>Free</span><span>Offline</span><span>No tracking</span></div>
+        <div id="e-url" class="abs center brand" style="top: 780px; font-size: 54px; color: #aeaefb">dummydrop.extention.in</div>
+        <div id="e-browsers" class="abs center tag" style="top: 865px; font-size: 32px; opacity: 0.8">Chrome · Edge · Brave</div>
+      </div>
+
+      <div id="stepchip" class="stepchip"></div>
+      <div id="cap"></div>
+      <div id="cursor">
+        <svg viewBox="0 0 24 24" width="34" height="34"><path d="M4 2l15 9.5-6.6 1.5 3.8 7-3 1.6-3.8-7L4 19z" fill="#fff" stroke="#15161a" stroke-width="1.4" stroke-linejoin="round" /></svg>
+      </div>
+      <div id="ripples"></div>
+      <div id="fadeout" class="abs" style="inset: 0; background: #0d0e16; opacity: 0"></div>
+    </div>
+
+    <script>
+      const TOTAL = 30;
+      const M = window.MANIFEST;
+      const CUES = window.CUES;
+      const E = 'cubic-bezier(.22,1,.36,1)'; // ease-out expo-ish
+      const IO = 'cubic-bezier(.65,0,.35,1)';
+      const $ = (id) => document.getElementById(id);
+      const reg = [];
+
+      /** points: [{t, v, e}] -> one WAAPI animation over the whole video for a single property. */
+      function track(el, prop, pts) {
+        const frames = pts.map((p) => ({ offset: Math.min(1, Math.max(0, p.t / TOTAL)), [prop]: p.v, easing: p.e || 'linear' }));
+        if (frames[0].offset > 0) frames.unshift({ ...frames[0], offset: 0 });
+        if (frames[frames.length - 1].offset < 1) frames.push({ ...frames[frames.length - 1], offset: 1 });
+        const a = el.animate(frames, { duration: TOTAL * 1000, fill: 'both', easing: 'linear' });
+        a.pause();
+        reg.push(a);
+        return a;
+      }
+      /** fade in at t0, out at t1 */
+      function show(el, t0, t1, fin = 0.4, fout = 0.4) {
+        const pts = [{ t: 0, v: 0 }, { t: t0, v: 0, e: 'ease-out' }, { t: t0 + fin, v: 1 }];
+        if (t1 < TOTAL) pts.push({ t: t1 - fout, v: 1, e: 'ease-in' }, { t: t1, v: 0 });
+        track(el, 'opacity', pts);
+      }
+      /** slide + fade entrance (and exit) */
+      function enter(el, t0, t1, from = 'translateY(40px)', to = 'translateY(0px)', d = 0.8) {
+        const o = [{ t: 0, v: 0 }, { t: t0, v: 0 }, { t: t0 + d * 0.6, v: 1 }];
+        const tr = [{ t: 0, v: from }, { t: t0, v: from, e: E }, { t: t0 + d, v: to }];
+        if (t1 < TOTAL) {
+          o.push({ t: t1 - 0.35, v: 1 }, { t: t1, v: 0 });
+          tr.push({ t: t1 - 0.35, v: to, e: 'ease-in' }, { t: t1, v: from });
+        }
+        track(el, 'opacity', o);
+        track(el, 'transform', tr);
+      }
+
+      // ---- logo (inline so its own CSS animation can be seeked)
+      for (const id of ['logo1', 'logo2']) $(id).innerHTML = window.LOGO_SVG.replace(/id="(bg|drop|clip)"/g, (m, g) => `id="${g}${id}"`).replace(/url\(#(bg|drop|clip)\)/g, (m, g) => `url(#${g}${id})`);
+
+      // ---- geometry
+      const S = 1080 / 700; // page scale in the window
+      const POP = { x: 1236, y: 128, s: 1.3 };
+      const px = (x) => POP.x + x * POP.s;
+      const py = (y) => POP.y + y * POP.s;
+      const winX = (x) => 84 + x * S;
+      const winY = (y, Y) => 120 + 46 + (y - Y) * S;
+
+      // ---- title scene
+      show($('title'), 0, 4.4, 0.01, 0.5);
+      track($('logo1'), 'transform', [{ t: 0, v: 'scale(0.6)' }, { t: 0.2, v: 'scale(0.6)', e: E }, { t: 1.2, v: 'scale(1)' }]);
+      track($('logo1'), 'opacity', [{ t: 0, v: 0 }, { t: 0.15, v: 1 }]);
+      enter($('t-brand'), 1.1, 99, 'translateY(30px)', 'translateY(0px)', 0.8);
+      enter($('t-tag'), 1.6, 99, 'translateY(30px)', 'translateY(0px)', 0.8);
+      enter($('t-pills'), 2.1, 99, 'translateY(30px)', 'translateY(0px)', 0.8);
+      // the title group leaves as a whole
+      track($('title'), 'transform', [{ t: 0, v: 'scale(1)' }, { t: 3.9, v: 'scale(1)', e: IO }, { t: 4.5, v: 'scale(1.08)' }]);
+      track($('glow'), 'transform', [{ t: 0, v: 'translate(0,0) scale(1)' }, { t: 4.5, v: 'translate(-260px,-40px) scale(1.2)' }, { t: 9, v: 'translate(300px,80px) scale(1)' }, { t: 20, v: 'translate(120px,-60px) scale(1.3)' }, { t: 30, v: 'translate(0,0) scale(1)' }]);
+
+      // ---- demo scene frame
+      show($('demo'), 4.0, 20.5, 0.01, 0.5);
+      track($('win'), 'transform', [{ t: 0, v: 'translateY(120px) scale(0.96)' }, { t: 4.0, v: 'translateY(120px) scale(0.96)', e: E }, { t: 4.9, v: 'translateY(0px) scale(1)' }, { t: 20.0, v: 'translateY(0px) scale(1)', e: 'ease-in' }, { t: 20.5, v: 'translateY(-30px) scale(0.98)' }]);
+      track($('pop'), 'transform', [{ t: 0, v: 'translateX(700px)' }, { t: 9.2, v: 'translateX(700px)', e: E }, { t: 10.2, v: 'translateX(0px)' }, { t: 20.0, v: 'translateX(0px)', e: 'ease-in' }, { t: 20.5, v: 'translateX(120px)' }]);
+      track($('pop'), 'opacity', [{ t: 0, v: 0 }, { t: 9.2, v: 0 }, { t: 9.6, v: 1 }, { t: 20.0, v: 1 }, { t: 20.5, v: 0 }]);
+
+      // ---- page pan (CSS px of page at top of the window)
+      const pan = (Y) => `translate(0px, ${-Y * S}px) scale(${S})`;
+      track($('pg'), 'transform', [
+        { t: 0, v: pan(760) },
+        { t: 4.0, v: pan(760) }, // the first fields
+        { t: 9.2, v: pan(760), e: IO },
+        { t: 10.6, v: pan(760) },
+        { t: 15.3, v: pan(760), e: IO },
+        { t: 18.2, v: pan(1900) },
+        { t: 18.8, v: pan(1900), e: IO },
+        { t: 20.4, v: pan(1900) },
+      ]);
+
+      // ---- problem: typing by hand, badly
+      const inp = M.inputs;
+      const typedLayer = $('typedlayer');
+      function typed(rectKey, text, t0, cps, dx = 0) {
+        const r = inp[rectKey];
+        const wrap = document.createElement('div');
+        wrap.className = 'typed';
+        wrap.style.left = r.x + dx + 'px';
+        wrap.style.top = r.y + 'px';
+        wrap.style.height = r.h + 'px';
+        wrap.style.lineHeight = r.h + 'px';
+        text.split('').forEach((ch, i) => {
+          const s = document.createElement('span');
+          s.textContent = ch;
+          s.style.opacity = 0;
+          wrap.appendChild(s);
+          const a = s.animate([{ opacity: 0 }, { opacity: 1 }], { delay: (t0 + i / cps) * 1000, duration: 10, fill: 'both' });
+          a.pause();
+          reg.push(a);
+        });
+        typedLayer.appendChild(wrap);
+        return wrap;
+      }
+      const g1 = typed('pf-first', 'test user', 4.7, 9);
+      const g2 = typed('pf-email', 'asdf@test', 5.7, 10);
+      const g3 = typed('pf-mobile', '12345', 6.9, 5);
+      show(typedLayer, 4.5, 9.3, 0.2, 0.4);
+      const eb = document.createElement('div');
+      eb.className = 'errbox';
+      const m = inp['pf-mobile'];
+      Object.assign(eb.style, { left: m.x - 2 + 'px', top: m.y - 2 + 'px', width: m.w + 4 + 'px', height: m.h + 4 + 'px' });
+      const et = document.createElement('div');
+      et.className = 'err';
+      et.textContent = 'Enter a valid 10-digit mobile number';
+      Object.assign(et.style, { left: m.x + 'px', top: m.y + m.h + 2 + 'px' });
+      typedLayer.append(eb, et);
+      for (const el of [eb, et]) show(el, 8.0, 9.3, 0.25, 0.3);
+
+      // ---- demo: popup states and highlights
+      const hold = (el, t0, t1, f = 0.16) => show(el, t0, t1, f, f);
+      hold($('p-hov0'), 12.5, 14.7);
+      hold($('hov0'), 12.5, 14.7);
+      hold($('p-filled'), 15.5, 18.95, 0.2);
+      hold($('p-undone'), 19.05, 20.6, 0.2);
+
+      // ---- demo: fill wipes
+      const order = Object.entries(inp)
+        .filter(([k]) => ['pf-first', 'pf-last', 'pf-email', 'pf-mobile', 'pf-company', 'pf-pass', 'pf-a1', 'pf-city', 'pf-pin', 'pf-country', 'pf-dob', 'pf-dob2', 'pf-receipt', 'pf-time', 'pf-card', 'pf-exp', 'pf-cvv'].includes(k))
+        .sort((a, b) => a[1].y - b[1].y);
+      const revs = $('revs');
+      order.forEach(([k, r], i) => {
+        const d = document.createElement('div');
+        d.className = 'rev';
+        Object.assign(d.style, { left: r.x + 'px', top: r.y + 'px', width: r.w + 'px', height: r.h + 'px', backgroundPosition: `${-r.x}px ${-r.y}px`, clipPath: 'inset(0 100% 0 0)' });
+        revs.appendChild(d);
+        const tStart = Math.max(15.55 + i * 0.105, 15.5 + ((r.y - 1000) / 1700) * 2.6);
+        const a = d.animate([{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0% 0 0)' }], { delay: tStart * 1000, duration: 420, easing: E, fill: 'both' });
+        a.pause();
+        reg.push(a);
+      });
+      track(revs, 'opacity', [{ t: 0, v: 1 }, { t: 19.0, v: 1 }, { t: 19.5, v: 0 }]);
+
+      // ---- cursor path
+      const R = M.popupRects;
+      const rc = (r) => ({ x: px(r.x + r.w / 2), y: py(r.y + r.h / 2) });
+      const mob = rc(R['row:Mobile number']);
+      const fillKey = Object.keys(M.popupRectsFilled).find((k) => k.startsWith('btn:Fill selected'));
+      const fillBtn = rc(M.popupRectsFilled[fillKey]);
+      const undoBtn = rc(M.popupRectsFilled['btn:Undo last fill']);
+      const cur = $('cursor');
+      track(cur, 'transform', [
+        { t: 0, v: 'translate(1500px, 980px)' },
+        { t: 10.3, v: 'translate(1500px, 980px)', e: IO },
+        { t: 12.2, v: `translate(${mob.x}px, ${mob.y}px)` },
+        { t: 14.4, v: `translate(${mob.x + 10}px, ${mob.y + 6}px)`, e: IO },
+        { t: 15.25, v: `translate(${fillBtn.x}px, ${fillBtn.y}px)` },
+        { t: 15.6, v: `translate(${fillBtn.x}px, ${fillBtn.y}px)`, e: IO },
+        { t: 18.8, v: `translate(${undoBtn.x}px, ${undoBtn.y}px)` },
+        { t: 19.3, v: `translate(${undoBtn.x}px, ${undoBtn.y}px)`, e: IO },
+        { t: 20.1, v: `translate(${undoBtn.x + 160}px, ${undoBtn.y + 90}px)` },
+      ]);
+      track(cur, 'opacity', [{ t: 0, v: 0 }, { t: 10.2, v: 0 }, { t: 10.5, v: 1 }, { t: 20.1, v: 1 }, { t: 20.4, v: 0 }]);
+      function ripple(x, y, t) {
+        const r = document.createElement('div');
+        r.className = 'ripple';
+        Object.assign(r.style, { left: x + 'px', top: y + 'px' });
+        $('ripples').appendChild(r);
+        const a = r.animate([{ transform: 'scale(0.3)', opacity: 0 }, { transform: 'scale(0.6)', opacity: 1, offset: 0.15 }, { transform: 'scale(2.4)', opacity: 0 }], { delay: t * 1000, duration: 650, easing: 'ease-out', fill: 'both' });
+        a.pause();
+        reg.push(a);
+      }
+      ripple(fillBtn.x, fillBtn.y, 15.3);
+      ripple(undoBtn.x, undoBtn.y, 18.85);
+
+      // ---- feature cards
+      function crop(innerId, shotId, src, sx, sy, sw, sh, boxW, boxH, imgW = 1000, imgH = 3450) {
+        const k = boxW / sw; // CSS px -> display px
+        const inner = $(innerId);
+        const img = document.createElement('img');
+        img.src = src;
+        Object.assign(img.style, { width: imgW * k + 'px', height: imgH * k + 'px', left: -sx * k + 'px', top: -sy * k + 'px' });
+        inner.appendChild(img);
+        return k;
+      }
+      // 1. dates
+      const dsec = M.sections.find((s) => s.legend === 'Dates and times');
+      const k1 = crop('f1inner', 'f1shot', 'assets/page-filled.png', 0, dsec.y - 6, 600, 400, 900, 600);
+      const pos = (id, key, kk, sy, dx, dy, boxL, boxT) => {
+        const r = inp[key];
+        Object.assign($(id).style, { left: boxL + (r.x + r.w - 150) * kk + dx + 'px', top: boxT + (r.y - sy) * kk + dy + 'px' });
+      };
+      Object.assign($('f1b1').style, { left: '1230px', top: '506px' });
+      Object.assign($('f1b2').style, { left: '1230px', top: '366px' });
+      // 2. verification code
+      const osec = M.sections.find((s) => s.legend === 'Verification code');
+      crop('f2ainner', 'f2a', 'assets/popup-otp-typed.png', 0, 440, 400, 120, 900, 270, 400, 560);
+      crop('f2binner', 'f2b', 'assets/page-otp-done.png', 0, osec.y - 2, 650, 217, 900, 300);
+      // 3. alias
+      const em = inp['pf-email'];
+      crop('f3inner', 'f3shot', 'assets/page-alias.png', 0, em.y - 70, 600, 187, 900, 280);
+      // 4. card warning
+      const kc = 520 / 400;
+      const img4 = document.createElement('img');
+      img4.src = 'assets/popup-card-warning.png';
+      Object.assign(img4.style, { width: 520 + 'px', height: 728 + 'px', left: '0px', top: '0px' });
+      $('f4inner').appendChild(img4);
+
+      const featTimes = [['f1', 20.4, 22.05], ['f2', 22.0, 23.65], ['f3', 23.6, 25.15], ['f4', 25.1, 26.6]];
+      for (const [id, a, b] of featTimes) enter($(id), a, b, 'translateY(60px) scale(0.97)', 'translateY(0px) scale(1)', 0.7);
+      // small touches inside the cards
+      for (const id of ['f1b1', 'f1b2']) enter($(id), id === 'f1b1' ? 20.9 : 21.15, 22.05, 'scale(0.6)', 'scale(1)', 0.5);
+      enter($('f3b'), 24.2, 25.15, 'translateY(20px)', 'translateY(0px)', 0.5);
+      track($('f1inner'), 'transform', [{ t: 20.4, v: 'scale(1.0)' }, { t: 22.05, v: 'scale(1.045)' }]);
+      track($('f3inner'), 'transform', [{ t: 23.6, v: 'scale(1.0)' }, { t: 25.15, v: 'scale(1.05)' }]);
+      track($('f4inner'), 'transform', [{ t: 25.1, v: 'scale(1.0)' }, { t: 26.6, v: 'scale(1.04)' }]);
+
+      // ---- end card
+      show($('end'), 26.45, TOTAL, 0.4, 0.01);
+      track($('logo2'), 'transform', [{ t: 0, v: 'scale(0.7)' }, { t: 26.5, v: 'scale(0.7)', e: E }, { t: 27.4, v: 'scale(1)' }]);
+      enter($('e-brand'), 26.9, 99, 'translateY(30px)', 'translateY(0px)', 0.7);
+      enter($('e-tag'), 27.25, 99, 'translateY(30px)', 'translateY(0px)', 0.7);
+      enter($('e-pills'), 27.6, 99, 'translateY(30px)', 'translateY(0px)', 0.7);
+      enter($('e-url'), 28.0, 99, 'translateY(30px)', 'translateY(0px)', 0.7);
+      enter($('e-browsers'), 28.3, 99, 'translateY(20px)', 'translateY(0px)', 0.7);
+      track($('fadeout'), 'opacity', [{ t: 0, v: 0 }, { t: 29.4, v: 0 }, { t: 30, v: 1 }]);
+      // the brightness ramps in from black at the very start
+      const fadein = document.createElement('div');
+      fadein.className = 'abs';
+      fadein.style.cssText = 'inset:0;background:#0d0e16;';
+      $('stage').appendChild(fadein);
+      track(fadein, 'opacity', [{ t: 0, v: 1 }, { t: 0.5, v: 0 }]);
+
+      // ---- captions + step chip
+      const cap = $('cap');
+      CUES.forEach((c) => {
+        const b = document.createElement('div');
+        b.className = 'capbox';
+        b.textContent = c.text;
+        b.style.opacity = 0;
+        cap.appendChild(b);
+        // centred (measured after layout)
+        requestAnimationFrame(() => (b.style.left = (1920 - b.offsetWidth) / 2 + 'px'));
+        enter(b, c.t0, c.t1, 'translateY(24px)', 'translateY(0px)', 0.45);
+      });
+      // keep the whole video out of the very end card for captions: the last cue sits lower
+      const chip = $('stepchip');
+      const chipText = [[4.35, 9.1, 'The problem'], [9.5, 20.3, 'How it works'], [20.5, 26.4, 'And more']];
+      chipText.forEach(([a, b, txt]) => {
+        const c = document.createElement('div');
+        c.className = 'stepchip';
+        c.textContent = txt;
+        c.style.opacity = 0;
+        document.body.querySelector('#stage').appendChild(c);
+        show(c, a, b, 0.3, 0.3);
+      });
+      chip.remove();
+
+      // ---- seek
+      window.seek = async (t) => {
+        for (const a of document.getAnimations()) {
+          const t0 = a.effect && a.effect.target && a.effect.target.closest ? a.effect.target.closest('[data-t0]') : null;
+          const isLogoSvg = a.effect && a.effect.target && a.effect.target.ownerSVGElement !== undefined && a.effect.target.closest && a.effect.target.closest('#logo1,#logo2');
+          if (isLogoSvg && t0) a.currentTime = Math.max(0, (t - Number(t0.dataset.t0)) * 1000);
+          else a.currentTime = t * 1000;
+        }
+        await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      };
+      window.TOTAL = TOTAL;
+      window.READY = true;
+    </script>
+  </body>
+</html>

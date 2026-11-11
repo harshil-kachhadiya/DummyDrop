@@ -8,7 +8,7 @@ const SOURCE_WEIGHT = {
   id: 0.8,
   label: 0.92,
   ariaLabel: 0.82,
-  placeholder: 0.6,
+  placeholder: 0.7,
   nearby: 0.35,
 } as const;
 

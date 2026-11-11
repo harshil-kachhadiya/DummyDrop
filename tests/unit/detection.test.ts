@@ -46,6 +46,19 @@ describe('confidence', () => {
     expect(flagged).toEqual([]);
   });
 
+  it('does not ask about a clear field that is described only by its placeholder or a bare "Name"', () => {
+    for (const s of [
+      { placeholder: 'First Name' },
+      { placeholder: 'Last Name' },
+      { placeholder: 'Email Address' },
+      { label: 'Name' },
+    ]) {
+      expect(detectFieldType(sig({ inputType: 'text', ...s })).needsReview, JSON.stringify(s)).toBe(false);
+    }
+    // but a vague placeholder still gets asked about
+    expect(detectFieldType(sig({ inputType: 'text', placeholder: 'Type here' })).needsReview).toBe(true);
+  });
+
   it('is high for explicit signals and flags review for weak ones', () => {
     const strong = detectFieldType(sig({ inputType: 'email', name: 'email', label: 'Email', autocomplete: 'email' }));
     expect(strong.confidence).toBeGreaterThan(0.9);

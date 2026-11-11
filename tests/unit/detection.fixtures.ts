@@ -315,4 +315,15 @@ export const FIXTURES: Fixture[] = [
   ['unknown', { inputType: T, name: 'promo', label: 'Promo code' }],
   ['unknown', { inputType: T, name: 'height', label: 'Height (cm)' }],
   ['unknown', { inputType: T, name: 'cid', label: 'Customer ID' }],
+  // ---- seen on real public forms (placeholder-only fields, a bare "Name", search boxes, captchas)
+  ['firstName', { inputType: T, placeholder: 'First Name' }],
+  ['lastName', { inputType: T, placeholder: 'Last Name' }],
+  ['email', { inputType: T, placeholder: 'Email Address' }],
+  ['phone', { inputType: T, placeholder: 'Phone' }],
+  ['city', { inputType: T, placeholder: 'City' }],
+  ['fullName', { inputType: T, label: 'Name' }],
+  ['fullName', { inputType: T, placeholder: 'Name' }],
+  ['unknown', { inputType: 'search', placeholder: "Type '/' to search projects" }],
+  ['unknown', { inputType: T, placeholder: 'Search...' }],
+  ['unknown', { inputType: T, label: 'Enter Captcha' }],
 ];

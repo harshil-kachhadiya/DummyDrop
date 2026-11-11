@@ -53,6 +53,8 @@ export const RULES: Rules = {
     p(/\b(father|mother|spouse|guardian|parent|husband|wife)s? ?(name|naam)\b/, 0.55),
     p(/\bcontact person\b/, 0.7),
     p(/\bname\b/, 0.5, NOT_PERSON_NAME),
+    // A field labelled just "Name" is, on sign-up and contact forms, the person's full name.
+    p(/^name$/, 0.7),
   ],
   username: [
     p(

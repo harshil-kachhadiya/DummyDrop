@@ -32,6 +32,8 @@ export interface ScannedField {
   dateFormat?: DateFormat;
   /** How this text field says it wants a time written, when the page says. */
   timeFormat?: TimeFormat;
+  /** A search box or captcha: never filled by Fill all or by guessing (only if you tick it yourself). */
+  skipGuess?: 'search' | 'captcha';
   /** The control already contains a value / is checked. */
   hasValue: boolean;
 }

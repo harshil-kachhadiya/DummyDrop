@@ -31,6 +31,27 @@ interface Entry {
  * Scans one document (not descending into iframes: each frame runs its own
  * scanner) including open shadow roots, and keeps watching for new fields.
  */
+/** Search boxes and captchas are never worth guessing a value for. */
+function neverGuess(
+  el: Element,
+  inputType: string,
+  signals: { label?: string; ariaLabel?: string; placeholder?: string; name?: string; id?: string },
+): 'search' | 'captcha' | null {
+  const text = [signals.label, signals.ariaLabel, signals.placeholder, signals.name, signals.id, el.className]
+    .filter((x): x is string => typeof x === 'string')
+    .join(' ')
+    .toLowerCase();
+  if (/captcha/.test(text)) return 'captcha';
+  if (
+    inputType === 'search' ||
+    el.closest('[role="search"]') !== null ||
+    /\b(search|query|keywords?)\b/.test(text.replace(/[_-]+/g, ' '))
+  ) {
+    return 'search';
+  }
+  return null;
+}
+
 /** The text of the elements an input points at with aria-describedby (hints and error messages). */
 function describedBy(el: Element): string | undefined {
   const text = (el.getAttribute('aria-describedby') ?? '')
@@ -316,6 +337,8 @@ export class FieldScanner {
       hasValue: this.hasValue(el, kind),
     };
     if (dateFormat) field.dateFormat = dateFormat;
+    const skip = neverGuess(el, inputType, signals);
+    if (skip) field.skipGuess = skip;
     if (timeFormat) field.timeFormat = timeFormat;
     if (signals.name) field.name = signals.name;
     if (kind === 'select') field.options = readSelectOptions(el as HTMLSelectElement);

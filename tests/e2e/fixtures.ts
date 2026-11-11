@@ -49,6 +49,8 @@ async function launchExtension(): Promise<Extension> {
     ignoreDefaultArgs: ['--disable-extensions'],
     args: ['--enable-unsafe-extension-debugging', ...(process.env.DD_HEADLESS ? ['--headless=new'] : [])],
     viewport: { width: 1100, height: 900 },
+    // DD_DSF=2 renders at 2x, for crisp captures (the demo video).
+    deviceScaleFactor: Number(process.env.DD_DSF ?? 1),
   });
   const browser = context.browser();
   if (!browser) throw new Error('No browser handle for CDP');

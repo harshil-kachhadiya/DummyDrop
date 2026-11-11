@@ -229,6 +229,18 @@ function FieldRowImpl({
                 Sign-in
               </span>
             )}
+            {field.skipGuess && (
+              <span
+                className="rounded bg-surface-2 px-1"
+                title={
+                  field.skipGuess === 'captcha'
+                    ? 'A captcha: left alone. Tick it yourself to fill it'
+                    : 'A search box: left alone by Fill all. Tick it yourself to fill it'
+                }
+              >
+                {field.skipGuess === 'captcha' ? 'Captcha' : 'Search box'}
+              </span>
+            )}
             {field.hasValue && <span className="rounded bg-surface-2 px-1">Has value</span>}
             {learned && (
               <span

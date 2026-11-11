@@ -76,11 +76,13 @@ export function isSiteAllowed(rules: SiteRules, host: string): boolean {
 /** Fields ticked by default: confidently detected, not risky, and actually a text/choice target. */
 export function isDefaultSelected(tf: TrackedField, choices?: SiteChoices): boolean {
   const { field } = tf;
-  if (field.risk) return false;
+  if (field.risk || field.skipGuess === 'captcha') return false;
   if (field.kind === 'checkbox' || field.kind === 'radio') return false;
   // A type you set yourself (or one of your own fields matched by keyword) needs no review.
   const chosen = choices?.[field.fingerprint];
   if (chosen !== undefined) return chosen !== 'unknown';
+  // Date and time pickers say what they hold, whatever their label.
+  if (SELF_DESCRIBING_INPUTS.has(field.inputType) && !field.skipGuess) return true;
   return field.detection.type !== 'unknown' && !field.detection.needsReview;
 }
 
@@ -96,11 +98,14 @@ export function nextFieldKey(
 ): string | null {
   for (const tf of fields) {
     const { field } = tf;
-    if (field.hasValue || field.risk) continue;
+    if (field.hasValue || field.risk || field.skipGuess === 'captcha') continue;
     if (field.kind === 'checkbox' || field.kind === 'radio') continue;
-    // Same rule as "Fill all": a known type, a recorded value, or a guess when the setting allows guessing.
+    // Same rule as "Fill all": a known type, a recorded value, or a guess when the setting allows guessing
+    // (never for search boxes or captchas).
     const usable =
-      effectiveType(tf, choices) !== 'unknown' || fillUnknown || recorded?.[field.fingerprint] !== undefined;
+      effectiveType(tf, choices) !== 'unknown' ||
+      (fillUnknown && !field.skipGuess) ||
+      recorded?.[field.fingerprint] !== undefined;
     if (usable) return tf.key;
   }
   return null;
@@ -137,6 +142,8 @@ export function fillAllKeys(
 ): Set<string> {
   const keys = new Set<string>();
   for (const tf of fields) {
+    // A captcha is never data, whatever else it looks like.
+    if (tf.field.skipGuess === 'captcha') continue;
     const known = effectiveType(tf, choices) !== 'unknown';
     const { kind, inputType } = tf.field;
     // Checkboxes only when their meaning is clear (terms, required, marketing opt-ins).
@@ -144,7 +151,7 @@ export function fillAllKeys(
       kind === 'checkbox' &&
       'checked' in decideCheckbox(`${tf.field.label} ${tf.field.name ?? ''}`, Boolean(tf.field.constraints.required));
     // An undetected text/number field can be guessed too, unless the setting says to leave it skipped.
-    const guessable = fillUnknown && kind !== 'checkbox' && kind !== 'radio';
+    const guessable = fillUnknown && kind !== 'checkbox' && kind !== 'radio' && !tf.field.skipGuess;
     // A field with a recorded value is always worth filling, however it was detected.
     const hasRecorded = recorded?.[tf.field.fingerprint] !== undefined;
     if (
