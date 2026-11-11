@@ -9,3 +9,7 @@ test-results
 .output-e2e
 tests/e2e/real-world-report.json
 dummydrop-*/
+
+video/out/*.png
+video/out/render.log
+!video/out/poster.png

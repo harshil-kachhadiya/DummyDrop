@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { type Settings } from '../core/storage';
+import { t, useLanguage } from '../i18n';
 import { AnimatedLogo } from '../ui/AnimatedLogo';
 import { CheckIcon } from '../ui/icons';
 import { useSettings, useSites, useTheme } from '../ui/hooks';
@@ -30,6 +31,7 @@ export function OptionsApp({ env }: { env: OptionsEnv }) {
   const { settings, update } = useSettings(env.settings);
   const sites = useSites(env.sites);
   useTheme(settings?.theme);
+  useLanguage(settings?.language);
   // One reference "now" per page view keeps rendering pure and validation consistent.
   const [now] = useState(() => env.now());
 
@@ -64,8 +66,10 @@ export function OptionsApp({ env }: { env: OptionsEnv }) {
         <div className="flex items-center gap-3">
           <AnimatedLogo size={36} mode="once" replayOnHover />
           <div>
-            <h1 className="m-0 text-xl font-semibold tracking-tight">DummyDrop settings</h1>
-            <p className="m-0 text-[13px] text-muted">Everything is stored on this device. Changes apply instantly.</p>
+            <h1 className="m-0 text-xl font-semibold tracking-tight">{t('DummyDrop settings')}</h1>
+            <p className="m-0 text-[13px] text-muted">
+              {t('Everything is stored on this device. Changes apply instantly.')}
+            </p>
           </div>
         </div>
         <p
@@ -76,14 +80,14 @@ export function OptionsApp({ env }: { env: OptionsEnv }) {
           {saved && (
             <>
               <CheckIcon size={14} />
-              All changes saved
+              {t('All changes saved')}
             </>
           )}
         </p>
       </header>
 
       <div className="grid grid-cols-1 gap-6 md:grid-cols-[180px_minmax(0,1fr)] md:gap-8">
-        <nav aria-label="Settings sections" className="min-w-0 md:sticky md:top-6 md:self-start">
+        <nav aria-label={t('Settings sections')} className="min-w-0 md:sticky md:top-6 md:self-start">
           <ul className="m-0 flex list-none gap-1 overflow-x-auto p-0 md:flex-col">
             {NAV.map(([id, label]) => (
               <li key={id}>
@@ -91,7 +95,7 @@ export function OptionsApp({ env }: { env: OptionsEnv }) {
                   href={`#${id}`}
                   className="block whitespace-nowrap rounded-control px-3 py-1.5 text-[13px] text-muted no-underline transition-colors duration-150 hover:bg-surface-2 hover:text-ink"
                 >
-                  {label}
+                  {t(label)}
                 </a>
               </li>
             ))}

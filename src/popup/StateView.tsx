@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { t } from '../i18n';
 
 /** Full-height friendly message used for empty, restricted, blocked and error states. */
 export function StateView({
@@ -35,8 +36,8 @@ export function StateView({
 
 export function ScanSkeleton() {
   return (
-    <div role="status" aria-label="Scanning page for fields" className="px-4 pt-2" data-testid="scanning">
-      <span className="sr-only">Scanning page for fields…</span>
+    <div role="status" aria-label={t('Scanning page for fields')} className="px-4 pt-2" data-testid="scanning">
+      <span className="sr-only">{t('Scanning page for fields…')}</span>
       {[0, 1, 2, 3, 4].map((i) => (
         <div key={i} className="flex items-center gap-2.5 border-b border-line py-3" aria-hidden="true">
           <div className="skeleton h-4 w-4 rounded" />

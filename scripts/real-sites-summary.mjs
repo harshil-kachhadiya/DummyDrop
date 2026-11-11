@@ -53,7 +53,12 @@ for (const s of sites.ok) {
     if (/e-?mail/i.test(w) && f.inputType !== 'checkbox' && f.value && !f.value.includes('@')) {
       flags.badShape.push(`${s.name}: email-like field "${f.label || f.name}" holds "${f.value}"`);
     }
-    if (/phone|mobile/i.test(w) && f.inputType !== 'checkbox' && f.value && !/\d{6,}/.test(f.value.replace(/\D/g, '') + '000000')) {
+    if (
+      /phone|mobile/i.test(w) &&
+      f.inputType !== 'checkbox' &&
+      f.value &&
+      !/\d{6,}/.test(f.value.replace(/\D/g, '') + '000000')
+    ) {
       flags.badShape.push(`${s.name}: phone-like field "${f.label || f.name}" holds "${f.value}"`);
     }
   }
@@ -63,14 +68,25 @@ const out = (title, list) => {
   console.log(`\n== ${title} (${list.length})`);
   for (const l of list) console.log('  ' + l);
 };
-console.log(`Sites: ${report.length} | ok ${sites.ok.length} | blocked ${sites.blocked.length} | no fields ${sites['no-fields'].length} | error ${sites.error.length}`);
+console.log(
+  `Sites: ${report.length} | ok ${sites.ok.length} | blocked ${sites.blocked.length} | no fields ${sites['no-fields'].length} | error ${sites.error.length}`,
+);
 const rows = sites.ok.reduce((n, s) => n + s.rows.length, 0);
 const known = sites.ok.reduce((n, s) => n + s.rows.filter((r) => r.type !== '(unsure)').length, 0);
 console.log(`Fields scanned: ${rows} | recognised: ${known} | unsure: ${rows - known}`);
 console.log(`Form POSTs blocked: ${report.reduce((n, s) => n + s.postsBlocked, 0)}`);
-out('Not scanned (blocked)', sites.blocked.map((s) => `${s.name}: ${s.note}`));
-out('No fields found', sites['no-fields'].map((s) => `${s.name}: ${s.note}`));
-out('Errors', sites.error.map((s) => `${s.name}: ${s.note}`));
+out(
+  'Not scanned (blocked)',
+  sites.blocked.map((s) => `${s.name}: ${s.note}`),
+);
+out(
+  'No fields found',
+  sites['no-fields'].map((s) => `${s.name}: ${s.note}`),
+);
+out(
+  'Errors',
+  sites.error.map((s) => `${s.name}: ${s.note}`),
+);
 out('Could not place (check the label)', flags.miss);
 out('Wording and detected type disagree', flags.mismatch);
 out('Browser rejected the filled value', flags.invalid);

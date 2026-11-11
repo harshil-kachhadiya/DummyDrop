@@ -43,6 +43,7 @@ import { Button, Dialog, IconButton } from '../ui/primitives';
 import type { PopupEnv, Variant } from './env';
 import { FieldRow, type RowOutcome } from './FieldRow';
 import { FrameAccessNotice } from './FrameAccessNotice';
+import { t, useLanguage } from '../i18n';
 import { useLearned, useSettings, useSites, useTheme } from '../ui/hooks';
 import { Notice } from './Notice';
 import { Onboarding } from './Onboarding';
@@ -67,6 +68,7 @@ export function PopupApp({ env, variant = 'popup' }: { env: PopupEnv; variant?: 
   const sites = useSites(env.sites);
   const learned = useLearned(env.learned);
   useTheme(settings?.theme);
+  useLanguage(settings?.language);
 
   const {
     status,
@@ -142,9 +144,9 @@ export function PopupApp({ env, variant = 'popup' }: { env: PopupEnv; variant?: 
   }, []);
 
   const showToast = useCallback(
-    (t: Omit<ToastData, 'id'>) => {
-      setToast({ ...t, id: ++toastId.current });
-      say([t.headline, t.detail].filter(Boolean).join('. '));
+    (data: Omit<ToastData, 'id'>) => {
+      setToast({ ...data, id: ++toastId.current });
+      say([data.headline, data.detail].filter(Boolean).join('. '));
     },
     [say],
   );
@@ -225,7 +227,7 @@ export function PopupApp({ env, variant = 'popup' }: { env: PopupEnv; variant?: 
       if (!s || !settings) return;
       const keys = keysFor(kind);
       if (keys.size === 0) {
-        showToast({ tone: 'none', headline: 'Nothing to fill', detail: 'Tick at least one field first.' });
+        showToast({ tone: 'none', headline: t('Nothing to fill'), detail: t('Tick at least one field first.') });
         return;
       }
       setBusy(true);
@@ -246,12 +248,16 @@ export function PopupApp({ env, variant = 'popup' }: { env: PopupEnv; variant?: 
         if (summary.filled > 0) void update((s) => void (s.fillCount += 1));
         showToast({
           tone: summary.tone,
-          headline: summary.filled === 0 ? 'Nothing was filled' : summary.headline,
-          ...(summary.detail ? { detail: summary.detail } : {}),
+          headline: summary.filled === 0 ? t('Nothing was filled') : t(summary.headline),
+          ...(summary.detail ? { detail: t(summary.detail) } : {}),
           undo: summary.filled > 0,
         });
       } catch {
-        showToast({ tone: 'none', headline: "Couldn't fill this page", detail: 'Reload the page and try again.' });
+        showToast({
+          tone: 'none',
+          headline: t("Couldn't fill this page"),
+          detail: t('Reload the page and try again.'),
+        });
       } finally {
         setBusy(false);
       }
@@ -265,7 +271,7 @@ export function PopupApp({ env, variant = 'popup' }: { env: PopupEnv; variant?: 
     if (!s || !settings || !otp) return;
     const parsed = codeValues(code, otp);
     if (!parsed.ok) {
-      showToast({ tone: 'none', headline: "Couldn't use that code", detail: parsed.message });
+      showToast({ tone: 'none', headline: t("Couldn't use that code"), detail: t(parsed.message) });
       return;
     }
     setBusy(true);
@@ -284,13 +290,13 @@ export function PopupApp({ env, variant = 'popup' }: { env: PopupEnv; variant?: 
       if (summary.filled > 0) void update((s) => void (s.fillCount += 1));
       showToast({
         tone: summary.tone,
-        headline: summary.filled === 0 ? 'The code was not entered' : 'Verification code entered',
-        ...(summary.detail ? { detail: summary.detail } : {}),
+        headline: summary.filled === 0 ? t('The code was not entered') : t('Verification code entered'),
+        ...(summary.detail ? { detail: t(summary.detail) } : {}),
         undo: summary.filled > 0,
       });
       if (summary.filled > 0) setCode('');
     } catch {
-      showToast({ tone: 'none', headline: "Couldn't enter the code", detail: 'Reload the page and try again.' });
+      showToast({ tone: 'none', headline: t("Couldn't enter the code"), detail: t('Reload the page and try again.') });
     } finally {
       setBusy(false);
     }
@@ -316,19 +322,19 @@ export function PopupApp({ env, variant = 'popup' }: { env: PopupEnv; variant?: 
       if (!profile) {
         showToast({
           tone: 'none',
-          headline: 'Choose a profile first',
-          detail: 'Recording saves into the active profile.',
+          headline: t('Choose a profile first'),
+          detail: t('Recording saves into the active profile.'),
         });
         return;
       }
       setRecording(true);
       showToast({
         tone: 'info',
-        headline: 'Recording started',
+        headline: t('Recording started'),
         detail:
           variant === 'popup'
-            ? 'The popup closes when you click the page. Keep DummyDrop open (pin it) to record.'
-            : 'Fill in the page yourself, then press Stop recording. Passwords and card details are never saved.',
+            ? t('The popup closes when you click the page. Keep DummyDrop open (pin it) to record.')
+            : t('Fill in the page yourself, then press Stop recording. Passwords and card details are never saved.'),
       });
       return;
     }
@@ -338,12 +344,15 @@ export function PopupApp({ env, variant = 'popup' }: { env: PopupEnv; variant?: 
     if (!s || !p) return;
     void s.captureValues().then(({ values, skipped }) => {
       const n = Object.keys(values).length;
-      const note = skipped > 0 ? ` ${skipped} sensitive ${skipped === 1 ? 'field was' : 'fields were'} not saved.` : '';
+      const note =
+        skipped > 0
+          ? ` ${skipped === 1 ? t('1 sensitive field was not saved.') : t('{n} sensitive fields were not saved.', { n: skipped })}`
+          : '';
       if (n === 0) {
         showToast({
           tone: 'none',
-          headline: 'Nothing was recorded',
-          detail: `No ordinary fields had a value on the page.${note}`,
+          headline: t('Nothing was recorded'),
+          detail: `${t('No ordinary fields had a value on the page.')}${note}`,
         });
         return;
       }
@@ -362,8 +371,8 @@ export function PopupApp({ env, variant = 'popup' }: { env: PopupEnv; variant?: 
       });
       showToast({
         tone: 'success',
-        headline: `Saved ${n} ${n === 1 ? 'value' : 'values'}`,
-        detail: `Added to “${p.name}”${boxCount > 0 ? `, and ${boxCount} to its fields` : ''}.${note}`,
+        headline: n === 1 ? t('Saved 1 value') : t('Saved {n} values', { n }),
+        detail: `${boxCount > 0 ? t('Added to “{name}”, and {count} to its fields.', { name: p.name, count: boxCount }) : t('Added to “{name}”.', { name: p.name })}${note}`,
       });
     });
   }, [
@@ -386,7 +395,7 @@ export function PopupApp({ env, variant = 'popup' }: { env: PopupEnv; variant?: 
     setOutcomes({});
     showToast({
       tone: 'info',
-      headline: n > 0 ? `Restored ${n} ${n === 1 ? 'field' : 'fields'}` : 'Nothing to undo',
+      headline: n > 0 ? (n === 1 ? t('Restored 1 field') : t('Restored {n} fields', { n })) : t('Nothing to undo'),
     });
   }, [getSession, showToast]);
 
@@ -421,8 +430,8 @@ export function PopupApp({ env, variant = 'popup' }: { env: PopupEnv; variant?: 
         setSiteState({ pattern, on: false });
         showToast({
           tone: 'info',
-          headline: `No longer always active on ${host}`,
-          detail: 'Click the icon on a page there to use it again.',
+          headline: t('No longer always active on {host}', { host }),
+          detail: t('Click the icon on a page there to use it again.'),
         });
       });
       return;
@@ -433,19 +442,23 @@ export function PopupApp({ env, variant = 'popup' }: { env: PopupEnv; variant?: 
         setSiteState({ pattern, on: granted });
         showToast(
           granted
-            ? { tone: 'info', headline: `Active on ${host}`, detail: 'No need to click the icon again on this site.' }
+            ? {
+                tone: 'info',
+                headline: t('Active on {host}', { host }),
+                detail: t('No need to click the icon again on this site.'),
+              }
             : {
                 tone: 'none',
-                headline: 'Access was not granted',
-                detail: 'DummyDrop still works when you click its icon on a page.',
+                headline: t('Access was not granted'),
+                detail: t('DummyDrop still works when you click its icon on a page.'),
               },
         );
       })
       .catch(() =>
         showToast({
           tone: 'none',
-          headline: "Couldn't add this site",
-          detail: 'DummyDrop still works when you click its icon on a page.',
+          headline: t("Couldn't add this site"),
+          detail: t('DummyDrop still works when you click its icon on a page.'),
         }),
       );
   };
@@ -454,7 +467,7 @@ export function PopupApp({ env, variant = 'popup' }: { env: PopupEnv; variant?: 
   const togglePin = (): void => {
     if (!settings) return;
     const floating = settings.openStyle === 'floating';
-    const where = floating ? 'the floating window' : 'the side panel';
+    const where = floating ? t('the floating window') : t('the side panel');
     if (!settings.keepOpen && variant === 'popup') {
       // Opening must start inside this click (browser requirement). The popup may only go away once
       // the choice is also saved: closing a page cancels writes that are still in flight.
@@ -465,8 +478,8 @@ export function PopupApp({ env, variant = 'popup' }: { env: PopupEnv; variant?: 
         .catch(() =>
           showToast({
             tone: 'none',
-            headline: `Couldn't open ${where}`,
-            detail: 'Your browser may not support it. DummyDrop will keep using the popup.',
+            headline: t("Couldn't open {where}", { where }),
+            detail: t('Your browser may not support it. DummyDrop will keep using the popup.'),
           }),
         );
       return;
@@ -484,8 +497,8 @@ export function PopupApp({ env, variant = 'popup' }: { env: PopupEnv; variant?: 
           if (!closed) {
             showToast({
               tone: 'info',
-              headline: 'The icon opens the popup again',
-              detail: 'Close this panel with the ✕ at the top of the side panel.',
+              headline: t('The icon opens the popup again'),
+              detail: t('Close this panel with the ✕ at the top of the side panel.'),
             });
           }
         });
@@ -528,10 +541,12 @@ export function PopupApp({ env, variant = 'popup' }: { env: PopupEnv; variant?: 
     body = (
       <StateView
         icon={<PinIcon size={22} />}
-        title="Click the DummyDrop icon on this page"
-        message="The browser gives DummyDrop access to a page only when you click its toolbar icon (or press Alt+Shift+F) on that page. On sites you use often, turn on the shield button once to skip this. Chrome's own pages and the web store can't be scanned."
+        title={t('Click the DummyDrop icon on this page')}
+        message={t(
+          "The browser gives DummyDrop access to a page only when you click its toolbar icon (or press Alt+Shift+F) on that page. On sites you use often, turn on the shield button once to skip this. Chrome's own pages and the web store can't be scanned.",
+        )}
       >
-        <Button onClick={() => env.openOptions('access')}>Always-on sites</Button>
+        <Button onClick={() => env.openOptions('access')}>{t('Always-on sites')}</Button>
       </StateView>
     );
   } else if (status.kind === 'restricted') {
@@ -539,16 +554,16 @@ export function PopupApp({ env, variant = 'popup' }: { env: PopupEnv; variant?: 
       <StateView
         tone={status.page.kind === 'restricted' || status.page.kind === 'none' ? 'neutral' : 'warn'}
         icon={<AlertIcon size={22} />}
-        title={status.page.title}
-        message={status.page.message}
+        title={t(status.page.title)}
+        message={t(status.page.message)}
       />
     );
   } else if (status.kind === 'blocked') {
     body = (
       <StateView
         icon={<BanIcon size={22} />}
-        title={`DummyDrop is off for ${status.host}`}
-        message="This site is excluded in your site rules. You can turn it back on any time in settings."
+        title={t('DummyDrop is off for {host}', { host: status.host })}
+        message={t('This site is excluded in your site rules. You can turn it back on any time in settings.')}
       >
         <Button
           variant="primary"
@@ -561,16 +576,21 @@ export function PopupApp({ env, variant = 'popup' }: { env: PopupEnv; variant?: 
             })
           }
         >
-          Allow on this site
+          {t('Allow on this site')}
         </Button>
-        <Button onClick={() => env.openOptions()}>Site rules</Button>
+        <Button onClick={() => env.openOptions()}>{t('Site rules')}</Button>
       </StateView>
     );
   } else if (status.kind === 'error') {
     body = (
-      <StateView tone="danger" icon={<AlertIcon size={22} />} title="Couldn't scan this page" message={status.message}>
+      <StateView
+        tone="danger"
+        icon={<AlertIcon size={22} />}
+        title={t("Couldn't scan this page")}
+        message={t(status.message)}
+      >
         <Button variant="primary" onClick={retry}>
-          Try again
+          {t('Try again')}
         </Button>
       </StateView>
     );
@@ -578,12 +598,14 @@ export function PopupApp({ env, variant = 'popup' }: { env: PopupEnv; variant?: 
     body = (
       <StateView
         icon={<SearchIcon size={22} />}
-        title="No form fields found"
-        message="DummyDrop also looks inside iframes and shadow DOM, and picks up forms that appear after the page loads."
+        title={t('No form fields found')}
+        message={t(
+          'DummyDrop also looks inside iframes and shadow DOM, and picks up forms that appear after the page loads.',
+        )}
       >
         <Button variant="primary" onClick={rescan}>
           <RefreshIcon size={14} />
-          Scan again
+          {t('Scan again')}
         </Button>
         {needAccess.length > 0 && (
           <div className="w-full text-left">
@@ -598,7 +620,7 @@ export function PopupApp({ env, variant = 'popup' }: { env: PopupEnv; variant?: 
         {needAccess.length > 0 && (
           <FrameAccessNotice origins={needAccess} denied={accessDenied} onAllow={allowFrames} />
         )}
-        <ul role="list" aria-label="Detected fields" className="m-0 list-none p-0">
+        <ul role="list" aria-label={t('Detected fields')} className="m-0 list-none p-0">
           {fields.map((tf) => (
             <FieldRow
               key={tf.key}
@@ -631,7 +653,11 @@ export function PopupApp({ env, variant = 'popup' }: { env: PopupEnv; variant?: 
         <div className="flex items-center">
           {pattern && status.kind === 'ready' && (
             <IconButton
-              label={siteOn ? `Stop keeping DummyDrop active on ${host}` : `Keep DummyDrop active on ${host}`}
+              label={
+                siteOn
+                  ? t('Stop keeping DummyDrop active on {host}', { host: host ?? '' })
+                  : t('Keep DummyDrop active on {host}', { host: host ?? '' })
+              }
               aria-pressed={siteOn}
               onClick={toggleSite}
               className={siteOn ? 'bg-accent-soft text-accent-text' : ''}
@@ -641,7 +667,15 @@ export function PopupApp({ env, variant = 'popup' }: { env: PopupEnv; variant?: 
           )}
           {(settings.openStyle === 'floating' ? env.floating.supported : env.panel.supported) && (
             <IconButton
-              label={`${settings.keepOpen ? 'Unpin from' : 'Keep open in'} ${settings.openStyle === 'floating' ? 'floating window' : 'side panel'}`}
+              label={
+                settings.openStyle === 'floating'
+                  ? settings.keepOpen
+                    ? t('Unpin from floating window')
+                    : t('Keep open in floating window')
+                  : settings.keepOpen
+                    ? t('Unpin from side panel')
+                    : t('Keep open in side panel')
+              }
               aria-pressed={settings.keepOpen}
               onClick={togglePin}
               className={settings.keepOpen ? 'bg-accent-soft text-accent-text' : ''}
@@ -649,7 +683,7 @@ export function PopupApp({ env, variant = 'popup' }: { env: PopupEnv; variant?: 
               <PinIcon size={15} />
             </IconButton>
           )}
-          <IconButton label="Open settings" onClick={() => env.openOptions()}>
+          <IconButton label={t('Open settings')} onClick={() => env.openOptions()}>
             <SettingsIcon size={16} />
           </IconButton>
         </div>
@@ -659,26 +693,26 @@ export function PopupApp({ env, variant = 'popup' }: { env: PopupEnv; variant?: 
         <div className="flex h-11 shrink-0 items-center justify-between gap-2 border-b border-line px-4">
           <div className="flex items-center gap-2">
             <Button variant="ghost" size="sm" className="-ml-2" onClick={toggleAll}>
-              {allSelected ? 'Select none' : 'Select all'}
+              {allSelected ? t('Select none') : t('Select all')}
             </Button>
             <span className="text-xs text-muted" data-testid="count">
-              {selected.size} of {fields.length} selected
+              {t('{n} of {total} selected', { n: selected.size, total: fields.length })}
             </span>
           </div>
           <div className="flex items-center gap-1">
             <select
-              aria-label="Data source for this fill"
+              aria-label={t('Data source for this fill')}
               value={override}
               onChange={(e) => setOverride(e.target.value as ModeOverride)}
               className="h-7 rounded-md border border-line bg-bg px-1.5 text-xs"
             >
               {SOURCE_OPTIONS.map((o) => (
                 <option key={o.value} value={o.value}>
-                  {o.label}
+                  {t(o.label)}
                 </option>
               ))}
             </select>
-            <IconButton label="Scan again" className="h-7 w-7" onClick={rescan}>
+            <IconButton label={t('Scan again')} className="h-7 w-7" onClick={rescan}>
               <RefreshIcon size={14} />
             </IconButton>
           </div>
@@ -725,8 +759,8 @@ export function PopupApp({ env, variant = 'popup' }: { env: PopupEnv; variant?: 
             >
               <input
                 type="text"
-                aria-label="Verification code"
-                placeholder={otp.split ? `${otp.keys.length}-character code` : 'Verification code'}
+                aria-label={t('Verification code')}
+                placeholder={otp.split ? t('{n}-character code', { n: otp.keys.length }) : t('Verification code')}
                 value={code}
                 onChange={(e) => setCode(e.target.value)}
                 autoComplete="one-time-code"
@@ -734,7 +768,7 @@ export function PopupApp({ env, variant = 'popup' }: { env: PopupEnv; variant?: 
                 className="h-8 min-w-0 flex-1 rounded-md border border-line bg-bg px-2.5 text-[13px]"
               />
               <Button type="submit" size="sm" disabled={!ready || busy || code.trim() === ''}>
-                Fill code
+                {t('Fill code')}
               </Button>
             </form>
           )}
@@ -746,10 +780,11 @@ export function PopupApp({ env, variant = 'popup' }: { env: PopupEnv; variant?: 
               onClick={() => requestFill('selected')}
             >
               {busy ? <SpinnerIcon size={14} /> : null}
-              Fill selected{selected.size > 0 ? ` (${selected.size})` : ''}
+              {t('Fill selected')}
+              {selected.size > 0 ? ` (${selected.size})` : ''}
             </Button>
             <Button disabled={!ready || busy || !hasFields} onClick={() => requestFill('all')}>
-              Fill all
+              {t('Fill all')}
             </Button>
           </div>
           <div className="flex h-8 items-center justify-between gap-2">
@@ -762,10 +797,10 @@ export function PopupApp({ env, variant = 'popup' }: { env: PopupEnv; variant?: 
                 onClick={() => void undo()}
               >
                 <UndoIcon size={13} />
-                Undo last fill
+                {t('Undo last fill')}
               </Button>
               <IconButton
-                label="Fill again with a new identity"
+                label={t('Fill again with a new identity')}
                 className="h-7 w-7"
                 disabled={lastKind === null || busy || !ready}
                 onClick={() => lastKind && requestFill(lastKind)}
@@ -776,7 +811,7 @@ export function PopupApp({ env, variant = 'popup' }: { env: PopupEnv; variant?: 
             {settings.profiles.length > 0 ? (
               <div className="flex items-center gap-1">
                 <select
-                  aria-label="Active profile"
+                  aria-label={t('Active profile')}
                   value={settings.activeProfileId ?? ''}
                   onChange={(e) => {
                     // Read the value now: a controlled select has reverted by the time the async update runs.
@@ -785,7 +820,7 @@ export function PopupApp({ env, variant = 'popup' }: { env: PopupEnv; variant?: 
                   }}
                   className="h-7 max-w-[120px] rounded-md border border-line bg-bg px-1.5 text-xs"
                 >
-                  <option value="">No profile</option>
+                  <option value="">{t('No profile')}</option>
                   {settings.profiles.map((p) => (
                     <option key={p.id} value={p.id}>
                       {p.name}
@@ -796,9 +831,11 @@ export function PopupApp({ env, variant = 'popup' }: { env: PopupEnv; variant?: 
                   size="sm"
                   disabled={!ready || busy || !hasFields || !profile}
                   onClick={() => requestFill('profile')}
-                  title={profile ? `Fill everything with “${profile.name}”` : 'Choose a profile first'}
+                  title={
+                    profile ? t('Fill everything with “{name}”', { name: profile.name }) : t('Choose a profile first')
+                  }
                 >
-                  Fill profile
+                  {t('Fill profile')}
                 </Button>
                 <Button
                   size="sm"
@@ -807,19 +844,19 @@ export function PopupApp({ env, variant = 'popup' }: { env: PopupEnv; variant?: 
                   onClick={toggleRecording}
                   title={
                     recording
-                      ? 'Stop recording and save what you typed into the profile'
+                      ? t('Stop recording and save what you typed into the profile')
                       : profile
-                        ? `Record what you fill in by hand into “${profile.name}”`
-                        : 'Choose a profile first'
+                        ? t('Record what you fill in by hand into “{name}”', { name: profile.name })
+                        : t('Choose a profile first')
                   }
                 >
                   <RecordIcon size={12} />
-                  {recording ? 'Stop recording' : 'Record'}
+                  {recording ? t('Stop recording') : t('Record')}
                 </Button>
               </div>
             ) : (
               <Button variant="ghost" size="sm" onClick={() => env.openOptions()}>
-                Create a profile
+                {t('Create a profile')}
               </Button>
             )}
           </div>
@@ -830,14 +867,15 @@ export function PopupApp({ env, variant = 'popup' }: { env: PopupEnv; variant?: 
         <span key={announcement.n}>{announcement.text}</span>
       </div>
 
-      <Dialog open={pendingCard !== null} onClose={() => setPendingCard(null)} title="Test card numbers only">
+      <Dialog open={pendingCard !== null} onClose={() => setPendingCard(null)} title={t('Test card numbers only')}>
         <p className="m-0 mt-2 text-[13px] leading-relaxed text-muted">
-          DummyDrop fills card fields with well-known <strong className="text-ink">test</strong> numbers such as 4111
-          1111 1111 1111. They are meant for sandbox and staging checkouts and will not work for real payments.
-          Don&apos;t use them on a live store.
+          {t('DummyDrop fills card fields with well-known')} <strong className="text-ink">{t('test')}</strong>{' '}
+          {t(
+            "numbers such as 4111 1111 1111 1111. They are meant for sandbox and staging checkouts and will not work for real payments. Don't use them on a live store.",
+          )}
         </p>
         <div className="mt-4 flex justify-end gap-2">
-          <Button onClick={() => setPendingCard(null)}>Cancel</Button>
+          <Button onClick={() => setPendingCard(null)}>{t('Cancel')}</Button>
           <Button
             variant="primary"
             onClick={() => {
@@ -847,7 +885,7 @@ export function PopupApp({ env, variant = 'popup' }: { env: PopupEnv; variant?: 
               if (kind) void run(kind);
             }}
           >
-            Fill anyway
+            {t('Fill anyway')}
           </Button>
         </div>
       </Dialog>

@@ -10,6 +10,7 @@ import {
   SAFE_EMAIL_DOMAINS,
 } from '../../core/generators';
 import { isValidEmailDomain, type OpenStyle, type Settings, type Theme } from '../../core/storage';
+import { LANGUAGES, t } from '../../i18n';
 import { XIcon } from '../../ui/icons';
 import { Card, Chip, Field, Segmented, SelectInput, TextInput } from '../../ui/form';
 import { Button, IconButton } from '../../ui/primitives';
@@ -47,7 +48,26 @@ export function GeneralCard({ settings, save }: { settings: Settings; save: Save
             >
               {LOCALE_IDS.map((id) => (
                 <option key={id} value={id}>
-                  {LOCALES[id].label}
+                  {t(LOCALES[id].label)}
+                </option>
+              ))}
+            </SelectInput>
+          )}
+        </Field>
+        <Field label="Language" hint="The language of DummyDrop's own screens. Page content is never translated.">
+          {(p) => (
+            <SelectInput
+              {...p}
+              value={settings.language}
+              onChange={(e) => {
+                const language = e.target.value as Settings['language'];
+                save((s) => void (s.language = language));
+              }}
+            >
+              <option value="auto">{t('Automatic (browser language)')}</option>
+              {LANGUAGES.map((l) => (
+                <option key={l.id} value={l.id}>
+                  {l.label}
                 </option>
               ))}
             </SelectInput>
@@ -55,7 +75,7 @@ export function GeneralCard({ settings, save }: { settings: Settings; save: Save
         </Field>
         <div>
           <p className="m-0 mb-1 text-[13px] font-medium" id="theme-label">
-            Theme
+            {t('Theme')}
           </p>
           <Segmented
             name="theme"
@@ -68,7 +88,7 @@ export function GeneralCard({ settings, save }: { settings: Settings; save: Save
       </div>
       <div className="mt-5">
         <p className="m-0 mb-1.5 text-[13px] font-medium" id="unknown-field-label">
-          A field DummyDrop can't identify
+          {t("A field DummyDrop can't identify")}
         </p>
         <Segmented
           name="unknown-field-fill"
@@ -79,8 +99,10 @@ export function GeneralCard({ settings, save }: { settings: Settings; save: Save
         />
         <p className="m-0 mt-1.5 max-w-[520px] text-xs leading-relaxed text-muted">
           {settings.unknownFieldFill === 'random'
-            ? "Fields DummyDrop couldn't recognise still get filled, with a value sized to fit the field, instead of being left for you to choose a type."
-            : "Fields DummyDrop couldn't recognise are left skipped until you choose a type for them."}
+            ? t(
+                "Fields DummyDrop couldn't recognise still get filled, with a value sized to fit the field, instead of being left for you to choose a type.",
+              )
+            : t("Fields DummyDrop couldn't recognise are left skipped until you choose a type for them.")}
         </p>
       </div>
       <label className="mt-5 flex cursor-pointer items-start gap-3">
@@ -94,16 +116,17 @@ export function GeneralCard({ settings, save }: { settings: Settings; save: Save
           }}
         />
         <span>
-          <span className="block text-[13px] font-medium">Keep DummyDrop open</span>
+          <span className="block text-[13px] font-medium">{t('Keep DummyDrop open')}</span>
           <span className="block max-w-[560px] text-xs leading-relaxed text-muted">
-            The toolbar icon and Alt+Shift+F open a window that stays open while you click around. Turn this off to use
-            the popup, which closes when you click elsewhere.
+            {t(
+              'The toolbar icon and Alt+Shift+F open a window that stays open while you click around. Turn this off to use the popup, which closes when you click elsewhere.',
+            )}
           </span>
         </span>
       </label>
       <div className="ml-7 mt-3">
         <p className="m-0 mb-1.5 text-[13px] font-medium" id="open-style-label">
-          Where it opens
+          {t('Where it opens')}
         </p>
         <Segmented
           name="open-style"
@@ -115,8 +138,8 @@ export function GeneralCard({ settings, save }: { settings: Settings; save: Save
         />
         <p className="m-0 mt-1.5 max-w-[520px] text-xs leading-relaxed text-muted">
           {settings.openStyle === 'floating'
-            ? 'A small icon appears on the page. Drag it anywhere; click it to open a window you can also drag.'
-            : 'A panel docked beside the page. It never covers the form.'}
+            ? t('A small icon appears on the page. Drag it anywhere; click it to open a window you can also drag.')
+            : t('A panel docked beside the page. It never covers the form.')}
         </p>
         <label
           className={`mt-3 flex items-start gap-3 ${settings.keepOpen && settings.openStyle === 'floating' ? 'cursor-pointer' : 'cursor-not-allowed opacity-50'}`}
@@ -132,9 +155,9 @@ export function GeneralCard({ settings, save }: { settings: Settings; save: Save
             }}
           />
           <span>
-            <span className="block text-[13px] font-medium">Fade the window while I point at a field</span>
+            <span className="block text-[13px] font-medium">{t('Fade the window while I point at a field')}</span>
             <span className="block max-w-[520px] text-xs leading-relaxed text-muted">
-              Hover a field in the list and the window turns see-through, so you can see the field behind it.
+              {t('Hover a field in the list and the window turns see-through, so you can see the field behind it.')}
             </span>
           </span>
         </label>
@@ -165,11 +188,11 @@ function AliasSection({ settings, save }: { settings: Settings; save: SaveFn }) 
           }}
         />
         <span>
-          <span className="block text-[13px] font-medium">Use my own email address with a +alias</span>
+          <span className="block text-[13px] font-medium">{t('Use my own email address with a +alias')}</span>
           <span className="block max-w-[560px] text-xs leading-relaxed text-muted">
-            Generated emails become you+aarav482@your-domain, which still arrive in your inbox, so you can finish
-            sign-ups that email a verification link or code. Works with Gmail, Outlook, iCloud, Fastmail and Proton; a
-            few websites refuse a &ldquo;+&rdquo; and those fields are skipped with a reason.
+            {t(
+              'Generated emails become you+aarav482@your-domain, which still arrive in your inbox, so you can finish sign-ups that email a verification link or code. Works with Gmail, Outlook, iCloud, Fastmail and Proton; a few websites refuse a “+” and those fields are skipped with a reason.',
+            )}
           </span>
         </span>
       </label>
@@ -197,11 +220,11 @@ function AliasSection({ settings, save }: { settings: Settings; save: SaveFn }) 
           )}
         </Field>
         {alias.enabled && alias.address === '' && (
-          <p className="m-0 mt-1.5 text-xs text-muted">Enter your address to start using it.</p>
+          <p className="m-0 mt-1.5 text-xs text-muted">{t('Enter your address to start using it.')}</p>
         )}
         {preview && (
           <p className="m-0 mt-1.5 text-xs text-muted">
-            Example: <code>{preview}</code>. The email domains above are not used while this is on.
+            {t('Example:')} <code>{preview}</code>. {t('The email domains above are not used while this is on.')}
           </p>
         )}
       </div>
@@ -238,19 +261,19 @@ export function EmailCard({ settings, save }: { settings: Settings; save: SaveFn
     >
       <div className="mb-3 flex flex-wrap gap-2">
         <Button size="sm" onClick={() => save((s) => void (s.emailDomains = [...SAFE_EMAIL_DOMAINS]))}>
-          Safe test domains
+          {t('Safe test domains')}
         </Button>
         <Button size="sm" onClick={() => save((s) => void (s.emailDomains = [...COMMON_EMAIL_DOMAINS]))}>
-          Common (gmail, outlook)
+          {t('Common (gmail, outlook)')}
         </Button>
         <Button
           size="sm"
           onClick={() => save((s) => void (s.emailDomains = [...SAFE_EMAIL_DOMAINS, ...COMMON_EMAIL_DOMAINS]))}
         >
-          Both
+          {t('Both')}
         </Button>
       </div>
-      <ul className="m-0 mb-3 flex list-none flex-wrap gap-2 p-0" aria-label="Email domains in use">
+      <ul className="m-0 mb-3 flex list-none flex-wrap gap-2 p-0" aria-label={t('Email domains in use')}>
         {domains.map((d) => (
           <li
             key={d}
@@ -258,10 +281,10 @@ export function EmailCard({ settings, save }: { settings: Settings; save: SaveFn
           >
             {d}
             <IconButton
-              label={`Remove ${d}`}
+              label={t('Remove {name}', { name: d })}
               className="h-6 w-6"
               disabled={domains.length === 1}
-              title={domains.length === 1 ? 'Keep at least one domain' : `Remove ${d}`}
+              title={domains.length === 1 ? t('Keep at least one domain') : t('Remove {name}', { name: d })}
               onClick={() => save((s) => void (s.emailDomains = s.emailDomains.filter((x) => x !== d)))}
             >
               <XIcon size={12} />
@@ -292,16 +315,17 @@ export function EmailCard({ settings, save }: { settings: Settings; save: SaveFn
           )}
         </Field>
         <Button type="submit" className="mt-[22px]">
-          Add
+          {t('Add')}
         </Button>
       </form>
       <AliasSection settings={settings} save={save} />
       {hasReal && (
         <p className="m-0 mt-3 flex items-start gap-2 text-xs text-warn">
-          <Chip tone="warn">Heads up</Chip>
+          <Chip tone="warn">{t('Heads up')}</Chip>
           <span>
-            Real mail providers (like gmail.com) are open to the public: a generated address might belong to a real
-            person.
+            {t(
+              'Real mail providers (like gmail.com) are open to the public: a generated address might belong to a real person.',
+            )}
           </span>
         </p>
       )}
@@ -352,7 +376,7 @@ export function PasswordCard({ settings, save }: { settings: Settings; save: Sav
           )}
         </Field>
         <fieldset className="m-0 min-w-0 border-0 p-0">
-          <legend className="mb-1 p-0 text-[13px] font-medium">Character types</legend>
+          <legend className="mb-1 p-0 text-[13px] font-medium">{t('Character types')}</legend>
           <div className="grid gap-1.5 sm:grid-cols-2">
             {CLASSES.map((c) => (
               <label key={c.key} className="flex cursor-pointer items-center gap-2 text-[13px]">
@@ -371,19 +395,20 @@ export function PasswordCard({ settings, save }: { settings: Settings; save: Sav
                     save((s) => void (s.password[c.key] = on));
                   }}
                 />
-                {c.label}
+                {t(c.label)}
               </label>
             ))}
           </div>
           {classError && (
             <p role="alert" className="m-0 mt-1.5 text-xs text-danger">
-              {classError}
+              {t(classError)}
             </p>
           )}
         </fieldset>
       </div>
       <p className="m-0 mt-4 text-xs text-muted">
-        Example: <code className="rounded bg-surface-2 px-1.5 py-0.5 font-mono text-[12px] text-ink">{sample}</code>
+        {t('Example:')}{' '}
+        <code className="rounded bg-surface-2 px-1.5 py-0.5 font-mono text-[12px] text-ink">{sample}</code>
       </p>
     </Card>
   );

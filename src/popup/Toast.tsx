@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { FillSummary } from '../core/fill';
+import { t as tr } from '../i18n';
 import { AlertIcon, CheckIcon, XIcon } from '../ui/icons';
 import { Button, IconButton } from '../ui/primitives';
 
@@ -45,10 +46,10 @@ export function Toast({ toast, onUndo, onDismiss }: { toast: ToastData; onUndo: 
       </div>
       {toast.undo && (
         <Button size="sm" variant="secondary" onClick={onUndo}>
-          Undo
+          {tr('Undo')}
         </Button>
       )}
-      <IconButton label="Dismiss" className="-mr-1 -mt-1 h-6 w-6" onClick={onDismiss}>
+      <IconButton label={tr('Dismiss')} className="-mr-1 -mt-1 h-6 w-6" onClick={onDismiss}>
         <XIcon size={14} />
       </IconButton>
     </div>

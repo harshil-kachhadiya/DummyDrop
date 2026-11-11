@@ -1,3 +1,4 @@
+import { t } from '../../i18n';
 import { useCallback, useEffect, useState } from 'react';
 import { describeGrants, parseSiteInput, sitePattern, type GrantedSite } from '../../core/app';
 import { XIcon } from '../../ui/icons';
@@ -29,7 +30,7 @@ export function AccessCard({ env }: { env: OptionsEnv }) {
   const add = (): void => {
     const parsed = parseSiteInput(draft);
     if (!parsed.ok) {
-      setError(parsed.message);
+      setError(t(parsed.message));
       return;
     }
     // Started directly from the submit (a user gesture), as the browser requires.
@@ -57,13 +58,13 @@ export function AccessCard({ env }: { env: OptionsEnv }) {
       description="The browser lets DummyDrop into a page only after you click its icon. For sites you use a lot, you can let it stay active there, so the side panel keeps working across tabs and links without another click. You grant each site yourself and can remove it any time."
     >
       {grants === null ? (
-        <p className="m-0 text-xs text-muted">Loading…</p>
+        <p className="m-0 text-xs text-muted">{t('Loading…')}</p>
       ) : sites.length === 0 ? (
         <p className="m-0 mb-3 text-xs text-muted">
-          No sites yet. Add one below, or use the shield button in the popup on a page.
+          {t('No sites yet. Add one below, or use the shield button in the popup on a page.')}
         </p>
       ) : (
-        <ul className="m-0 mb-3 flex list-none flex-wrap gap-2 p-0" aria-label="Always-on sites">
+        <ul className="m-0 mb-3 flex list-none flex-wrap gap-2 p-0" aria-label={t('Always-on sites')}>
           {sites.map((s) => (
             <li
               key={s.pattern}
@@ -71,7 +72,7 @@ export function AccessCard({ env }: { env: OptionsEnv }) {
             >
               {s.label}
               <IconButton
-                label={`Remove ${s.label}`}
+                label={t('Remove {name}', { name: s.label })}
                 className="h-6 w-6"
                 onClick={() => void env.siteAccess.remove([s.pattern]).then(refresh)}
               >
@@ -105,16 +106,16 @@ export function AccessCard({ env }: { env: OptionsEnv }) {
           )}
         </Field>
         <Button type="submit" className="mt-[22px]">
-          Add
+          {t('Add')}
         </Button>
       </form>
 
       {frames.length > 0 && (
         <div className="mt-5">
           <p className="m-0 mb-2 flex items-center gap-2 text-[13px] font-medium">
-            Allowed for embedded frames <Chip>{frames.length}</Chip>
+            {t('Allowed for embedded frames')} <Chip>{frames.length}</Chip>
           </p>
-          <ul className="m-0 flex list-none flex-wrap gap-2 p-0" aria-label="Sites allowed for embedded frames">
+          <ul className="m-0 flex list-none flex-wrap gap-2 p-0" aria-label={t('Sites allowed for embedded frames')}>
             {frames.map((s) => (
               <li
                 key={s.pattern}
@@ -122,7 +123,7 @@ export function AccessCard({ env }: { env: OptionsEnv }) {
               >
                 {s.label}
                 <IconButton
-                  label={`Remove ${s.label}`}
+                  label={t('Remove {name}', { name: s.label })}
                   className="h-6 w-6"
                   onClick={() => void env.siteAccess.remove([s.pattern]).then(refresh)}
                 >

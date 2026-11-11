@@ -59,7 +59,32 @@ if (!ffmpeg) throw new Error('Set FFMPEG to the path of an ffmpeg executable wit
 const file = path.join(out, 'dummydrop-demo.mp4');
 const enc = spawn(
   ffmpeg,
-  ['-y', '-f', 'image2pipe', '-framerate', String(FPS), '-c:v', 'mjpeg', '-i', '-', '-c:v', 'libx264', '-preset', 'slow', '-crf', '17', '-pix_fmt', 'yuv420p', '-profile:v', 'high', '-movflags', '+faststart', '-r', String(FPS), file],
+  [
+    '-y',
+    '-f',
+    'image2pipe',
+    '-framerate',
+    String(FPS),
+    '-c:v',
+    'mjpeg',
+    '-i',
+    '-',
+    '-c:v',
+    'libx264',
+    '-preset',
+    'slow',
+    '-crf',
+    '17',
+    '-pix_fmt',
+    'yuv420p',
+    '-profile:v',
+    'high',
+    '-movflags',
+    '+faststart',
+    '-r',
+    String(FPS),
+    file,
+  ],
   { stdio: ['pipe', 'ignore', 'inherit'] },
 );
 const done = new Promise((res) => enc.on('close', res));

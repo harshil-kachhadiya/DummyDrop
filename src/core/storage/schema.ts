@@ -13,6 +13,8 @@ export const SITES_KEY = 'dd:sites';
 export const SCHEMA_VERSION = 1;
 
 export type Theme = 'system' | 'light' | 'dark';
+/** Interface language. 'auto' follows the browser's language. */
+export type LanguageSetting = 'auto' | 'en' | 'hi';
 export type SiteRuleMode = 'blocklist' | 'allowlist';
 export type OpenStyle = 'panel' | 'floating';
 
@@ -80,6 +82,8 @@ export interface Settings {
   openStyle: OpenStyle;
   /** Floating window: fade while the pointer is on a field row, so the field behind it can be seen. */
   floatingFade: boolean;
+  /** Interface language (device-level, not part of an export). */
+  language: LanguageSetting;
   /** The extension version whose "what's new" the user has seen. */
   lastSeenVersion: string;
   /** Fills that put something into a field, to time the one-time review prompt. */
@@ -111,6 +115,7 @@ export const DEFAULT_SETTINGS: Settings = {
   keepOpen: false,
   openStyle: 'panel',
   floatingFade: true,
+  language: 'auto',
   lastSeenVersion: '',
   fillCount: 0,
   reviewState: 'idle',
@@ -206,6 +211,7 @@ export function normalizeSettings(raw: unknown): Settings {
     keepOpen: bool(raw.keepOpen, false),
     openStyle: raw.openStyle === 'floating' ? 'floating' : 'panel',
     floatingFade: bool(raw.floatingFade, true),
+    language: raw.language === 'en' || raw.language === 'hi' ? raw.language : 'auto',
     lastSeenVersion:
       typeof raw.lastSeenVersion === 'string' && /^\d+(\.\d+){0,3}$/.test(raw.lastSeenVersion)
         ? raw.lastSeenVersion

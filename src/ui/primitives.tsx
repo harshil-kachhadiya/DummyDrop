@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { useEffect, useId, useRef, type ButtonHTMLAttributes, type ReactNode } from 'react';
 
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger';
@@ -35,8 +36,8 @@ export function IconButton({
   return (
     <button
       type={type}
-      aria-label={label}
-      title={label}
+      aria-label={t(label)}
+      title={t(label)}
       className={`inline-flex h-8 w-8 items-center justify-center rounded-control text-muted transition-colors duration-150 hover:bg-surface-2 hover:text-ink disabled:opacity-40 ${className}`}
       {...rest}
     >
@@ -85,7 +86,7 @@ export function Dialog({
     >
       <div className="p-4">
         <h2 id={titleId} className="m-0 text-sm font-semibold">
-          {title}
+          {t(title)}
         </h2>
         {children}
       </div>

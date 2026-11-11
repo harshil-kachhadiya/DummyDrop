@@ -1,5 +1,16 @@
 [
   {
+    "version": "1.5.0",
+    "date": "2026-11-11",
+    "summary": "DummyDrop now speaks Hindi.",
+    "items": [
+      "Choose English or Hindi (हिन्दी) in Settings, General, Language. The default follows your browser's language.",
+      "Every screen is translated: the popup, side panel and floating window, results and error messages, onboarding, and all of Settings. The words on the web page you are filling are never changed.",
+      "Search boxes and captchas are no longer filled by Fill all, even when guessing is on. You can still tick them yourself.",
+      "Fields described only by their placeholder (First Name, Email Address) and a bare Name label are now recognised with confidence, and date and time pickers are ticked by default."
+    ]
+  },
+  {
     "version": "1.4.2",
     "date": "2026-11-11",
     "summary": "Recording now fills in the profile for you.",

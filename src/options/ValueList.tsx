@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { useId, useState } from 'react';
 import { FIELD_EXAMPLES, FIELD_LABELS } from '../core/fieldTypes';
 import { defaultDateOrder, validateCustomValue, type ValidationContext } from '../core/generators';
@@ -26,27 +27,27 @@ export function ValueList({
   const [draft, setDraft] = useState('');
   const [error, setError] = useState<string | null>(null);
   const errId = useId();
-  const label = FIELD_LABELS[type].toLowerCase();
+  const label = t(FIELD_LABELS[type]).toLowerCase();
   const isDate = type === 'dob' || type === 'currentDate';
   const dateExample = defaultDateOrder(ctx.locale) === 'MDY' ? '07/21/1994' : '21/07/1994';
 
   const add = (): void => {
     const value = draft.trim();
     if (value === '') {
-      setError(`Type a ${label} value first.`);
+      setError(t('Type a {label} value first.', { label }));
       return;
     }
     const result = validateCustomValue(type, value, ctx);
     if (!result.valid) {
-      setError(result.message);
+      setError(t(result.message));
       return;
     }
     if (values.includes(value)) {
-      setError('You already saved this value.');
+      setError(t('You already saved this value.'));
       return;
     }
     if (values.length >= MAX_VALUES_PER_TYPE) {
-      setError(`You can save up to ${MAX_VALUES_PER_TYPE} values per type. Remove one first.`);
+      setError(t('You can save up to {max} values per type. Remove one first.', { max: MAX_VALUES_PER_TYPE }));
       return;
     }
     onChange([...values, value]);
@@ -57,7 +58,7 @@ export function ValueList({
   return (
     <div>
       {values.length > 0 && (
-        <ul className="m-0 mb-3 list-none space-y-1.5 p-0" aria-label={`Saved ${label} values`}>
+        <ul className="m-0 mb-3 list-none space-y-1.5 p-0" aria-label={t('Saved {label} values', { label })}>
           {values.map((v) => {
             const check = validateCustomValue(type, v, ctx);
             return (
@@ -66,13 +67,13 @@ export function ValueList({
                   {type === 'password' ? '•'.repeat(Math.min(v.length, 16)) : v}
                 </span>
                 {!check.valid && (
-                  <span className="inline-flex items-center gap-1 text-[11px] text-warn" title={check.message}>
+                  <span className="inline-flex items-center gap-1 text-[11px] text-warn" title={t(check.message)}>
                     <AlertIcon size={12} />
-                    No longer valid
+                    {t('No longer valid')}
                   </span>
                 )}
                 <IconButton
-                  label={`Remove ${type === 'password' ? 'saved password' : v}`}
+                  label={t('Remove {name}', { name: type === 'password' ? t('saved password') : v })}
                   className="h-6 w-6"
                   onClick={() => onChange(values.filter((x) => x !== v))}
                 >
@@ -96,19 +97,21 @@ export function ValueList({
             setDraft(e.target.value);
             if (error) setError(null);
           }}
-          placeholder={`e.g. ${isDate ? dateExample : (FIELD_EXAMPLES[type] ?? '')}`}
-          aria-label={`Add a ${label} value`}
+          placeholder={t('e.g. {example}', { example: isDate ? dateExample : (FIELD_EXAMPLES[type] ?? '') })}
+          aria-label={t('Add a {label} value', { label })}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? errId : undefined}
           autoComplete="off"
           spellCheck={false}
         />
-        <Button type="submit">Add</Button>
+        <Button type="submit">{t('Add')}</Button>
       </form>
       {isDate && (
         <p className="m-0 mt-1.5 text-xs text-muted">
-          Type it as {dateExample} (or 1994-07-21). DummyDrop rewrites it to match each field&apos;s own format, such as
-          DD/MM/YYYY, MM/DD/YYYY or a date picker.
+          {t(
+            "Type it as {example} (or 1994-07-21). DummyDrop rewrites it to match each field's own format, such as DD/MM/YYYY, MM/DD/YYYY or a date picker.",
+            { example: dateExample },
+          )}
         </p>
       )}
       {error && (

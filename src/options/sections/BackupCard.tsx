@@ -1,3 +1,4 @@
+import { t } from '../../i18n';
 import { useRef, useState } from 'react';
 import {
   applyImport,
@@ -31,7 +32,7 @@ function readText(file: File): Promise<string> {
   });
 }
 
-const plural = (n: number, one: string, many = `${one}s`): string => `${n} ${n === 1 ? one : many}`;
+const count = (n: number, one: string, many: string): string => (n === 1 ? t(one) : t(many, { n }));
 
 export function BackupCard({
   env,
@@ -60,7 +61,11 @@ export function BackupCard({
     try {
       text = await readText(file);
     } catch {
-      setState({ kind: 'error', fileName: file.name, errors: ["That file couldn't be read. Try exporting it again."] });
+      setState({
+        kind: 'error',
+        fileName: file.name,
+        errors: [t("That file couldn't be read. Try exporting it again.")],
+      });
       return;
     }
     const result = parseImport(text, env.now());
@@ -78,8 +83,8 @@ export function BackupCard({
       kind: 'done',
       message:
         state.mode === 'replace'
-          ? 'Imported. Your settings were replaced with the backup.'
-          : 'Imported. The backup was merged into your current settings.',
+          ? t('Imported. Your settings were replaced with the backup.')
+          : t('Imported. The backup was merged into your current settings.'),
     });
   };
 
@@ -105,15 +110,15 @@ export function BackupCard({
       >
         <div className="flex flex-wrap gap-2">
           <Button variant="primary" onClick={exportNow}>
-            Export backup
+            {t('Export backup')}
           </Button>
-          <Button onClick={() => fileRef.current?.click()}>Import backup…</Button>
+          <Button onClick={() => fileRef.current?.click()}>{t('Import backup…')}</Button>
           <input
             ref={fileRef}
             type="file"
             accept="application/json,.json"
             className="sr-only"
-            aria-label="Choose a backup file to import"
+            aria-label={t('Choose a backup file to import')}
             tabIndex={-1}
             onChange={(e) => {
               void onFile(e.target.files?.[0]);
@@ -130,7 +135,7 @@ export function BackupCard({
           >
             <p className="m-0 flex items-center gap-1.5 text-[13px] font-semibold text-danger">
               <AlertIcon size={14} />
-              Couldn&apos;t import “{state.fileName}”. Nothing was changed.
+              {t("Couldn't import “{name}”. Nothing was changed.", { name: state.fileName })}
             </p>
             <ul className="m-0 mt-2 list-disc space-y-1 pl-5 text-xs text-ink">
               {state.errors.map((e, i) => (
@@ -154,27 +159,35 @@ export function BackupCard({
         description="Delete all saved values, profiles, site rules, remembered type choices and learned field wording from this browser and restore the defaults."
       >
         <Button variant="danger" onClick={() => setConfirmReset(true)}>
-          Reset all settings…
+          {t('Reset all settings…')}
         </Button>
         {resetDone && (
           <p role="status" className="m-0 mt-3 flex items-center gap-1.5 text-[13px] text-success">
             <CheckIcon size={14} />
-            Everything was reset to the defaults.
+            {t('Everything was reset to the defaults.')}
           </p>
         )}
       </Card>
 
-      <Dialog wide open={confirm !== null} onClose={() => setState({ kind: 'idle' })} title="Import this backup?">
+      <Dialog wide open={confirm !== null} onClose={() => setState({ kind: 'idle' })} title={t('Import this backup?')}>
         {confirm && s && (
           <>
             <p className="m-0 mt-2 text-[13px] text-muted">
-              “{confirm.fileName}” contains {plural(s.profiles, 'profile')},{' '}
-              {s.customFields > 0 && <>{plural(s.customFields, 'field of your own', 'fields of your own')}, </>}
-              {plural(s.customValues, 'saved value')}, {plural(s.siteChoices, 'remembered type choice')} and{' '}
-              {plural(s.blockedSites + s.allowedSites, 'site rule')}.
+              {t('“{name}” contains {list}.', {
+                name: confirm.fileName,
+                list: [
+                  count(s.profiles, '1 profile', '{n} profiles'),
+                  ...(s.customFields > 0
+                    ? [count(s.customFields, '1 field of your own', '{n} fields of your own')]
+                    : []),
+                  count(s.customValues, '1 saved value', '{n} saved values'),
+                  count(s.siteChoices, '1 remembered type choice', '{n} remembered type choices'),
+                  count(s.blockedSites + s.allowedSites, '1 site rule', '{n} site rules'),
+                ].join(', '),
+              })}
             </p>
             <fieldset className="m-0 mt-4 space-y-2 border-0 p-0">
-              <legend className="sr-only">How to import</legend>
+              <legend className="sr-only">{t('How to import')}</legend>
               {(
                 [
                   [
@@ -202,36 +215,37 @@ export function BackupCard({
                     className="mt-0.5 [accent-color:var(--dd-accent)]"
                   />
                   <span>
-                    <span className="block text-[13px] font-medium">{title}</span>
-                    <span className="block text-xs text-muted">{desc}</span>
+                    <span className="block text-[13px] font-medium">{t(title)}</span>
+                    <span className="block text-xs text-muted">{t(desc)}</span>
                   </span>
                 </label>
               ))}
             </fieldset>
             {confirm.mode === 'replace' && (
               <p className="m-0 mt-3 text-xs text-warn">
-                This can&apos;t be undone. Export a backup first if you want to keep your current settings.
+                {t("This can't be undone. Export a backup first if you want to keep your current settings.")}
               </p>
             )}
             <div className="mt-4 flex justify-end gap-2">
-              <Button onClick={() => setState({ kind: 'idle' })}>Cancel</Button>
+              <Button onClick={() => setState({ kind: 'idle' })}>{t('Cancel')}</Button>
               <Button variant={confirm.mode === 'replace' ? 'danger' : 'primary'} onClick={() => void confirmImport()}>
-                {confirm.mode === 'replace' ? 'Replace and import' : 'Merge and import'}
+                {confirm.mode === 'replace' ? t('Replace and import') : t('Merge and import')}
               </Button>
             </div>
           </>
         )}
       </Dialog>
 
-      <Dialog open={confirmReset} onClose={() => setConfirmReset(false)} title="Reset all settings?">
+      <Dialog open={confirmReset} onClose={() => setConfirmReset(false)} title={t('Reset all settings?')}>
         <p className="m-0 mt-2 text-[13px] leading-relaxed text-muted">
-          This deletes all your saved values, profiles, site rules, remembered type choices and learned field wording on
-          this device. It can&apos;t be undone.
+          {t(
+            "This deletes all your saved values, profiles, site rules, remembered type choices and learned field wording on this device. It can't be undone.",
+          )}
         </p>
         <div className="mt-4 flex justify-end gap-2">
-          <Button onClick={() => setConfirmReset(false)}>Cancel</Button>
+          <Button onClick={() => setConfirmReset(false)}>{t('Cancel')}</Button>
           <Button variant="danger" onClick={() => void doReset()}>
-            Reset everything
+            {t('Reset everything')}
           </Button>
         </div>
       </Dialog>

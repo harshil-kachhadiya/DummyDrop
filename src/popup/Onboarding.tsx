@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react';
+import { t } from '../i18n';
 import { AnimatedLogo } from '../ui/AnimatedLogo';
 import { CursorIcon, ScanIcon, ShieldIcon } from '../ui/icons';
 import { Button } from '../ui/primitives';
@@ -26,10 +27,10 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
   const s = STEPS[step] as (typeof STEPS)[number];
   const last = step === STEPS.length - 1;
   return (
-    <section aria-label="Welcome to DummyDrop" className="flex h-full flex-col" data-testid="onboarding">
+    <section aria-label={t('Welcome to DummyDrop')} className="flex h-full flex-col" data-testid="onboarding">
       <div className="flex justify-end px-4 pt-3">
         <Button variant="ghost" size="sm" onClick={onDone}>
-          Skip
+          {t('Skip')}
         </Button>
       </div>
       <div key={step} className="anim-fade flex flex-1 flex-col items-center justify-center px-9 text-center">
@@ -39,7 +40,7 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
               <AnimatedLogo size={92} mode="loop" />
             </div>
             <p className="m-0 mb-1 text-xs font-semibold uppercase tracking-wider text-accent-text">
-              Welcome to DummyDrop
+              {t('Welcome to DummyDrop')}
             </p>
           </>
         ) : (
@@ -47,11 +48,15 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
             {s.icon}
           </span>
         )}
-        <h1 className="m-0 text-lg font-semibold">{s.title}</h1>
-        <p className="m-0 mt-2 text-[13px] leading-relaxed text-muted">{s.body}</p>
+        <h1 className="m-0 text-lg font-semibold">{t(s.title)}</h1>
+        <p className="m-0 mt-2 text-[13px] leading-relaxed text-muted">{t(s.body)}</p>
       </div>
       <div className="flex items-center justify-between px-4 pb-4">
-        <div className="flex gap-1.5" role="group" aria-label={`Step ${step + 1} of ${STEPS.length}`}>
+        <div
+          className="flex gap-1.5"
+          role="group"
+          aria-label={t('Step {n} of {total}', { n: step + 1, total: STEPS.length })}
+        >
           {STEPS.map((_, i) => (
             <span
               key={i}
@@ -62,11 +67,11 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
         <div className="flex gap-2">
           {step > 0 && (
             <Button variant="ghost" onClick={() => setStep(step - 1)}>
-              Back
+              {t('Back')}
             </Button>
           )}
           <Button variant="primary" onClick={() => (last ? onDone() : setStep(step + 1))}>
-            {last ? 'Get started' : 'Next'}
+            {last ? t('Get started') : t('Next')}
           </Button>
         </div>
       </div>

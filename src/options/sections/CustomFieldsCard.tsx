@@ -1,3 +1,4 @@
+import { t } from '../../i18n';
 import { useId, useState } from 'react';
 import { FIELD_LABELS } from '../../core/fieldTypes';
 import { cleanKeyword, CUSTOM_LIMITS, type CustomField, type Settings } from '../../core/storage';
@@ -113,14 +114,17 @@ function OwnValues({ field, save }: { field: CustomField; save: SaveFn }) {
   return (
     <div>
       {field.values.length > 0 && (
-        <ul className="m-0 mb-3 list-none space-y-1.5 p-0" aria-label={`Saved values for ${field.name}`}>
+        <ul
+          className="m-0 mb-3 list-none space-y-1.5 p-0"
+          aria-label={t('Saved values for {name}', { name: field.name })}
+        >
           {field.values.map((v) => (
             <li key={v} className="flex items-center gap-2 rounded-control border border-line bg-bg px-3 py-1.5">
               <span className="min-w-0 flex-1 truncate font-mono text-xs" title={v}>
                 {v}
               </span>
               <IconButton
-                label={`Remove ${v}`}
+                label={t('Remove {name}', { name: v })}
                 className="h-6 w-6"
                 onClick={() => update(field.values.filter((x) => x !== v))}
               >
@@ -143,14 +147,14 @@ function OwnValues({ field, save }: { field: CustomField; save: SaveFn }) {
             setDraft(e.target.value);
             if (error) setError(null);
           }}
-          placeholder="Type a value"
-          aria-label={`Add a value for ${field.name}`}
+          placeholder={t('Type a value')}
+          aria-label={t('Add a value for {name}', { name: field.name })}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? errId : undefined}
           autoComplete="off"
           spellCheck={false}
         />
-        <Button type="submit">Add</Button>
+        <Button type="submit">{t('Add')}</Button>
       </form>
       {error && (
         <p id={errId} role="alert" className="m-0 mt-1.5 text-xs text-danger">
@@ -206,7 +210,7 @@ export function CustomFieldsCard({ settings, save }: { settings: Settings; save:
       description="Add a field type of your own, such as Employee ID or Policy number. Say which words identify it (matched against a field's label and name) and give it your values. DummyDrop then fills every field that matches, and you can also pick it from the type menu of any field."
     >
       {fields.length === 0 ? (
-        <p className="m-0 mb-4 text-xs text-muted">No fields of your own yet. Add one below.</p>
+        <p className="m-0 mb-4 text-xs text-muted">{t('No fields of your own yet. Add one below.')}</p>
       ) : (
         <ul className="m-0 mb-5 list-none divide-y divide-line overflow-hidden rounded-control border border-line p-0">
           {fields.map((f) => {
@@ -222,9 +226,9 @@ export function CustomFieldsCard({ settings, save }: { settings: Settings; save:
                   className="flex w-full items-center gap-3 bg-bg px-4 py-2.5 text-left transition-colors duration-150 hover:bg-surface"
                 >
                   <span className="min-w-0 flex-1 truncate text-[13px] font-medium">{f.name}</span>
-                  <Chip>{f.values.length} saved</Chip>
+                  <Chip>{t('{n} saved', { n: f.values.length })}</Chip>
                   <Chip tone={f.keywords.length > 0 ? 'accent' : 'neutral'}>
-                    {f.keywords.length === 1 ? '1 keyword' : `${f.keywords.length} keywords`}
+                    {f.keywords.length === 1 ? t('1 keyword') : t('{n} keywords', { n: f.keywords.length })}
                   </Chip>
                   <span
                     aria-hidden="true"
@@ -237,7 +241,7 @@ export function CustomFieldsCard({ settings, save }: { settings: Settings; save:
                   <div
                     id={panelId}
                     role="region"
-                    aria-label={`${f.name} settings`}
+                    aria-label={t('{name} settings', { name: f.name })}
                     className="space-y-4 bg-surface px-4 py-4"
                   >
                     <CommitField
@@ -266,7 +270,7 @@ export function CustomFieldsCard({ settings, save }: { settings: Settings; save:
                     />
                     <Segmented
                       name={`custom-mode-${f.id}`}
-                      label={`Which value to use for ${f.name}`}
+                      label={t('Which value to use for {name}', { name: f.name })}
                       value={f.mode}
                       options={MODES}
                       compact
@@ -275,12 +279,12 @@ export function CustomFieldsCard({ settings, save }: { settings: Settings; save:
                     <OwnValues field={f} save={save} />
                     {f.values.length === 0 && (
                       <p className="m-0 text-xs text-muted">
-                        With no saved values, a matching field is skipped and says why.
+                        {t('With no saved values, a matching field is skipped and says why.')}
                       </p>
                     )}
                     <div>
                       <Button variant="danger" onClick={() => setRemoving(f)}>
-                        Delete this field…
+                        {t('Delete this field…')}
                       </Button>
                     </div>
                   </div>
@@ -307,7 +311,7 @@ export function CustomFieldsCard({ settings, save }: { settings: Settings; save:
                 setName(e.target.value);
                 if (nameError) setNameError(null);
               }}
-              placeholder="Employee ID"
+              placeholder={t('Employee ID')}
               autoComplete="off"
             />
           )}
@@ -321,24 +325,25 @@ export function CustomFieldsCard({ settings, save }: { settings: Settings; save:
                 setKeywords(e.target.value);
                 if (kwError) setKwError(null);
               }}
-              placeholder="emp id, employee number"
+              placeholder={t('emp id, employee number')}
               autoComplete="off"
               spellCheck={false}
             />
           )}
         </Field>
         <Button type="submit" className="sm:mt-[22px]">
-          Add field
+          {t('Add field')}
         </Button>
       </form>
 
-      <Dialog open={removing !== null} onClose={() => setRemoving(null)} title="Delete this field?">
+      <Dialog open={removing !== null} onClose={() => setRemoving(null)} title={t('Delete this field?')}>
         <p className="m-0 mt-2 text-[13px] leading-relaxed text-muted">
-          &ldquo;{removing?.name}&rdquo; and its saved values will be deleted. Fields that used it go back to normal
-          detection.
+          {t('“{name}” and its saved values will be deleted. Fields that used it go back to normal detection.', {
+            name: removing?.name ?? '',
+          })}
         </p>
         <div className="mt-4 flex justify-end gap-2">
-          <Button onClick={() => setRemoving(null)}>Cancel</Button>
+          <Button onClick={() => setRemoving(null)}>{t('Cancel')}</Button>
           <Button
             variant="danger"
             onClick={() => {
@@ -347,7 +352,7 @@ export function CustomFieldsCard({ settings, save }: { settings: Settings; save:
               setRemoving(null);
             }}
           >
-            Delete field
+            {t('Delete field')}
           </Button>
         </div>
       </Dialog>

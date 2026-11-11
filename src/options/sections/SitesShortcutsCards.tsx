@@ -1,3 +1,4 @@
+import { t } from '../../i18n';
 import { useEffect, useState } from 'react';
 import { isValidHost, normalizeHost, type Settings, type SiteRuleMode } from '../../core/storage';
 import { XIcon } from '../../ui/icons';
@@ -48,14 +49,16 @@ export function SitesCard({ settings, save }: { settings: Settings; save: SaveFn
       />
       {rules.mode === 'allowlist' && list.length === 0 && (
         <p className="m-0 mt-3 text-xs text-warn">
-          The list is empty, so DummyDrop is turned off everywhere. Add a site to use it.
+          {t('The list is empty, so DummyDrop is turned off everywhere. Add a site to use it.')}
         </p>
       )}
       <ul
         className="m-0 my-3 flex list-none flex-wrap gap-2 p-0"
-        aria-label={rules.mode === 'allowlist' ? 'Allowed sites' : 'Blocked sites'}
+        aria-label={rules.mode === 'allowlist' ? t('Allowed sites') : t('Blocked sites')}
       >
-        {list.length === 0 && rules.mode === 'blocklist' && <li className="text-xs text-muted">No blocked sites.</li>}
+        {list.length === 0 && rules.mode === 'blocklist' && (
+          <li className="text-xs text-muted">{t('No blocked sites.')}</li>
+        )}
         {list.map((h) => (
           <li
             key={h}
@@ -63,7 +66,7 @@ export function SitesCard({ settings, save }: { settings: Settings; save: SaveFn
           >
             {h}
             <IconButton
-              label={`Remove ${h}`}
+              label={t('Remove {name}', { name: h })}
               className="h-6 w-6"
               onClick={() => save((s) => void (s.siteRules[key] = s.siteRules[key].filter((x) => x !== h)))}
             >
@@ -95,7 +98,7 @@ export function SitesCard({ settings, save }: { settings: Settings; save: SaveFn
           )}
         </Field>
         <Button type="submit" className="mt-[22px]">
-          Add
+          {t('Add')}
         </Button>
       </form>
     </Card>
@@ -134,21 +137,21 @@ export function ShortcutsCard({ env }: { env: OptionsEnv }) {
             .filter((s) => s.name in COMMAND_NAMES)
             .map((s) => (
               <div key={s.name} className="flex items-center justify-between gap-4 px-4 py-2.5">
-                <dt className="text-[13px]">{COMMAND_NAMES[s.name]}</dt>
+                <dt className="text-[13px]">{t(COMMAND_NAMES[s.name] ?? s.name)}</dt>
                 <dd className="m-0">
                   {s.shortcut ? (
                     <kbd className="rounded-md border border-line bg-surface px-2 py-0.5 font-mono text-xs">
                       {s.shortcut}
                     </kbd>
                   ) : (
-                    <span className="text-xs text-muted">Not set</span>
+                    <span className="text-xs text-muted">{t('Not set')}</span>
                   )}
                 </dd>
               </div>
             ))}
         </dl>
       )}
-      <Button onClick={env.openShortcutsPage}>Change shortcuts</Button>
+      <Button onClick={env.openShortcutsPage}>{t('Change shortcuts')}</Button>
     </Card>
   );
 }

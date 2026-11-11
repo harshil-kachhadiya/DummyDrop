@@ -1,4 +1,5 @@
 import { FloatingShell } from '../floating/shell';
+import { resolveLanguage, setLanguage, t } from '../i18n';
 import { isPoint } from '../floating/geometry';
 import { FLOATING_POSITION_KEY, isFloatingCommand } from '../floating/messages';
 
@@ -40,6 +41,11 @@ export default defineUnlistedScript(() => {
     doc: document,
     shadowMode: __DD_E2E__ ? 'open' : 'closed',
     frameUrl: chrome.runtime.getURL('/floating.html' as never),
+    translate: t,
+    prepare: async () => {
+      const saved = (await chrome.storage.local.get('dd:settings'))['dd:settings'] as { language?: string } | undefined;
+      setLanguage(resolveLanguage(saved?.language === 'en' || saved?.language === 'hi' ? saved.language : 'auto'));
+    },
     store: {
       load: async () => {
         const v = (await chrome.storage.local.get(FLOATING_POSITION_KEY))[FLOATING_POSITION_KEY];

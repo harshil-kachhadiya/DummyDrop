@@ -1,4 +1,5 @@
 import { AlertIcon } from '../ui/icons';
+import { t } from '../i18n';
 import { Button } from '../ui/primitives';
 
 const host = (origin: string): string => {
@@ -26,7 +27,10 @@ export function FrameAccessNotice({
   compact?: boolean;
 }) {
   const names = origins.map(host);
-  const shown = names.length > 2 ? `${names.slice(0, 2).join(', ')} +${names.length - 2} more` : names.join(', ');
+  const shown =
+    names.length > 2
+      ? t('{sites} +{n} more', { sites: names.slice(0, 2).join(', '), n: names.length - 2 })
+      : names.join(', ');
   return (
     <div
       data-testid="frame-access"
@@ -36,18 +40,18 @@ export function FrameAccessNotice({
         <AlertIcon size={15} />
       </span>
       <div className="min-w-0 flex-1">
-        <p className="m-0 text-xs font-semibold text-ink">Some fields are inside frames from other sites</p>
+        <p className="m-0 text-xs font-semibold text-ink">{t('Some fields are inside frames from other sites')}</p>
         <p className="m-0 mt-0.5 text-xs leading-snug text-muted">
-          {shown}. Chrome only lets DummyDrop look inside with your permission, for these sites only.
+          {shown}. {t('Chrome only lets DummyDrop look inside with your permission, for these sites only.')}
         </p>
         {denied && (
           <p role="alert" className="m-0 mt-1 text-xs text-warn">
-            Access wasn&apos;t granted, so those fields stay hidden.
+            {t("Access wasn't granted, so those fields stay hidden.")}
           </p>
         )}
       </div>
       <Button size="sm" onClick={onAllow}>
-        Allow access
+        {t('Allow access')}
       </Button>
     </div>
   );

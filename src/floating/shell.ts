@@ -20,6 +20,10 @@ export interface ShellOptions {
   /** URL of the embedded UI (the extension's floating page). */
   frameUrl: string;
   store: PositionStore;
+  /** Translate the shell's own few labels (default: English as written). */
+  translate?: (text: string) => string;
+  /** Runs before anything is drawn, e.g. to load the saved language. */
+  prepare?: () => Promise<void>;
   /** Tests use `open` so they can look inside; real pages get `closed`. */
   shadowMode?: 'open' | 'closed';
   /** Called once the user closes the window completely. */
@@ -119,6 +123,8 @@ export class FloatingShell {
 
   async mount(openNow = true): Promise<void> {
     if (this.host) return;
+    await this.opts.prepare?.().catch(() => undefined);
+    const tr = this.opts.translate ?? ((x: string): string => x);
     const saved = await this.opts.store.load().catch(() => null);
     const host = this.doc.createElement(HOST_TAG);
     // Page CSS can still reach this one element, so pin every property that matters.
@@ -131,8 +137,8 @@ export class FloatingShell {
     this.launcher = this.doc.createElement('button');
     this.launcher.type = 'button';
     this.launcher.className = 'launcher';
-    this.launcher.setAttribute('aria-label', 'Open DummyDrop');
-    this.launcher.title = 'DummyDrop. Click to open, drag to move';
+    this.launcher.setAttribute('aria-label', tr('Open DummyDrop'));
+    this.launcher.title = tr('DummyDrop. Click to open, drag to move');
     this.launcher.innerHTML = LOGO;
 
     this.panel = this.doc.createElement('div');
@@ -144,10 +150,13 @@ export class FloatingShell {
     this.bar.className = 'bar';
     this.bar.tabIndex = 0;
     this.bar.setAttribute('role', 'group');
-    this.bar.setAttribute('aria-label', 'Move DummyDrop. Drag, or use the arrow keys (hold Shift for bigger steps)');
+    this.bar.setAttribute(
+      'aria-label',
+      tr('Move DummyDrop. Drag, or use the arrow keys (hold Shift for bigger steps)'),
+    );
     this.bar.innerHTML = `${GRIP}<span class="title">DummyDrop</span>`;
-    const collapse = this.button('Collapse to icon', '–', () => this.collapse());
-    const close = this.button('Close DummyDrop', '×', () => this.destroy());
+    const collapse = this.button(tr('Collapse to icon'), '–', () => this.collapse());
+    const close = this.button(tr('Close DummyDrop'), '×', () => this.destroy());
     this.bar.append(collapse, close);
     this.panel.append(this.bar);
 

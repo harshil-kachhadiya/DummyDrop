@@ -1,3 +1,4 @@
+import { t as tr } from '../../i18n';
 import { useState } from 'react';
 import { FIELD_LABELS } from '../../core/fieldTypes';
 import type { Settings } from '../../core/storage';
@@ -54,9 +55,9 @@ export function DataCard({ settings, save, now }: { settings: Settings; save: Sa
                 onClick={() => toggle(t)}
                 className="flex w-full items-center gap-3 bg-bg px-4 py-2.5 text-left transition-colors duration-150 hover:bg-surface"
               >
-                <span className="flex-1 text-[13px] font-medium">{FIELD_LABELS[t]}</span>
-                {values.length > 0 && <Chip>{values.length} saved</Chip>}
-                <Chip tone={mode === 'dummy' ? 'neutral' : 'accent'}>{MODE_LABEL[mode]}</Chip>
+                <span className="flex-1 text-[13px] font-medium">{tr(FIELD_LABELS[t])}</span>
+                {values.length > 0 && <Chip>{tr('{n} saved', { n: values.length })}</Chip>}
+                <Chip tone={mode === 'dummy' ? 'neutral' : 'accent'}>{tr(MODE_LABEL[mode])}</Chip>
                 <span
                   aria-hidden="true"
                   className={`text-muted transition-transform duration-150 ${expanded ? 'rotate-90' : ''}`}
@@ -68,13 +69,13 @@ export function DataCard({ settings, save, now }: { settings: Settings; save: Sa
                 <div
                   id={panelId}
                   role="region"
-                  aria-label={`${FIELD_LABELS[t]} settings`}
+                  aria-label={tr('{name} settings', { name: tr(FIELD_LABELS[t]) })}
                   className="bg-surface px-4 py-4"
                 >
                   <div className="mb-4">
                     <Segmented
                       name={`mode-${t}`}
-                      label={`Data source for ${FIELD_LABELS[t]}`}
+                      label={tr('Data source for {name}', { name: tr(FIELD_LABELS[t]) })}
                       value={mode}
                       options={MODES}
                       compact
@@ -82,7 +83,7 @@ export function DataCard({ settings, save, now }: { settings: Settings; save: Sa
                     />
                     {mode !== 'dummy' && values.length === 0 && (
                       <p className="m-0 mt-2 text-xs text-muted">
-                        No saved values yet, so dummy data is used until you add one.
+                        {tr('No saved values yet, so dummy data is used until you add one.')}
                       </p>
                     )}
                   </div>

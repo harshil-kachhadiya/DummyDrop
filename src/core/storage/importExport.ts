@@ -46,6 +46,7 @@ export type ExportedSettings = Omit<
   | 'keepOpen'
   | 'openStyle'
   | 'floatingFade'
+  | 'language'
   | 'lastSeenVersion'
   | 'fillCount'
   | 'reviewState'
@@ -84,12 +85,13 @@ export function buildExport(settings: Settings, sites: SiteMemory, now: Date = n
     keepOpen: _k,
     openStyle: _s,
     floatingFade: _f,
+    language: _g,
     lastSeenVersion: _l,
     fillCount: _n,
     reviewState: _r,
     ...exported
   } = settings;
-  void [_v, _o, _c, _k, _s, _f, _l, _n, _r];
+  void [_v, _o, _c, _k, _s, _f, _g, _l, _n, _r];
   return {
     app: EXPORT_APP,
     schemaVersion: SCHEMA_VERSION,
@@ -466,6 +468,7 @@ export function applyImport(
     keepOpen: current.keepOpen,
     openStyle: current.openStyle,
     floatingFade: current.floatingFade,
+    language: current.language,
     lastSeenVersion: current.lastSeenVersion,
     fillCount: current.fillCount,
     reviewState: current.reviewState,

@@ -3,6 +3,7 @@ import { FIELD_LABELS } from '../core/fieldTypes';
 import type { TrackedField } from '../core/fill';
 import type { CustomField } from '../core/storage';
 import { customIdOf, FIELD_TYPES, isCustomChoice, type FieldChoice } from '../core/types';
+import { t } from '../i18n';
 import { CheckIcon, LockIcon } from '../ui/icons';
 
 export interface RowOutcome {
@@ -26,12 +27,12 @@ interface Props {
   onHover: (key: string | null) => void;
 }
 
-const SELECTABLE = FIELD_TYPES.filter((t) => t !== 'unknown');
+const SELECTABLE = FIELD_TYPES.filter((x) => x !== 'unknown');
 
 /** The name shown for a type: built-in label, or the name of one of your own fields. */
 function choiceLabel(type: FieldChoice, customFields: readonly CustomField[]): string {
-  if (!isCustomChoice(type)) return FIELD_LABELS[type];
-  return customFields.find((c) => c.id === customIdOf(type))?.name ?? 'Removed field';
+  if (!isCustomChoice(type)) return t(FIELD_LABELS[type]);
+  return customFields.find((c) => c.id === customIdOf(type))?.name ?? t('Removed field');
 }
 
 function level(confidence: number, type: FieldChoice): 0 | 1 | 2 | 3 {
@@ -42,9 +43,14 @@ const LEVEL_TEXT = ['Not recognised', 'Low confidence', 'Medium confidence', 'Hi
 
 function Confidence({ value, type, manual }: { value: number; type: FieldChoice; manual: boolean }) {
   const lv = manual ? 3 : level(value, type);
-  const text = manual ? 'Set by you' : LEVEL_TEXT[lv];
+  const text = t(manual ? 'Set by you' : LEVEL_TEXT[lv]);
   return (
-    <span className="inline-flex items-end gap-[2px]" title={text} role="img" aria-label={`Detection: ${text}`}>
+    <span
+      className="inline-flex items-end gap-[2px]"
+      title={text}
+      role="img"
+      aria-label={t('Detection: {text}', { text })}
+    >
       {[1, 2, 3].map((n) => (
         <span
           key={n}
@@ -60,17 +66,17 @@ function kindMeta(tf: TrackedField): string {
   const { field } = tf;
   switch (field.kind) {
     case 'select':
-      return `Dropdown · ${field.options?.filter((o) => !o.placeholder).length ?? 0} options`;
+      return t('Dropdown · {n} options', { n: field.options?.filter((o) => !o.placeholder).length ?? 0 });
     case 'radio':
-      return `Radio group · ${field.options?.length ?? 0} options`;
+      return t('Radio group · {n} options', { n: field.options?.length ?? 0 });
     case 'checkbox':
-      return 'Checkbox';
+      return t('Checkbox');
     case 'textarea':
-      return 'Text area';
+      return t('Text area');
     case 'contenteditable':
-      return 'Rich text';
+      return t('Rich text');
     default:
-      return field.inputType === 'text' ? 'Text' : field.inputType.replace('-', ' ');
+      return field.inputType === 'text' ? t('Text') : t(field.inputType.replace('-', ' '));
   }
 }
 
@@ -94,7 +100,7 @@ function TypeControl({
 
   // Radios and checkboxes have no data type: the engine picks sensibly.
   if (field.kind === 'radio' || field.kind === 'checkbox') {
-    return <span className="rounded-md bg-surface-2 px-2 py-1 text-xs text-muted">Auto</span>;
+    return <span className="rounded-md bg-surface-2 px-2 py-1 text-xs text-muted">{t('Auto')}</span>;
   }
 
   const unsure = field.detection.needsReview && type === field.detection.type;
@@ -107,7 +113,7 @@ function TypeControl({
     return (
       <select
         ref={selectRef}
-        aria-label={`Type for ${field.label}`}
+        aria-label={t('Type for {label}', { label: field.label })}
         value={type}
         onChange={(e) => {
           onChange(e.target.value as FieldChoice);
@@ -116,18 +122,18 @@ function TypeControl({
         onBlur={() => setEditing(false)}
         className="h-7 w-[132px] rounded-md border border-line bg-bg px-1.5 text-xs"
       >
-        <option value="unknown">{unsure && type === 'unknown' ? 'Choose type…' : 'Skip (no type)'}</option>
+        <option value="unknown">{unsure && type === 'unknown' ? t('Choose type…') : t('Skip (no type)')}</option>
         {suggestions.length > 0 && (
-          <optgroup label="Suggested">
-            {suggestions.map((t) => (
-              <option key={`s-${t}`} value={t}>
-                {FIELD_LABELS[t]}
+          <optgroup label={t('Suggested')}>
+            {suggestions.map((s) => (
+              <option key={`s-${s}`} value={s}>
+                {t(FIELD_LABELS[s])}
               </option>
             ))}
           </optgroup>
         )}
         {customFields.length > 0 && (
-          <optgroup label="Your fields">
+          <optgroup label={t('Your fields')}>
             {customFields.map((c) => (
               <option key={c.id} value={`custom:${c.id}`}>
                 {c.name}
@@ -135,10 +141,10 @@ function TypeControl({
             ))}
           </optgroup>
         )}
-        <optgroup label="All types">
-          {SELECTABLE.map((t) => (
-            <option key={t} value={t}>
-              {FIELD_LABELS[t]}
+        <optgroup label={t('All types')}>
+          {SELECTABLE.map((x) => (
+            <option key={x} value={x}>
+              {t(FIELD_LABELS[x])}
             </option>
           ))}
         </optgroup>
@@ -149,7 +155,7 @@ function TypeControl({
     <button
       type="button"
       onClick={() => setEditing(true)}
-      aria-label={`Type for ${field.label}: ${choiceLabel(type, customFields)}. Change`}
+      aria-label={t('Type for {label}: {type}. Change', { label: field.label, type: choiceLabel(type, customFields) })}
       className="h-7 max-w-[132px] truncate rounded-md bg-accent-soft px-2 text-xs font-medium text-accent-text hover:brightness-95"
     >
       {choiceLabel(type, customFields)}
@@ -223,10 +229,10 @@ function FieldRowImpl({
             {field.risk && (
               <span
                 className="inline-flex items-center gap-0.5 rounded bg-warn-soft px-1 text-warn"
-                title="Looks like a real sign-in field. It is only filled if you tick it yourself"
+                title={t('Looks like a real sign-in field. It is only filled if you tick it yourself')}
               >
                 <LockIcon size={10} />
-                Sign-in
+                {t('Sign-in')}
               </span>
             )}
             {field.skipGuess && (
@@ -234,37 +240,41 @@ function FieldRowImpl({
                 className="rounded bg-surface-2 px-1"
                 title={
                   field.skipGuess === 'captcha'
-                    ? 'A captcha: left alone. Tick it yourself to fill it'
-                    : 'A search box: left alone by Fill all. Tick it yourself to fill it'
+                    ? t('A captcha: left alone. Tick it yourself to fill it')
+                    : t('A search box: left alone by Fill all. Tick it yourself to fill it')
                 }
               >
-                {field.skipGuess === 'captcha' ? 'Captcha' : 'Search box'}
+                {field.skipGuess === 'captcha' ? t('Captcha') : t('Search box')}
               </span>
             )}
-            {field.hasValue && <span className="rounded bg-surface-2 px-1">Has value</span>}
+            {field.hasValue && <span className="rounded bg-surface-2 px-1">{t('Has value')}</span>}
             {learned && (
               <span
                 className="rounded bg-surface-2 px-1"
-                title="Recognised from choices you made for the same wording on other sites"
+                title={t('Recognised from choices you made for the same wording on other sites')}
               >
-                Learned
+                {t('Learned')}
               </span>
             )}
             {remembered && (
-              <span className="rounded bg-surface-2 px-1" title="Your choice is remembered for this site">
-                Saved
+              <span className="rounded bg-surface-2 px-1" title={t('Your choice is remembered for this site')}>
+                {t('Saved')}
               </span>
             )}
           </span>
         </label>
-        <TypeControl tf={tf} type={type} customFields={customFields} onChange={(t) => onTypeChange(tf, t)} />
+        <TypeControl tf={tf} type={type} customFields={customFields} onChange={(c) => onTypeChange(tf, c)} />
       </div>
       {outcome && (
         <p
           className={`ml-[26px] mt-1.5 flex items-start gap-1 text-[11px] leading-snug ${outcome.status === 'filled' ? 'text-success' : 'text-warn'}`}
         >
           {outcome.status === 'filled' ? <CheckIcon size={12} className="mt-px shrink-0" /> : null}
-          <span>{outcome.status === 'filled' ? 'Filled' : `Skipped: ${outcome.reason ?? 'not filled'}`}</span>
+          <span>
+            {outcome.status === 'filled'
+              ? t('Filled')
+              : t('Skipped: {reason}', { reason: t(outcome.reason ?? 'not filled') })}
+          </span>
         </p>
       )}
     </li>

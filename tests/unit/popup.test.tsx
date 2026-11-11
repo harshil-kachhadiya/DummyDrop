@@ -571,3 +571,21 @@ describe('learning wording across sites', () => {
     );
   });
 });
+
+describe('Hindi interface', () => {
+  it('shows the popup, a fill result and the undo message in Hindi, and fills the page the same way', async () => {
+    const user = userEvent.setup();
+    open(FORM, { settings: { ...ONBOARDED, language: 'hi' } });
+    await rows();
+    expect(screen.getByRole('button', { name: /चुने हुए भरें/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'सभी भरें' })).toBeInTheDocument();
+    expect(screen.getByLabelText('इस बार भरने के लिए डेटा स्रोत')).toBeInTheDocument();
+    expect(screen.getByTestId('count').textContent).toMatch(/में से .* चुने गए/);
+    await user.click(screen.getByRole('button', { name: /चुने हुए भरें/ }));
+    expect((await screen.findByTestId('toast')).textContent).toMatch(/में से \d+ भरे गए/);
+    expect(byName('email').value).toMatch(/@/);
+    await user.click(within(screen.getByTestId('toast')).getByRole('button', { name: 'वापस करें' }));
+    expect(await screen.findByTestId('toast')).toHaveTextContent('2 फ़ील्ड वापस किए गए');
+    expect(byName('email').value).toBe('');
+  });
+});

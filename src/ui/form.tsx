@@ -1,4 +1,5 @@
 import { useId, type InputHTMLAttributes, type ReactNode } from 'react';
+import { t } from '../i18n';
 
 /** A titled settings card; `id` doubles as the in-page anchor. */
 export function Card({
@@ -21,9 +22,9 @@ export function Card({
       className={`scroll-mt-6 rounded-card border bg-bg p-5 ${danger ? 'border-danger/40' : 'border-line'}`}
     >
       <h2 id={`${id}-title`} className="m-0 text-[15px] font-semibold">
-        {title}
+        {t(title)}
       </h2>
-      {description && <p className="m-0 mt-1 max-w-[560px] text-[13px] leading-relaxed text-muted">{description}</p>}
+      {description && <p className="m-0 mt-1 max-w-[560px] text-[13px] leading-relaxed text-muted">{t(description)}</p>}
       <div className="mt-4">{children}</div>
     </section>
   );
@@ -48,7 +49,7 @@ export function Field({
   return (
     <div>
       <label htmlFor={id} className="mb-1 block text-[13px] font-medium">
-        {label}
+        {t(label)}
       </label>
       {children({
         id,
@@ -57,12 +58,12 @@ export function Field({
       })}
       {hint && !error && (
         <p id={hintId} className="m-0 mt-1 text-xs text-muted">
-          {hint}
+          {t(hint)}
         </p>
       )}
       {error && (
         <p id={errId} role="alert" className="m-0 mt-1 text-xs text-danger">
-          {error}
+          {t(error)}
         </p>
       )}
     </div>
@@ -106,7 +107,7 @@ export function Segmented<T extends string>({
 }) {
   return (
     <fieldset className="m-0 min-w-0 border-0 p-0">
-      <legend className="sr-only">{label}</legend>
+      <legend className="sr-only">{t(label)}</legend>
       <div className="inline-flex rounded-control border border-line bg-surface p-0.5">
         {options.map((o) => (
           <label key={o.value} className={`relative ${disabled ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'}`}>
@@ -122,7 +123,7 @@ export function Segmented<T extends string>({
             <span
               className={`block rounded-[6px] text-center font-medium text-muted transition-colors duration-150 peer-checked:bg-bg peer-checked:text-ink peer-checked:shadow-sm peer-focus-visible:outline-2 peer-focus-visible:outline-offset-1 peer-focus-visible:outline-accent ${compact ? 'px-2.5 py-1 text-xs' : 'px-3 py-1.5 text-[13px]'}`}
             >
-              {o.label}
+              {t(o.label)}
             </span>
           </label>
         ))}

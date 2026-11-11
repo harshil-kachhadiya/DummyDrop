@@ -6,6 +6,7 @@ import globals from 'globals';
 export default tseslint.config(
   {
     ignores: [
+      'video',
       '.output',
       '.output-e2e',
       '.wxt',
