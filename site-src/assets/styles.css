@@ -370,6 +370,25 @@ strong {
   border-radius: var(--radius);
   box-shadow: var(--shadow);
 }
+.demo-video {
+  margin: 28px 0 0;
+}
+.demo-video video {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  background: #14151f;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+.demo-video figcaption {
+  margin-top: 10px;
+  color: var(--muted);
+  font-size: 0.9rem;
+  max-width: 70ch;
+}
 .shot figcaption {
   margin-top: 10px;
   color: var(--muted);

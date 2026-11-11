@@ -119,6 +119,7 @@ describe('links', () => {
         if (/^https?:/.test(href)) continue;
         expect(href, `${slug}: ${a.textContent}`).not.toMatch(/^(mailto:|javascript:|\/)/);
         const [file, hash] = href.split('#') as [string, string | undefined];
+        if (site.has(file)) continue; // a built file, such as the demo video
         const target = file === '' ? slug : file.replace(/\.html$/, '');
         expect(site.has(`${target}.html`), `${slug} -> ${href}`).toBe(true);
         if (hash) expect(doc(target).getElementById(hash), `${slug} -> ${href}`).not.toBeNull();
@@ -150,13 +151,21 @@ describe('links', () => {
     for (const slug of pageSlugs) {
       const d = doc(slug);
       expect(
-        d.querySelectorAll('script:not([type="application/ld+json"]), iframe, object, embed, video, audio'),
+        d.querySelectorAll('script:not([type="application/ld+json"]), iframe, object, embed, audio'),
         slug,
       ).toHaveLength(0);
       for (const el of d.querySelectorAll('[src], link[href]')) {
         const ref = el.getAttribute('src') ?? el.getAttribute('href') ?? '';
         if (el.tagName === 'LINK' && el.getAttribute('rel') === 'canonical') continue;
         expect(ref, `${slug}: <${el.tagName.toLowerCase()}>`).not.toMatch(/^(https?:)?\/\//);
+      }
+      // The one demo video is hosted here, never autoplays, and carries captions.
+      for (const v of d.querySelectorAll('video')) {
+        expect(slug).toBe('index');
+        expect(v.hasAttribute('autoplay'), 'no autoplay').toBe(false);
+        expect(v.hasAttribute('controls'), 'has controls').toBe(true);
+        expect(v.querySelector('track[kind="captions"]'), 'has captions').not.toBeNull();
+        expect(v.getAttribute('poster'), 'has a poster').toBeTruthy();
       }
       expect(d.querySelectorAll('[style]'), `${slug}: use classes, not inline styles`).toHaveLength(0);
       expect(html(slug), slug).not.toMatch(/\son[a-z]+\s*=/i);
