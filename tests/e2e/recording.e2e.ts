@@ -44,7 +44,7 @@ test.describe('recording', () => {
 
     const settings = (await ext.worker.evaluate(
       async () => (await chrome.storage.local.get('dd:settings'))['dd:settings'],
-    )) as { profiles: { recorded: Record<string, string> }[] };
+    )) as { profiles: { recorded: Record<string, string>; values: Record<string, string> }[] };
     const text = JSON.stringify(settings);
     for (const secret of ['hunter2-secret', '4111', '"123"']) expect(text).not.toContain(secret);
     expect(Object.values(settings.profiles[0]!.recorded).sort()).toEqual([
@@ -53,6 +53,14 @@ test.describe('recording', () => {
       'Pune',
       'aarav@example.org',
     ]);
+
+    // The same values are in the profile's own boxes too.
+    expect(settings.profiles[0]!.values).toMatchObject({
+      firstName: 'Aarav',
+      email: 'aarav@example.org',
+      city: 'Pune',
+      country: 'India',
+    });
 
     // Clear the page and fill again: the recorded values come back, the rest are generated.
     for (const id of ['#pf-first', '#pf-email', '#pf-city']) await page.fill(id, '');

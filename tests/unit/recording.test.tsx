@@ -2,6 +2,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
 import { planFill, type TrackedField, fieldKey } from '../../src/core/fill';
+import { PROFILE_TYPES, profileValuesFromRecording, recordedKeyLabel } from '../../src/core/app';
 import { DEFAULT_PASSWORD_RULES, generateIdentity, Rng } from '../../src/core/generators';
 import { FieldScanner } from '../../src/core/scanner';
 import {
@@ -125,6 +126,15 @@ describe('recording in the popup', () => {
 
     const recorded = (await stored(t)).profiles[0]!.recorded;
     expect(Object.values(recorded).sort()).toEqual(['Aarav', 'Canada', 'Pune', 'aarav.s', 'me@example.org']);
+    // The same values also fill the profile's own boxes, where the field was recognised.
+    expect((await stored(t)).profiles[0]!.values).toMatchObject({
+      email: 'me@example.org',
+      firstName: 'Aarav',
+      city: 'Pune',
+      country: 'Canada',
+      username: 'aarav.s',
+    });
+    expect((await screen.findAllByText(/and 5 to its fields/)).length).toBeGreaterThan(0);
     const everything = JSON.stringify(await t.kv.get('dd:settings'));
     for (const secret of ['hunter2', '4111111111111111', '482913']) expect(everything).not.toContain(secret);
   });
@@ -195,8 +205,20 @@ describe('recorded values in settings', () => {
       activeProfileId: 'p1',
     });
     const card = await screen.findByRole('region', { name: 'Profiles' });
-    expect(within(card).getByText('2')).toBeInTheDocument();
+    expect(within(card).getAllByText('2').length).toBeGreaterThan(0);
     expect(within(card).getByText(/Passwords and card details are never recorded/)).toBeInTheDocument();
+    // The recorded key and value pairs can be read, and removed one at a time.
+    await userEvent.click(within(card).getByText('Show the recorded key and value pairs'));
+    const list = within(card).getByRole('list', { name: 'Recorded values' });
+    expect(within(list).getByText('email')).toBeInTheDocument();
+    expect(within(list).getByText('me@example.org')).toBeInTheDocument();
+    expect(within(list).getByText('Pune')).toBeInTheDocument();
+    await userEvent.click(within(list).getByRole('button', { name: 'Remove recorded city' }));
+    await waitFor(async () =>
+      expect(normalizeSettings(await kv.get('dd:settings')).profiles[0]?.recorded).toEqual({
+        'text|n:email': 'me@example.org',
+      }),
+    );
     await userEvent.click(within(card).getByRole('button', { name: 'Clear recorded values' }));
     await waitFor(async () => expect(normalizeSettings(await kv.get('dd:settings')).profiles[0]?.recorded).toEqual({}));
     expect(within(card).queryByRole('button', { name: 'Clear recorded values' })).not.toBeInTheDocument();
@@ -272,5 +294,85 @@ describe('priority when filling', () => {
     const items = plan.get(0)!.items;
     expect(items.find((i) => i.id === code.field.id)?.custom).toEqual(['482913']);
     expect(items.find((i) => i.id === city.field.id)?.custom).toEqual(['recorded value']);
+  });
+});
+
+describe('recorded values become the profile own fields', () => {
+  const track = (html: string): TrackedField[] => {
+    document.body.innerHTML = html;
+    return new FieldScanner(document, { checkLayout: false })
+      .scan()
+      .map((field) => ({ key: fieldKey(0, field.id), frameId: 0, field }));
+  };
+  const ctx = { locale: 'IN' as const, password: DEFAULT_PASSWORD_RULES, now: Date.UTC(2026, 9, 11) };
+  const FORM = `
+    <label for="e">Email</label><input id="e" type="email" name="email">
+    <label for="m">Mobile number</label><input id="m" type="tel" name="mobile">
+    <label for="f">First name</label><input id="f" name="first_name">
+    <label for="x">Mystery</label><input id="x" name="zzz_unknown_77">`;
+
+  it('maps recorded values to the profile type of each recognised field', () => {
+    const fields = track(FORM);
+    const fp = (name: string) => fields.find((f) => f.field.name === name)!.field.fingerprint;
+    const out = profileValuesFromRecording(
+      fields,
+      undefined,
+      {
+        [fp('email')]: ' me@example.org ',
+        [fp('mobile')]: '9876543210',
+        [fp('first_name')]: 'Aarav',
+        [fp('zzz_unknown_77')]: 'hello',
+      },
+      ctx,
+    );
+    expect(out).toEqual({ email: 'me@example.org', phone: '9876543210', firstName: 'Aarav' });
+  });
+
+  it('leaves out a value that is not valid for its type, and fields with no recorded value', () => {
+    const fields = track(FORM);
+    const fp = (name: string) => fields.find((f) => f.field.name === name)!.field.fingerprint;
+    const out = profileValuesFromRecording(
+      fields,
+      undefined,
+      { [fp('mobile')]: '12345', [fp('email')]: 'not an email' },
+      ctx,
+    );
+    expect(out).toEqual({});
+    expect(profileValuesFromRecording(fields, undefined, {}, ctx)).toEqual({});
+  });
+
+  it('uses the type you set for an unclear field, and ignores your own custom fields', () => {
+    const fields = track(FORM);
+    const mystery = fields.find((f) => f.field.name === 'zzz_unknown_77')!;
+    expect(
+      profileValuesFromRecording(
+        fields,
+        { [mystery.field.fingerprint]: 'city' },
+        { [mystery.field.fingerprint]: 'Pune' },
+        ctx,
+      ),
+    ).toEqual({ city: 'Pune' });
+    expect(
+      profileValuesFromRecording(
+        fields,
+        { [mystery.field.fingerprint]: 'custom:e1' },
+        { [mystery.field.fingerprint]: 'E-1' },
+        ctx,
+      ),
+    ).toEqual({});
+  });
+
+  it('only ever offers the types a profile has a box for', () => {
+    for (const t of ['unknown', 'longText', 'currentDate', 'currentTime', 'randomTime'])
+      expect(PROFILE_TYPES).not.toContain(t);
+    expect(PROFILE_TYPES).toContain('email');
+  });
+
+  it('names a recorded key the way the page does', () => {
+    expect(recordedKeyLabel('text|n:first_name')).toBe('first name');
+    expect(recordedKeyLabel('email|n:work-email')).toBe('work email');
+    expect(recordedKeyLabel('text|l:work email')).toBe('work email');
+    expect(recordedKeyLabel('text|p:e.g. jane')).toBe('e g jane');
+    expect(recordedKeyLabel('weird')).toBe('weird');
   });
 });

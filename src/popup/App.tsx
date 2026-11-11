@@ -10,6 +10,7 @@ import {
   matchCustomField,
   otpTargets,
   pendingNotice,
+  profileValuesFromRecording,
   recordChoice,
   reconcileSelection,
   resolveChoices,
@@ -21,6 +22,7 @@ import {
   type ModeOverride,
 } from '../core/app';
 import type { TrackedField } from '../core/fill';
+import { DEFAULT_PASSWORD_RULES } from '../core/generators';
 import { normalizeHost } from '../core/storage';
 import { isCustomChoice, type FieldChoice } from '../core/types';
 import {
@@ -345,17 +347,37 @@ export function PopupApp({ env, variant = 'popup' }: { env: PopupEnv; variant?: 
         });
         return;
       }
+      // The same values also go into the profile's own boxes (First name, Email...) wherever the field was recognised.
+      const boxes = profileValuesFromRecording(fields, choices, values, {
+        locale: settings?.locale ?? 'IN',
+        password: settings?.password ?? DEFAULT_PASSWORD_RULES,
+        now: Date.now(),
+      });
+      const boxCount = Object.keys(boxes).length;
       void update((draft) => {
         const dp = draft.profiles.find((x) => x.id === p.id);
-        if (dp) dp.recorded = { ...dp.recorded, ...values };
+        if (!dp) return;
+        dp.recorded = { ...dp.recorded, ...values };
+        dp.values = { ...dp.values, ...boxes };
       });
       showToast({
         tone: 'success',
         headline: `Saved ${n} ${n === 1 ? 'value' : 'values'}`,
-        detail: `Added to “${p.name}”.${note}`,
+        detail: `Added to “${p.name}”${boxCount > 0 ? `, and ${boxCount} to its fields` : ''}.${note}`,
       });
     });
-  }, [recording, profile, getSession, update, showToast, variant]);
+  }, [
+    recording,
+    profile,
+    getSession,
+    update,
+    showToast,
+    variant,
+    fields,
+    choices,
+    settings?.locale,
+    settings?.password,
+  ]);
 
   const undo = useCallback(async () => {
     const s = getSession();

@@ -60,7 +60,7 @@ Iframes, open shadow DOM, and forms that appear after the page loads. Dropdowns,
 - Add field types of your own (for example Employee ID) with keywords that identify them and your own values
 - Use your own inbox: generated emails can be you+name123@gmail.com, so you can finish sign-ups that send a verification link or code
 - Verification code helper: paste the code once and it fills one field or a row of single-digit boxes
-- Record mode: fill a page in once yourself and save the ordinary fields to a profile (never passwords, cards or one-time codes), so it can fill them back exactly
+- Record mode: fill a page in once yourself and save the ordinary fields to a profile, including its own First name, Email and Phone boxes (never passwords, cards or one-time codes), so it can fill them back exactly
 - Named profiles ("Test User 1", "Client Demo") that fill a whole identity in one click, plus a fill-all shortcut (Alt+Shift+G)
 - Safe email domains by default (example.com, example.org, test.com)
 - Site block/allow lists, light/dark themes, import and export as JSON

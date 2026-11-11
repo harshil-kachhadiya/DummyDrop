@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.4.2",
+    "date": "2026-11-11",
+    "summary": "Recording now fills in the profile for you.",
+    "items": [
+      "When you stop recording, each recorded value is also added to the profile's own fields (First name, Email, Phone and so on) wherever DummyDrop recognised the field and the value is valid.",
+      "The profile page lists every recorded key and value pair, and you can remove them one at a time or clear them all."
+    ]
+  },
+  {
     "version": "1.4.1",
     "date": "2026-11-07",
     "summary": "Safer, clearer Record mode.",

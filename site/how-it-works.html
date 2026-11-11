@@ -135,7 +135,7 @@
     <p class="eyebrow">Guide</p>
     <h1>How DummyDrop works</h1>
     <p class="lead">
-      Everything DummyDrop does, from scanning a page to filling it, in the order you will meet it. Version 1.4.1.
+      Everything DummyDrop does, from scanning a page to filling it, in the order you will meet it. Version 1.4.2.
     </p>
   </div>
 </div>
@@ -448,8 +448,10 @@
     <p>
       <strong>Record.</strong> With a profile active, press <strong>Record</strong>, fill the page in yourself, then
       press <strong>Stop recording</strong>. DummyDrop saves the values of the ordinary fields (names, email, address,
-      dropdowns) in that profile, and fills those same fields with them on later fills, over generated data. Passwords,
-      card details, security codes, one-time codes and sign-in fields are never read or saved, and checkboxes are not
+      dropdowns) in that profile, adds each recognised one to the profile's own fields (First name, Email, Phone and so
+      on, where the value is valid for that type), and fills those same fields with them on later fills, over generated
+      data. The settings list every recorded key and value pair, and you can remove them one at a time. Passwords, card
+      details, security codes, one-time codes and sign-in fields are never read or saved, and checkboxes are not
       recorded; the message after stopping says how many sensitive fields were left out. Record needs DummyDrop to stay
       open while you fill the page, so use the side panel or the floating window, not the popup (the popup closes when
       you click the page). The settings show how many values each profile holds and can clear them.
@@ -590,7 +592,7 @@
     <footer class="site-footer">
       <div class="wrap footer-grid">
         <div>
-          <p class="footer-brand">DummyDrop <span class="muted">version 1.4.1</span></p>
+          <p class="footer-brand">DummyDrop <span class="muted">version 1.4.2</span></p>
           <p class="muted small">
             Fill only the form fields you choose, with realistic dummy data. Free to use. No account, no analytics, no
             network calls.

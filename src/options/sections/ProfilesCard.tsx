@@ -1,17 +1,13 @@
 import { useId, useState } from 'react';
 import { FIELD_EXAMPLES, FIELD_LABELS } from '../../core/fieldTypes';
 import { generateIdentity, Rng, validateCustomValue, type ValidationContext } from '../../core/generators';
-import { generatorOptions, randomSeed } from '../../core/app';
+import { generatorOptions, PROFILE_TYPES, randomSeed, recordedKeyLabel } from '../../core/app';
 import type { Profile, Settings } from '../../core/storage';
-import { FIELD_TYPES, type FieldType } from '../../core/types';
+import type { FieldType } from '../../core/types';
 import { Card, Chip, Field, TextInput } from '../../ui/form';
 import { Button, Dialog } from '../../ui/primitives';
 import type { SaveFn } from '../types';
 
-const PROFILE_TYPES = FIELD_TYPES.filter(
-  (t): t is Exclude<FieldType, 'unknown'> =>
-    t !== 'unknown' && t !== 'longText' && t !== 'currentDate' && t !== 'currentTime' && t !== 'randomTime',
-);
 const MAX_PROFILES = 100;
 
 function uniqueName(base: string, profiles: Profile[]): string {
@@ -123,6 +119,12 @@ export function ProfilesCard({ settings, save, now }: { settings: Settings; save
     setSelectedId(rest[0]?.id ?? null);
     setConfirmDelete(false);
   };
+
+  const removeRecorded = (p: Profile, fingerprint: string): void =>
+    save((s) => {
+      const target = s.profiles.find((x) => x.id === p.id);
+      if (target) delete target.recorded[fingerprint];
+    });
 
   const clearRecorded = (p: Profile): void =>
     save((s) => {
@@ -270,6 +272,33 @@ export function ProfilesCard({ settings, save, now }: { settings: Settings; save
                 </Button>
               )}
             </div>
+            {Object.keys(selected.recorded).length > 0 && (
+              <details className="mb-4 rounded-control border border-line bg-bg px-3 py-2 text-[13px]">
+                <summary className="cursor-pointer font-medium">Show the recorded key and value pairs</summary>
+                <ul className="m-0 mt-2 list-none space-y-1 p-0" aria-label="Recorded values">
+                  {Object.entries(selected.recorded)
+                    .sort(([a], [b]) => recordedKeyLabel(a).localeCompare(recordedKeyLabel(b)))
+                    .map(([fp, value]) => (
+                      <li key={fp} className="flex items-center gap-2">
+                        <span className="w-40 shrink-0 truncate text-muted" title={fp}>
+                          {recordedKeyLabel(fp)}
+                        </span>
+                        <span className="min-w-0 flex-1 truncate font-mono text-xs" title={value}>
+                          {value}
+                        </span>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          aria-label={`Remove recorded ${recordedKeyLabel(fp)}`}
+                          onClick={() => removeRecorded(selected, fp)}
+                        >
+                          Remove
+                        </Button>
+                      </li>
+                    ))}
+                </ul>
+              </details>
+            )}
 
             <div className="grid gap-4 sm:grid-cols-2">
               {PROFILE_TYPES.map((t) => (
