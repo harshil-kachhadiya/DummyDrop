@@ -7,6 +7,7 @@ import {
   parseAliasBase,
   Rng,
   type GeneratorOptions,
+  type QaMode,
 } from '../generators';
 import { isCardType, normalize } from '../detection';
 import type { TabSession } from '../messaging/tab';
@@ -17,6 +18,9 @@ import { customIdOf, isCustomChoice, type FieldChoice, type FillMode } from '../
 
 /** Per-fill override of every type's configured data source. */
 export type ModeOverride = 'settings' | FillMode;
+
+/** QA testing: values meant to find bugs ('clear' empties the ticked fields instead). */
+export type QaFill = QaMode | 'clear';
 
 export type SiteChoices = Record<string, FieldChoice>;
 
@@ -169,6 +173,19 @@ export function fillAllKeys(
   return keys;
 }
 
+/**
+ * The fields the page marks as required (including radio groups and ticked-box terms), ready to tick.
+ * Sign-in fields, captchas and search boxes are left out: they are never ticked for you.
+ */
+export function requiredKeys(fields: TrackedField[]): Set<string> {
+  const keys = new Set<string>();
+  for (const tf of fields) {
+    const { constraints, risk, skipGuess } = tf.field;
+    if (constraints.required && !risk && !skipGuess) keys.add(tf.key);
+  }
+  return keys;
+}
+
 export function activeProfile(settings: Settings): Profile | null {
   return settings.profiles.find((p) => p.id === settings.activeProfileId) ?? null;
 }
@@ -222,6 +239,8 @@ export interface FillParams {
   useProfile?: boolean;
   /** Exact values for particular fields (a typed verification code). */
   overrides?: ReadonlyMap<string, string[]>;
+  /** QA test values instead of normal ones, or 'clear' to empty the fields. */
+  qa?: QaFill;
   seed?: number;
 }
 
@@ -270,6 +289,7 @@ export async function executeFill(session: TabSession, p: FillParams): Promise<F
     opts,
     seed,
     requestId: `fill-${seed}`,
+    ...(p.qa ? { qa: p.qa } : {}),
   });
   const outcomes = await session.fill(plan);
   return {

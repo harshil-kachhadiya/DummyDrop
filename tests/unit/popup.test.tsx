@@ -589,3 +589,76 @@ describe('Hindi interface', () => {
     expect(byName('email').value).toBe('');
   });
 });
+
+describe('QA tools', () => {
+  const QA_FORM = `
+    <form>
+      <label for="n">Full name</label><input id="n" name="fullname" required maxlength="12">
+      <label for="e">Email</label><input id="e" name="email" type="email" required>
+      <label for="m">Mobile number</label><input id="m" name="mobile" type="tel">
+    </form>`;
+
+  it('"Required only" ticks just the required fields, and Fill selected fills just those', async () => {
+    const user = userEvent.setup();
+    open(QA_FORM);
+    await rows();
+    await user.click(screen.getByRole('button', { name: 'Required only' }));
+    expect(await screen.findByTestId('toast')).toHaveTextContent('Ticked 2 required fields');
+    expect(screen.getByTestId('count')).toHaveTextContent('2 of 3 selected');
+    await user.click(screen.getByRole('button', { name: /Fill selected/ }));
+    await waitFor(() => expect(byName('email').value).not.toBe(''));
+    expect(byName('fullname').value).not.toBe('');
+    expect(byName('mobile').value).toBe('');
+  });
+
+  it('says so when the page marks nothing as required', async () => {
+    const user = userEvent.setup();
+    open(FORM);
+    await rows();
+    await user.click(screen.getByRole('button', { name: 'Required only' }));
+    expect(await screen.findByTestId('toast')).toHaveTextContent('No required fields found');
+  });
+
+  it('the QA source fills invalid values and limit values, and shows that QA data is on', async () => {
+    const user = userEvent.setup();
+    open(QA_FORM);
+    await rows();
+    expect(screen.queryByTestId('qa-active')).not.toBeInTheDocument();
+    const source = screen.getByLabelText('Data source for this fill');
+    await user.selectOptions(source, 'Invalid values');
+    expect(screen.getByTestId('qa-active')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /Fill selected/ }));
+    await waitFor(() => expect(byName('email').value).not.toBe(''));
+    expect(byName('email').value).not.toMatch(/^[^@\s]+@[^@\s]+\.[a-z]+$/i);
+
+    await user.selectOptions(source, 'Maximum length');
+    await user.click(screen.getByRole('button', { name: /Fill selected/ }));
+    await waitFor(() => expect(byName('fullname').value).toHaveLength(12));
+    await user.selectOptions(source, 'One over the limit');
+    await user.click(screen.getByRole('button', { name: /Fill selected/ }));
+    await waitFor(() => expect(byName('fullname').value).toHaveLength(13));
+  });
+
+  it('"Clear ticked" empties the ticked fields and Undo puts the values back', async () => {
+    const user = userEvent.setup();
+    open(QA_FORM);
+    await rows();
+    await user.click(screen.getByRole('button', { name: /Fill selected/ }));
+    await waitFor(() => expect(byName('email').value).not.toBe(''));
+    const filled = byName('email').value;
+    await user.click(screen.getByRole('button', { name: 'Clear ticked' }));
+    const toast = await screen.findByTestId('toast');
+    expect(toast).toHaveTextContent(/Cleared \d+ of \d+/);
+    expect(byName('email').value).toBe('');
+    expect(byName('fullname').value).toBe('');
+    await user.click(within(screen.getByTestId('toast')).getByRole('button', { name: 'Undo' }));
+    await waitFor(() => expect(byName('email').value).toBe(filled));
+  });
+
+  it('shows the QA tools in Hindi', async () => {
+    open(QA_FORM, { settings: { ...ONBOARDED, language: 'hi' } });
+    await rows();
+    expect(screen.getByRole('button', { name: 'सिर्फ़ ज़रूरी' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'चुने हुए खाली करें' })).toBeInTheDocument();
+  });
+});

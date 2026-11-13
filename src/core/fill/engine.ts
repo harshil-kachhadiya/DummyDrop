@@ -1,7 +1,16 @@
-import { hashSeed, produceValue, Rng } from '../generators';
+import { hashSeed, produceQaValue, produceValue, Rng } from '../generators';
 import type { FieldScanner } from '../scanner/scanner';
 import type { ScannedField } from '../scanner/types';
-import { restore, writeChecked, writeEditable, writeRadio, writeSelect, writeText, type Snapshot } from './apply';
+import {
+  clearRadio,
+  restore,
+  writeChecked,
+  writeEditable,
+  writeRadio,
+  writeSelect,
+  writeText,
+  type Snapshot,
+} from './apply';
 import { decideCheckbox, pickOption, pickRadio } from './choices';
 import type { FillItem, FillRequest, FillResult } from './types';
 
@@ -75,16 +84,52 @@ export class FillEngine {
     const { field, elements } = entry;
     if (field.risk && !item.explicit) return skip(item.id, RISK_REASON[field.risk]);
 
+    if (req.qa === 'clear') return this.clearOne(item, field, elements, snaps);
     const rng = new Rng((req.seed + hashSeed(item.id)) >>> 0);
     switch (field.kind) {
       case 'select':
         return this.fillSelect(item, field, elements[0] as HTMLSelectElement, req, rng, snaps);
       case 'radio':
-        return this.fillRadio(item, field, elements as HTMLInputElement[], rng, snaps);
+        return this.fillRadio(item, field, elements as HTMLInputElement[], req, rng, snaps);
       case 'checkbox':
-        return this.fillCheckbox(item, field, elements[0] as HTMLInputElement, snaps);
+        return this.fillCheckbox(item, field, elements[0] as HTMLInputElement, req, snaps);
       default:
         return this.fillText(item, field, elements[0] as HTMLElement, req, rng, snaps);
+    }
+  }
+
+  /** Empty a field (QA "clear"). Undo puts the old value back. */
+  private clearOne(item: FillItem, field: ScannedField, elements: HTMLElement[], snaps: Snapshot[]): FillResult {
+    const first = elements[0] as HTMLElement;
+    switch (field.kind) {
+      case 'select': {
+        const empty = (field.options ?? []).findIndex((o) => o.placeholder);
+        if (empty < 0) return skip(item.id, 'This dropdown has no empty option to go back to');
+        snaps.push(writeSelect(first as HTMLSelectElement, empty));
+        return done(item.id);
+      }
+      case 'radio': {
+        const radios = elements as HTMLInputElement[];
+        if (!radios.some((r) => r.checked)) return skip(item.id, 'Already empty');
+        snaps.push(clearRadio(radios));
+        return done(item.id);
+      }
+      case 'checkbox': {
+        if (!(first as HTMLInputElement).checked) return skip(item.id, 'Already empty');
+        snaps.push(writeChecked(first as HTMLInputElement, false));
+        return done(item.id);
+      }
+      case 'contenteditable': {
+        if ((first.textContent ?? '') === '') return skip(item.id, 'Already empty');
+        snaps.push(writeEditable(first, ''));
+        return done(item.id);
+      }
+      default: {
+        const input = first as HTMLInputElement | HTMLTextAreaElement;
+        if (input.value === '') return skip(item.id, 'Already empty');
+        snaps.push(writeText(input, '', 'deleteContent'));
+        return done(item.id);
+      }
     }
   }
 
@@ -96,23 +141,22 @@ export class FillEngine {
     rng: Rng,
     snaps: Snapshot[],
   ): FillResult {
-    const produced = produceValue(
-      {
-        type: item.type,
-        inputType: field.inputType,
-        constraints: field.constraints,
-        ...(field.dateFormat ? { dateFormat: field.dateFormat } : {}),
-        ...(field.timeFormat ? { timeFormat: field.timeFormat } : {}),
-      },
-      { identity: req.identity, rng, opts: req.opts },
-      item.custom,
-    );
+    const spec = {
+      type: item.type,
+      inputType: field.inputType,
+      constraints: field.constraints,
+      ...(field.dateFormat ? { dateFormat: field.dateFormat } : {}),
+      ...(field.timeFormat ? { timeFormat: field.timeFormat } : {}),
+    };
+    const ctx = { identity: req.identity, rng, opts: req.opts };
+    const qa = req.qa && req.qa !== 'clear' ? req.qa : null;
+    const produced = qa ? produceQaValue(spec, qa, ctx) : produceValue(spec, ctx, item.custom);
     if (!produced.ok) return skip(item.id, produced.reason);
     const value = produced.value;
 
     if (field.kind === 'contenteditable') {
       const snap = writeEditable(el, value);
-      if ((el.textContent ?? '').trim() === '') {
+      if ((el.textContent ?? '').trim() === '' && (!qa || (el.textContent ?? '') === '')) {
         restore(snap);
         return skip(item.id, 'The page cleared the value, so it was left as it was');
       }
@@ -128,7 +172,8 @@ export class FillEngine {
       return skip(item.id, 'The page cleared the value, so it was left as it was');
     }
     // The browser's own constraint validation is the final word on validity.
-    if (input.validity && !input.validity.valid && !input.validity.customError) {
+    // (QA test data is meant to be refused by validation, so it is not judged by it.)
+    if (!qa && input.validity && !input.validity.valid && !input.validity.customError) {
       restore(snap);
       return skip(item.id, `The browser rejected the value (${input.validationMessage || 'invalid'})`);
     }
@@ -144,6 +189,22 @@ export class FillEngine {
     rng: Rng,
     snaps: Snapshot[],
   ): FillResult {
+    if (req.qa && req.qa !== 'clear') {
+      const options = field.options ?? [];
+      if (req.qa === 'invalid') {
+        const empty = options.findIndex((o) => o.placeholder);
+        if (empty < 0) return skip(item.id, 'This dropdown has no empty option to test with');
+        snaps.push(writeSelect(el, empty));
+        return done(item.id);
+      }
+      const last = options
+        .map((o, i) => ({ o, i }))
+        .filter((x) => !x.o.placeholder)
+        .pop();
+      if (!last) return skip(item.id, 'This dropdown has no selectable options');
+      snaps.push(writeSelect(el, last.i));
+      return done(item.id);
+    }
     const pick = pickOption(
       field.options ?? [],
       item.type === 'custom' ? 'unknown' : item.type,
@@ -160,9 +221,17 @@ export class FillEngine {
     item: FillItem,
     field: ScannedField,
     radios: HTMLInputElement[],
+    req: FillRequest,
     rng: Rng,
     snaps: Snapshot[],
   ): FillResult {
+    if (req.qa && req.qa !== 'clear') {
+      if (req.qa === 'invalid') return skip(item.id, 'A group of radio buttons has no invalid choice');
+      const lastRadio = radios[radios.length - 1];
+      if (!lastRadio) return skip(item.id, 'This option is no longer on the page');
+      snaps.push(writeRadio(radios, lastRadio));
+      return done(item.id);
+    }
     const pick = pickRadio(field.options ?? [], rng, item.custom);
     if ('reason' in pick) return skip(item.id, pick.reason);
     const choice = radios[pick.index];
@@ -171,7 +240,18 @@ export class FillEngine {
     return done(item.id);
   }
 
-  private fillCheckbox(item: FillItem, field: ScannedField, el: HTMLInputElement, snaps: Snapshot[]): FillResult {
+  private fillCheckbox(
+    item: FillItem,
+    field: ScannedField,
+    el: HTMLInputElement,
+    req: FillRequest,
+    snaps: Snapshot[],
+  ): FillResult {
+    // QA "invalid": leave the box unticked, to see that a required one is enforced.
+    if (req.qa === 'invalid') {
+      snaps.push(writeChecked(el, false));
+      return done(item.id);
+    }
     const decision = decideCheckbox(`${field.label} ${field.name ?? ''}`, Boolean(field.constraints.required));
     if ('reason' in decision) return skip(item.id, decision.reason);
     snaps.push(writeChecked(el, decision.checked));

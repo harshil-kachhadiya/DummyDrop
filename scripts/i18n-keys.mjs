@@ -12,6 +12,8 @@ const CORE = [
   'src/core/app/orchestrate.ts',
   'src/core/fill/choices.ts',
   'src/core/fill/plan.ts',
+  'src/core/fill/engine.ts',
+  'src/core/generators/qa.ts',
   'src/core/generators/produce.ts',
   'src/core/generators/customValues.ts',
   'src/core/fieldTypes.ts',

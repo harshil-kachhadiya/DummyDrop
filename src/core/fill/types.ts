@@ -1,4 +1,4 @@
-import type { GeneratorOptions, Identity } from '../generators';
+import type { GeneratorOptions, Identity, QaMode } from '../generators';
 import type { FieldType } from '../types';
 
 export interface FillItem {
@@ -20,6 +20,8 @@ export interface FillRequest {
   identity: Identity;
   opts: GeneratorOptions;
   items: FillItem[];
+  /** QA testing: write test values meant to find bugs, or 'clear' to empty the fields. */
+  qa?: QaMode | 'clear';
 }
 
 export interface FillResult {

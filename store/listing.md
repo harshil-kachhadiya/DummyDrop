@@ -56,6 +56,7 @@ Iframes, open shadow DOM, and forms that appear after the page loads. Dropdowns,
 **Yours to control**
 
 - Choose per field type: generated dummy data, your own saved values, or a random pick from them
+- QA tools: fill invalid values, maximum-length and one-over-the-limit values, special characters and emoji; tick only the required fields; clear the ticked fields to run a test again
 - Fill the next empty field with one shortcut (Alt+Shift+N), or fill again with a new identity in one click
 - Add field types of your own (for example Employee ID) with keywords that identify them and your own values
 - Use your own inbox: generated emails can be you+name123@gmail.com, so you can finish sign-ups that send a verification link or code

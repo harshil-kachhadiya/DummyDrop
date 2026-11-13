@@ -159,6 +159,42 @@
       takes the code out again.
     </p>
 
+    <h3 id="qa">QA tools: test the failures too</h3>
+    <p>
+      Valid data only proves the happy path. The data source menu in the popup has a <strong>QA tests</strong> group
+      that fills values meant to find bugs, and two buttons sit under the toolbar.
+    </p>
+    <ul>
+      <li>
+        <strong>Invalid values</strong> puts in what the field should refuse: a bad email, letters in a phone number, a
+        too-short password, a number just below its minimum, a date just past its latest. Check that the page shows an
+        error for each.
+      </li>
+      <li>
+        <strong>Maximum length</strong> fills exactly the field's <code>maxlength</code> (or a long default), and
+        <strong>One over the limit</strong> fills one character more, to see what the page does with it. Numbers and
+        dates use their <code>min</code> and <code>max</code>.
+      </li>
+      <li>
+        <strong>Special characters</strong> (quotes, angle brackets, ampersands) and
+        <strong>Emoji &amp; Unicode</strong> (accents, Hindi, Japanese, an emoji) catch encoding and escaping mistakes.
+        <strong>Spaces around text</strong>
+        checks that a valid value with spaces around it is trimmed or handled.
+      </li>
+      <li>
+        <strong>Required only</strong> ticks just the fields the page marks as required, so you can test the smallest
+        valid submission.
+      </li>
+      <li>
+        <strong>Clear ticked</strong> empties the ticked fields so the next test starts clean without reloading the
+        page. Undo brings the values back.
+      </li>
+    </ul>
+    <p>
+      QA values never use your saved values, and a field that cannot take a given test (for example a time picker has no
+      invalid value) is skipped with the reason. Nothing is ever submitted.
+    </p>
+
     <h2 id="data">5. The data it generates</h2>
     <p>
       DummyDrop can fill {{typeCount}} kinds of data. Values come from lists bundled inside the extension and a seeded

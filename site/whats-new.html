@@ -119,12 +119,23 @@
   <div class="wrap">
     <p class="eyebrow">Release notes</p>
     <h1>What's new in DummyDrop</h1>
-    <p class="lead">Every version, newest first. You are looking at version 1.5.0 of the extension.</p>
+    <p class="lead">Every version, newest first. You are looking at version 1.6.0 of the extension.</p>
   </div>
 </div>
 
 <div class="wrap page-body">
-  <div class="prose"><section class="release" id="v1-5-0">
+  <div class="prose"><section class="release" id="v1-6-0">
+      <h2>Version 1.6.0 <span class="muted small">13 November 2026</span></h2>
+      <p>QA tools: test the failures, not just the happy path.</p>
+      <ul>
+        <li>A new QA tests group in the data source menu fills values meant to find bugs: invalid values, maximum length, one over the limit, special characters, emoji and Unicode, and spaces around text.</li>
+        <li>Maximum length and one over the limit use each field's own limits (maxlength, min, max), so a 12-character field gets 12 characters and then 13.</li>
+        <li>Required only ticks just the fields the page marks as required, for testing the smallest valid submission.</li>
+        <li>Clear ticked empties the ticked fields so the next test starts clean without reloading. Undo puts the values back.</li>
+        <li>The QA tools are available in Hindi too.</li>
+      </ul>
+    </section>
+    <section class="release" id="v1-5-0">
       <h2>Version 1.5.0 <span class="muted small">11 November 2026</span></h2>
       <p>DummyDrop now speaks Hindi.</p>
       <ul>
@@ -210,7 +221,7 @@
     <footer class="site-footer">
       <div class="wrap footer-grid">
         <div>
-          <p class="footer-brand">DummyDrop <span class="muted">version 1.5.0</span></p>
+          <p class="footer-brand">DummyDrop <span class="muted">version 1.6.0</span></p>
           <p class="muted small">
             Fill only the form fields you choose, with realistic dummy data. Free to use. No account, no analytics, no
             network calls.

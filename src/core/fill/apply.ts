@@ -148,6 +148,18 @@ export function writeRadio(group: HTMLInputElement[], choice: HTMLInputElement):
   return snap;
 }
 
+/** Uncheck every radio of a group (a radio can't be unchecked by clicking). */
+export function clearRadio(group: HTMLInputElement[]): Snapshot {
+  const current = group.find((r) => r.checked) ?? null;
+  const snap: Snapshot = { kind: 'radio', els: group, prev: current };
+  if (current) {
+    for (const r of group) setNativeChecked(r, false);
+    inputEvent(current, null, 'insertReplacementText');
+    changeEvent(current);
+  }
+  return snap;
+}
+
 export function writeEditable(el: HTMLElement, value: string): Snapshot {
   const snap: Snapshot = { kind: 'editable', el, prev: el.innerHTML };
   focusEl(el);

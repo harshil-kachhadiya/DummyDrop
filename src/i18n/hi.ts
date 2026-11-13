@@ -615,6 +615,48 @@ export const hi: Record<string, string> = {
   "This deletes all your saved values, profiles, site rules, remembered type choices and learned field wording on this device. It can't be undone.":
     'यह इस डिवाइस से आपके सारे सहेजे हुए मान, प्रोफ़ाइल, साइट नियम, याद रखे गए प्रकार के चुनाव और सीखी हुई फ़ील्ड शब्दावली मिटा देता है। इसे वापस नहीं किया जा सकता।',
 
+  'Looks like a real banking sign-in field. Tick it yourself to fill it':
+    'यह असली बैंकिंग साइन-इन फ़ील्ड लगता है। भरने के लिए खुद चुनें',
+  'Looks like a real login field. Tick it yourself to fill it': 'यह असली लॉगिन फ़ील्ड लगता है। भरने के लिए खुद चुनें',
+
+  // ---- QA tools
+  'QA tests': 'QA टेस्ट',
+  'QA tools': 'QA टूल',
+  'Invalid values': 'गलत मान',
+  'Maximum length': 'अधिकतम लंबाई',
+  'One over the limit': 'सीमा से एक ज़्यादा',
+  'Special characters': 'विशेष चिह्न',
+  'Emoji & Unicode': 'इमोजी और यूनिकोड',
+  'Spaces around text': 'टेक्स्ट के आसपास स्पेस',
+  'Required only': 'सिर्फ़ ज़रूरी',
+  'Tick only the fields the page marks as required': 'सिर्फ़ वे फ़ील्ड चुनें जिन्हें पेज ज़रूरी बताता है',
+  'Clear ticked': 'चुने हुए खाली करें',
+  'Empty the ticked fields. Undo brings the values back': 'चुने हुए फ़ील्ड खाली करें। “वापस करें” से मान लौट आते हैं',
+  'QA test data': 'QA टेस्ट डेटा',
+  'No required fields found': 'कोई ज़रूरी फ़ील्ड नहीं मिला',
+  'This page does not mark any field as required.': 'इस पेज पर कोई फ़ील्ड ज़रूरी चिह्नित नहीं है।',
+  'Ticked 1 required field': '1 ज़रूरी फ़ील्ड चुना गया',
+  'Ticked {n} required fields': '{n} ज़रूरी फ़ील्ड चुने गए',
+  'Now press Fill selected to fill just these.': 'अब सिर्फ़ इन्हें भरने के लिए “चुने हुए भरें” दबाएँ।',
+  'Nothing to clear': 'खाली करने के लिए कुछ नहीं',
+  'Nothing was cleared': 'कुछ भी खाली नहीं हुआ',
+  'Cleared {n} of {total}': '{total} में से {n} खाली किए गए',
+  "Couldn't clear this page": 'इस पेज को खाली नहीं कर सके',
+  'Already empty': 'पहले से खाली है',
+  'This dropdown has no empty option to go back to': 'इस ड्रॉपडाउन में लौटने के लिए कोई खाली विकल्प नहीं है',
+  'This dropdown has no empty option to test with': 'इस ड्रॉपडाउन में टेस्ट के लिए कोई खाली विकल्प नहीं है',
+  'A group of radio buttons has no invalid choice': 'रेडियो बटन के समूह में कोई गलत चुनाव नहीं होता',
+  'This field has no maximum to go past': 'इस फ़ील्ड में पार करने के लिए कोई अधिकतम सीमा नहीं है',
+  'This field has no latest date to go past': 'इस फ़ील्ड में पार करने के लिए कोई आख़िरी तारीख़ नहीं है',
+  'A time picker only holds real times, so there is no invalid value to enter':
+    'टाइम पिकर में सिर्फ़ असली समय आता है, इसलिए डालने के लिए कोई गलत मान नहीं है',
+  'A time picker cannot hold a time past its limit': 'टाइम पिकर अपनी सीमा से आगे का समय नहीं रख सकता',
+  'This kind of picker only holds valid values, so there is no invalid value to enter':
+    'इस तरह के पिकर में सिर्फ़ मान्य मान आते हैं, इसलिए डालने के लिए कोई गलत मान नहीं है',
+  'This kind of picker cannot go past its limit': 'इस तरह का पिकर अपनी सीमा से आगे नहीं जा सकता',
+  'A date has no length limit to go past': 'तारीख़ की कोई लंबाई-सीमा नहीं होती जिसे पार किया जाए',
+  'This field has no maximum length to go past': 'इस फ़ील्ड में पार करने के लिए कोई अधिकतम लंबाई नहीं है',
+
   // ---- the floating window
   'DummyDrop. Click to open, drag to move': 'DummyDrop। खोलने के लिए क्लिक करें, हिलाने के लिए खींचें',
   'Move DummyDrop. Drag, or use the arrow keys (hold Shift for bigger steps)':

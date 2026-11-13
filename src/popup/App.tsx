@@ -13,6 +13,7 @@ import {
   profileValuesFromRecording,
   recordChoice,
   reconcileSelection,
+  requiredKeys,
   resolveChoices,
   sitePattern,
   targetsCardFields,
@@ -21,6 +22,7 @@ import {
   wordingKey,
   type ModeOverride,
 } from '../core/app';
+import type { QaMode } from '../core/generators';
 import type { TrackedField } from '../core/fill';
 import { DEFAULT_PASSWORD_RULES } from '../core/generators';
 import { normalizeHost } from '../core/storage';
@@ -59,6 +61,17 @@ const SOURCE_OPTIONS: { value: ModeOverride; label: string }[] = [
   { value: 'mine', label: 'My values' },
   { value: 'randomMine', label: 'Random from mine' },
 ];
+
+/** QA test data: values meant to find bugs rather than to pass validation. */
+const QA_OPTIONS: { value: QaMode; label: string }[] = [
+  { value: 'invalid', label: 'Invalid values' },
+  { value: 'max', label: 'Maximum length' },
+  { value: 'over', label: 'One over the limit' },
+  { value: 'special', label: 'Special characters' },
+  { value: 'unicode', label: 'Emoji & Unicode' },
+  { value: 'spaces', label: 'Spaces around text' },
+];
+const QA_VALUES = new Set<string>(QA_OPTIONS.map((o) => `qa:${o.value}`));
 
 const HOVER_DELAY_MS = 50;
 
@@ -114,7 +127,9 @@ export function PopupApp({ env, variant = 'popup' }: { env: PopupEnv; variant?: 
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState<ToastData | null>(null);
   const [announcement, setAnnouncement] = useState({ text: '', n: 0 });
-  const [override, setOverride] = useState<ModeOverride>('settings');
+  const [source, setSource] = useState<string>('settings');
+  const qa: QaMode | null = QA_VALUES.has(source) ? (source.slice(3) as QaMode) : null;
+  const override: ModeOverride = qa ? 'settings' : (source as ModeOverride);
   const [pendingCard, setPendingCard] = useState<FillKind | null>(null);
   const [lastKind, setLastKind] = useState<FillKind | null>(null);
   const [code, setCode] = useState('');
@@ -239,6 +254,7 @@ export function PopupApp({ env, variant = 'popup' }: { env: PopupEnv; variant?: 
           settings,
           choices,
           override,
+          ...(qa ? { qa } : {}),
           useProfile: kind === 'profile',
         });
         const map: Record<string, RowOutcome> = {};
@@ -262,8 +278,56 @@ export function PopupApp({ env, variant = 'popup' }: { env: PopupEnv; variant?: 
         setBusy(false);
       }
     },
-    [getSession, settings, keysFor, choices, override, showToast, update],
+    [getSession, settings, keysFor, choices, override, qa, showToast, update],
   );
+
+  /** QA: tick only the fields the page marks as required. */
+  const tickRequired = useCallback(() => {
+    const keys = requiredKeys(fields);
+    if (keys.size === 0) {
+      showToast({
+        tone: 'none',
+        headline: t('No required fields found'),
+        detail: t('This page does not mark any field as required.'),
+      });
+      return;
+    }
+    setSelected(() => keys);
+    showToast({
+      tone: 'info',
+      headline: keys.size === 1 ? t('Ticked 1 required field') : t('Ticked {n} required fields', { n: keys.size }),
+      detail: t('Now press Fill selected to fill just these.'),
+    });
+  }, [fields, setSelected, showToast]);
+
+  /** QA: empty the ticked fields, so the same test can be run again without reloading the page. */
+  const clearTicked = useCallback(async () => {
+    const s = getSession();
+    if (!s || !settings) return;
+    if (selected.size === 0) {
+      showToast({ tone: 'none', headline: t('Nothing to clear'), detail: t('Tick at least one field first.') });
+      return;
+    }
+    setBusy(true);
+    try {
+      const res = await executeFill(s, { keys: new Set(selected), explicit: true, settings, choices, qa: 'clear' });
+      setOutcomes({});
+      const { summary } = res;
+      showToast({
+        tone: summary.tone,
+        headline:
+          summary.filled === 0
+            ? t('Nothing was cleared')
+            : t('Cleared {n} of {total}', { n: summary.filled, total: summary.total }),
+        ...(summary.detail ? { detail: t(summary.detail) } : {}),
+        undo: summary.filled > 0,
+      });
+    } catch {
+      showToast({ tone: 'none', headline: t("Couldn't clear this page"), detail: t('Reload the page and try again.') });
+    } finally {
+      setBusy(false);
+    }
+  }, [getSession, settings, selected, choices, showToast]);
 
   /** Type the code you received once, and it goes into the code field, or one character per box. */
   const fillCode = useCallback(async () => {
@@ -306,13 +370,14 @@ export function PopupApp({ env, variant = 'popup' }: { env: PopupEnv; variant?: 
     (kind: FillKind) => {
       if (!settings) return;
       // One-time reminder before card fields are touched.
-      if (!settings.cardWarningAck && targetsCardFields(fields, keysFor(kind), choices)) {
+      // (QA test values are not real card numbers, so the test-card reminder does not apply to them.)
+      if (!qa && !settings.cardWarningAck && targetsCardFields(fields, keysFor(kind), choices)) {
         setPendingCard(kind);
         return;
       }
       void run(kind);
     },
-    [settings, fields, keysFor, choices, run],
+    [settings, fields, keysFor, choices, run, qa],
   );
 
   // ---- recording: capture what the user types into the page, into the active profile ----
@@ -702,20 +767,60 @@ export function PopupApp({ env, variant = 'popup' }: { env: PopupEnv; variant?: 
           <div className="flex items-center gap-1">
             <select
               aria-label={t('Data source for this fill')}
-              value={override}
-              onChange={(e) => setOverride(e.target.value as ModeOverride)}
-              className="h-7 rounded-md border border-line bg-bg px-1.5 text-xs"
+              value={source}
+              onChange={(e) => setSource(e.target.value)}
+              className="h-7 max-w-[150px] rounded-md border border-line bg-bg px-1.5 text-xs"
             >
               {SOURCE_OPTIONS.map((o) => (
                 <option key={o.value} value={o.value}>
                   {t(o.label)}
                 </option>
               ))}
+              <optgroup label={t('QA tests')}>
+                {QA_OPTIONS.map((o) => (
+                  <option key={o.value} value={`qa:${o.value}`}>
+                    {t(o.label)}
+                  </option>
+                ))}
+              </optgroup>
             </select>
             <IconButton label={t('Scan again')} className="h-7 w-7" onClick={rescan}>
               <RefreshIcon size={14} />
             </IconButton>
           </div>
+        </div>
+      )}
+
+      {hasFields && (
+        <div
+          className="flex h-9 shrink-0 items-center gap-2 border-b border-line px-4"
+          role="group"
+          aria-label={t('QA tools')}
+        >
+          <Button
+            variant="ghost"
+            size="sm"
+            className="-ml-2"
+            disabled={!ready || busy}
+            onClick={tickRequired}
+            title={t('Tick only the fields the page marks as required')}
+          >
+            {t('Required only')}
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            disabled={!ready || busy || selected.size === 0}
+            onClick={() => void clearTicked()}
+            title={t('Empty the ticked fields. Undo brings the values back')}
+          >
+            {t('Clear ticked')}
+          </Button>
+          {qa && (
+            <span className="ml-auto truncate text-[11px] font-medium text-accent-text" data-testid="qa-active">
+              {t('QA test data')}
+            </span>
+          )}
         </div>
       )}
 

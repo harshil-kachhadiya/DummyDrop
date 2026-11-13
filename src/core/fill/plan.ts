@@ -1,4 +1,4 @@
-import type { GeneratorOptions, Identity } from '../generators';
+import type { GeneratorOptions, Identity, QaMode } from '../generators';
 import type { ScannedField } from '../scanner/types';
 import { isCustomChoice, type FieldChoice } from '../types';
 import type { FillItem, FillRequest, FillResult } from './types';
@@ -30,6 +30,8 @@ export interface PlanInput {
   opts: GeneratorOptions;
   seed: number;
   requestId: string;
+  /** QA testing: use test values instead of saved or recorded ones, or 'clear' the fields. */
+  qa?: QaMode | 'clear';
 }
 
 /** One FillRequest per frame, items in page order. */
@@ -40,7 +42,8 @@ export function planFill(input: PlanInput): Map<number, FillRequest> {
     const type = input.typeOf(tf);
     const exact = input.overrides?.get(tf.key);
     const recorded = input.recordedFor?.(tf);
-    const custom = exact ?? (recorded !== undefined ? [recorded] : input.customFor(type));
+    // QA test data never uses saved or recorded values: the point is to put in something else.
+    const custom = exact ?? (input.qa ? undefined : recorded !== undefined ? [recorded] : input.customFor(type));
     const item: FillItem = {
       id: tf.field.id,
       type: exact ? 'otp' : isCustomChoice(type) ? 'custom' : type,
@@ -55,6 +58,7 @@ export function planFill(input: PlanInput): Map<number, FillRequest> {
         identity: input.identity,
         opts: input.opts,
         items: [],
+        ...(input.qa ? { qa: input.qa } : {}),
       };
       out.set(tf.frameId, req);
     }
