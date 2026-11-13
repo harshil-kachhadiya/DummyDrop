@@ -1,5 +1,6 @@
 import { memo, useEffect, useRef, useState } from 'react';
-import { FIELD_LABELS } from '../core/fieldTypes';
+import { GROUP_LABELS } from '../core/extraFields';
+import { FIELD_GROUPS, FIELD_LABELS, groupOf } from '../core/fieldTypes';
 import type { TrackedField } from '../core/fill';
 import type { CustomField } from '../core/storage';
 import { customIdOf, FIELD_TYPES, isCustomChoice, type FieldChoice } from '../core/types';
@@ -141,13 +142,15 @@ function TypeControl({
             ))}
           </optgroup>
         )}
-        <optgroup label={t('All types')}>
-          {SELECTABLE.map((x) => (
-            <option key={x} value={x}>
-              {t(FIELD_LABELS[x])}
-            </option>
-          ))}
-        </optgroup>
+        {FIELD_GROUPS.map((g) => (
+          <optgroup key={g} label={t(GROUP_LABELS[g])}>
+            {SELECTABLE.filter((x) => groupOf(x) === g).map((x) => (
+              <option key={x} value={x}>
+                {t(FIELD_LABELS[x])}
+              </option>
+            ))}
+          </optgroup>
+        ))}
       </select>
     );
   }

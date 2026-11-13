@@ -1,6 +1,7 @@
 import { FIELD_LABELS } from '../fieldTypes';
-import type { FieldType } from '../types';
-import { isGstinValid, isLuhnValid, isVerhoeffValid } from './checksums';
+import { EXTRA_FIELDS } from '../extraFields';
+import type { ExtraFieldType, FieldType } from '../types';
+import { isGstinValid, isIbanValid, isIsbn13Valid, isLuhnValid, isVerhoeffValid } from './checksums';
 import { defaultDateOrder, parseDateInput, parseTimeInput } from './dates';
 import { ageFromDob, type PasswordRules } from './identity';
 import type { LocaleId } from './locales';
@@ -63,6 +64,36 @@ const dateHint = (locale: LocaleId): string =>
   defaultDateOrder(locale) === 'MDY'
     ? 'Use a real date such as 07/21/1994 (month first) or 1994-07-21.'
     : 'Use a real date such as 21/07/1994 (day first) or 1994-07-21.';
+
+/** The extra field types: each has a fixed shape (see extraFields.ts), and a few also a check digit or a date rule. */
+function validateExtra(type: ExtraFieldType, value: string, ctx: ValidationContext): Validation {
+  const meta = EXTRA_FIELDS[type];
+  const shape = bad(`Use a value in this format: ${meta.example}.`);
+  switch (type) {
+    case 'altEmail':
+      return isValidEmail(value) ? ok : bad('Enter a valid email, like name@example.com.');
+    case 'iban':
+      return isIbanValid(value)
+        ? ok
+        : bad('This IBAN fails its check digits. Use one like DE89 3704 0044 0532 0130 00.');
+    case 'imei':
+      return /^\d{15}$/.test(value) && isLuhnValid(value) ? ok : bad('An IMEI has 15 digits and a valid check digit.');
+    case 'isbn':
+      return isIsbn13Valid(value) ? ok : bad('This ISBN fails its check digit.');
+    case 'futureDate':
+    case 'pastDate':
+    case 'appointmentDate': {
+      const iso = parseDateInput(value, ctx.locale);
+      if (!iso) return bad(dateHint(ctx.locale));
+      const today = new Date(ctx.now).toISOString().slice(0, 10);
+      if (type === 'pastDate') return iso < today ? ok : bad('The date must be in the past.');
+      return iso >= today ? ok : bad('The date must be today or in the future.');
+    }
+    default:
+      if (meta.format) return meta.format.test(value) ? ok : shape;
+      return value.length <= 120 ? ok : bad('Keep this under 120 characters.');
+  }
+}
 
 const NAME_RE = /^[\p{L}][\p{L}\s'.-]*$/u;
 
@@ -181,5 +212,7 @@ export function validateCustomValue(type: FieldType, rawValue: string, ctx: Vali
       return value.length <= 5000 ? ok : bad('Keep this under 5,000 characters.');
     case 'unknown':
       return ok;
+    default:
+      return validateExtra(type, value, ctx);
   }
 }

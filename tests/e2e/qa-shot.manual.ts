@@ -3,7 +3,9 @@ import { expect, test } from './fixtures';
 
 /** Looks at the QA tools in a real browser: npx playwright test -c playwright.manual.config.ts qa-shot */
 test('QA tools in the real popup', async ({ ext, open, popupFor }) => {
-  await ext.worker.evaluate(() => chrome.storage.local.set({ 'dd:settings': { onboarded: true, lastSeenVersion: '1.6.0' } }));
+  await ext.worker.evaluate(() =>
+    chrome.storage.local.set({ 'dd:settings': { onboarded: true, lastSeenVersion: '1.6.0' } }),
+  );
   const page = await open('/index.html');
   const popup = await popupFor(page);
   await expect(popup.getByTestId('field-row').first()).toBeVisible();

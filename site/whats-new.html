@@ -119,12 +119,23 @@
   <div class="wrap">
     <p class="eyebrow">Release notes</p>
     <h1>What's new in DummyDrop</h1>
-    <p class="lead">Every version, newest first. You are looking at version 1.6.0 of the extension.</p>
+    <p class="lead">Every version, newest first. You are looking at version 1.7.0 of the extension.</p>
   </div>
 </div>
 
 <div class="wrap page-body">
-  <div class="prose"><section class="release" id="v1-6-0">
+  <div class="prose"><section class="release" id="v1-7-0">
+      <h2>Version 1.7.0 <span class="muted small">13 November 2026</span></h2>
+      <p>69 new field types with real, fixed formats.</p>
+      <ul>
+        <li>DummyDrop now fills 100 kinds of data. New: Indian IDs (driving licence, voter ID, passport, TAN, CIN, Udyam, UPI ID, MICR, vehicle registration, UAN, ESIC, landline with STD code, DIN, ABHA, PNR), person details (middle name, salutation, gender, marital status, father's and mother's name, nationality, blood group), contact handles (alternate email and phone, WhatsApp, LinkedIn, X, Telegram), address parts (landmark, district, latitude, longitude, flat number, locality), work and study (department, employee number, salary, experience, qualification, college, graduation year, roll number, marks, skills), payment references (cardholder, bank, branch, IBAN, SWIFT, invoice number, UTR), PIN, security answer, referral codes, future, past and appointment dates, and technical values (quantity, rating, percentage, subject, UUID, IP, MAC, IMEI, ISBN, a test US SSN).</li>
+        <li>Each value has the real format, and the check digits are correct where the format has them (IBAN, IMEI, ISBN, Aadhaar, GSTIN). They are made up, so none belongs to a real person; the SSN comes from the 900 to 999 range that is never issued.</li>
+        <li>Values are written the way each field wants: a licence number without its space when the field is 15 characters, a date picker gets a date inside its limits, a latitude gets as many decimals as the step allows.</li>
+        <li>Types are grouped (Person, Contact, Address, Work and education, Payment and banking, Indian IDs, Account and security, Dates and times, Technical) in the type menu and in Settings, and all are available in Hindi.</li>
+        <li>The QA tools work with the new types too.</li>
+      </ul>
+    </section>
+    <section class="release" id="v1-6-0">
       <h2>Version 1.6.0 <span class="muted small">13 November 2026</span></h2>
       <p>QA tools: test the failures, not just the happy path.</p>
       <ul>
@@ -221,7 +232,7 @@
     <footer class="site-footer">
       <div class="wrap footer-grid">
         <div>
-          <p class="footer-brand">DummyDrop <span class="muted">version 1.6.0</span></p>
+          <p class="footer-brand">DummyDrop <span class="muted">version 1.7.0</span></p>
           <p class="muted small">
             Fill only the form fields you choose, with realistic dummy data. Free to use. No account, no analytics, no
             network calls.

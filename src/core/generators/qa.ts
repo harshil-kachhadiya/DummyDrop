@@ -1,3 +1,4 @@
+import { EXTRA_FIELDS } from '../extraFields';
 import type { FieldType } from '../types';
 import { produceValue, type FieldSpec, type ProduceContext, type ProduceResult } from './produce';
 
@@ -31,9 +32,33 @@ const NUMERIC_TYPES = new Set<string>([
   'aadhaar',
   'bankAccount',
   'age',
+  'pin',
+  'quantity',
+  'rating',
+  'percentage',
+  'salary',
+  'experience',
+  'gradYear',
+  'marks',
+  'uan',
+  'esic',
+  'micr',
+  'din',
+  'pnr',
+  'utr',
+  'imei',
 ]);
 /** Types whose text is a date or a time in a particular written form. */
-const DATE_TYPES = new Set<string>(['dob', 'currentDate', 'currentTime', 'randomTime', 'cardExpiry']);
+const DATE_TYPES = new Set<string>([
+  'dob',
+  'currentDate',
+  'currentTime',
+  'randomTime',
+  'cardExpiry',
+  'futureDate',
+  'pastDate',
+  'appointmentDate',
+]);
 
 const SPECIAL = `O'Brien "Test" <b>&amp;</b> 100% \\ / ; --`;
 const UNICODE = 'Ünïcödé Ñoño 日本語 हिन्दी 🙂';
@@ -160,7 +185,11 @@ function textValue(spec: FieldSpec, mode: QaMode, ctx: ProduceContext): ProduceR
   const base = type === 'longText' ? LONG_TEXT_MAX : DEFAULT_MAX;
 
   if (mode === 'invalid') {
-    const list = (type !== 'custom' && type !== 'unknown' ? INVALID[type] : undefined) ?? ['   '];
+    // A type with a fixed shape (an ID, a code) is refused by anything that breaks the shape.
+    const shaped = type in EXTRA_FIELDS && EXTRA_FIELDS[type as keyof typeof EXTRA_FIELDS].format !== undefined;
+    const list =
+      (type !== 'custom' && type !== 'unknown' ? INVALID[type] : undefined) ??
+      (shaped ? ['??##', 'not valid'] : ['   ']);
     const min = spec.constraints.minLength;
     // A field that states a minimum length: one character short of it is the sharpest test.
     if (min !== undefined && min > 1 && !isEmail && !asNumeric) return ok(repeatTo('a', min - 1));

@@ -56,6 +56,7 @@ Iframes, open shadow DOM, and forms that appear after the page loads. Dropdowns,
 **Yours to control**
 
 - Choose per field type: generated dummy data, your own saved values, or a random pick from them
+- 100 kinds of data with real formats: Indian IDs (driving licence, voter ID, passport, PAN, Aadhaar, GSTIN, UPI ID, vehicle number...), person details, contact handles, address parts, work and study details, IBAN and SWIFT, referral codes, relative dates, UUID, IP and more
 - QA tools: fill invalid values, maximum-length and one-over-the-limit values, special characters and emoji; tick only the required fields; clear the ticked fields to run a test again
 - Fill the next empty field with one shortcut (Alt+Shift+N), or fill again with a new identity in one click
 - Add field types of your own (for example Employee ID) with keywords that identify them and your own values

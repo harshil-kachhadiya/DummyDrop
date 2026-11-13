@@ -151,7 +151,7 @@ describe('choosing what a field is filled as', () => {
   it('your own field beats detection, and a choice you made by hand beats both', () => {
     const fields = track(`<label for="e">Employee number</label><input id="e" name="email" />`);
     const tf = fields[0]!;
-    expect(tf.field.detection.type).toBe('email'); // plain detection reads the name
+    expect(tf.field.detection.type).toBe('employeeId'); // plain detection reads the label
     const auto = resolveChoices(fields, undefined, [emp]);
     expect(effectiveType(tf, auto)).toBe('custom:emp1');
     const manual = resolveChoices(fields, { [tf.field.fingerprint]: 'email' }, [emp]);

@@ -1,11 +1,11 @@
 import type { TrackedField } from '../fill';
 import { validateCustomValue, type ValidationContext } from '../generators';
-import { FIELD_TYPES, isCustomChoice, type FieldType } from '../types';
+import { CORE_FIELD_TYPES, isCustomChoice, type CoreFieldType, type FieldType } from '../types';
 import { effectiveType, type SiteChoices } from './orchestrate';
 
 /** The field types a profile has a box for (the profile editor and "Record" both use this list). */
-export const PROFILE_TYPES = FIELD_TYPES.filter(
-  (t): t is Exclude<FieldType, 'unknown'> =>
+export const PROFILE_TYPES = CORE_FIELD_TYPES.filter(
+  (t): t is Exclude<CoreFieldType, 'unknown'> =>
     t !== 'unknown' && t !== 'longText' && t !== 'currentDate' && t !== 'currentTime' && t !== 'randomTime',
 );
 

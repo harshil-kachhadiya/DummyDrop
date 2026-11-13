@@ -83,3 +83,32 @@ export function isGstinValid(gstin: string): boolean {
   if (!/^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(gstin)) return false;
   return gstinCheckChar(gstin.slice(0, 14)) === gstin.charAt(14);
 }
+
+/** IBAN check digits (ISO 7064 mod 97-10) for a country code and the rest of the account number (BBAN). */
+export function ibanCheckDigits(country: string, bban: string): string {
+  const rearranged = `${bban}${country}00`;
+  const digits = [...rearranged]
+    .map((c) => (/[A-Z]/i.test(c) ? String(c.toUpperCase().charCodeAt(0) - 55) : c))
+    .join('');
+  let rem = 0;
+  for (const ch of digits) rem = (rem * 10 + Number(ch)) % 97;
+  return String(98 - rem).padStart(2, '0');
+}
+
+export function isIbanValid(iban: string): boolean {
+  const s = iban.replace(/\s/g, '').toUpperCase();
+  if (!/^[A-Z]{2}\d{2}[A-Z0-9]{11,30}$/.test(s)) return false;
+  return ibanCheckDigits(s.slice(0, 2), s.slice(4)) === s.slice(2, 4);
+}
+
+/** The last digit of an ISBN-13, from the first twelve digits. */
+export function isbn13CheckDigit(first12: string): string {
+  let sum = 0;
+  for (let i = 0; i < 12; i++) sum += Number(first12.charAt(i)) * (i % 2 === 0 ? 1 : 3);
+  return String((10 - (sum % 10)) % 10);
+}
+
+export function isIsbn13Valid(isbn: string): boolean {
+  const d = isbn.replace(/[-\s]/g, '');
+  return /^\d{13}$/.test(d) && isbn13CheckDigit(d.slice(0, 12)) === d.charAt(12);
+}

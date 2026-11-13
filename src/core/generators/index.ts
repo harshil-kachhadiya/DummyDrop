@@ -4,6 +4,7 @@ import type { Rng } from './rng';
 export * from './alias';
 export * from './checksums';
 export * from './dates';
+export * from './extras';
 export * from './identity';
 export * from './locales';
 export * from './pattern';

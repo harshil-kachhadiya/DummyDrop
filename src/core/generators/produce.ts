@@ -1,4 +1,5 @@
 import { FIELD_LABELS } from '../fieldTypes';
+import { EXTRA_FIELDS } from '../extraFields';
 import type { Constraints, FieldType } from '../types';
 import {
   formatDate,
@@ -19,6 +20,7 @@ import {
   type GeneratorOptions,
   type Identity,
 } from './identity';
+import { EXTRA_VARIANTS } from './extras';
 import { LOCALES } from './locales';
 import { compilePattern, synthesizeFromPattern } from './pattern';
 import { hashSeed, Rng } from './rng';
@@ -79,6 +81,15 @@ const NO_SYNTHESIS = new Set<FieldType>([
   'currentDate',
   'currentTime',
   'randomTime',
+  'futureDate',
+  'pastDate',
+  'appointmentDate',
+  'iban',
+  'imei',
+  'isbn',
+  'upi',
+  'uuid',
+  'ip',
 ]);
 
 const NUMERIC_TYPES = new Set<FieldType>([
@@ -90,7 +101,24 @@ const NUMERIC_TYPES = new Set<FieldType>([
   'cardNumber',
   'aadhaar',
   'bankAccount',
+  'pin',
+  'quantity',
+  'rating',
+  'percentage',
+  'salary',
+  'experience',
+  'gradYear',
+  'marks',
+  'latitude',
+  'longitude',
 ]);
+
+/** Dates measured from today: how many days away they are, at the nearest and the furthest. */
+const RELATIVE_DATES: Partial<Record<FieldType, [number, number]>> = {
+  futureDate: [7, 90],
+  pastDate: [-365, -30],
+  appointmentDate: [2, 30],
+};
 
 // ---------- helpers ----------
 
@@ -186,6 +214,10 @@ function candidates(
       return dateCandidates(id.dobISO, locale.dateOrder, dateFormat);
     case 'currentDate':
       return dateCandidates(id.values.currentDate, locale.dateOrder, dateFormat);
+    case 'futureDate':
+    case 'pastDate':
+    case 'appointmentDate':
+      return dateCandidates(id.values[type], locale.dateOrder, dateFormat);
     case 'currentTime':
       return timeCandidates(id.values.currentTime, timeFormat);
     case 'randomTime':
@@ -226,7 +258,8 @@ function candidates(
     }
     default: {
       const s = v(type);
-      return [s, s.toUpperCase(), s.toLowerCase()];
+      const variants = type in EXTRA_FIELDS ? (EXTRA_VARIANTS[type as keyof typeof EXTRA_VARIANTS]?.(s) ?? []) : [];
+      return [...new Set([s, ...variants, s.toUpperCase(), s.toLowerCase()])];
     }
   }
 }
@@ -284,10 +317,14 @@ function produceNumber(spec: FieldSpec, ctx: ProduceContext, custom?: string): P
     raw = candidates(type, ctx, c)[0];
   }
   if (raw === undefined || !/^-?\d+(\.\d+)?$/.test(raw)) return fail(`"${raw ?? ''}" is not a number`);
+  // A coordinate is rounded to as many decimals as the field's step allows (a whole number when there is no fine step).
+  if (custom === undefined && (type === 'latitude' || type === 'longitude') && c.step !== 'any') {
+    raw = Number(raw).toFixed(decimalsOf(step));
+  }
   const n = Number(raw);
   if (min !== undefined && n < min) return fail(`${label} is below this field's minimum (${min})`);
   if (max !== undefined && n > max) return fail(`${label} is above this field's maximum (${max})`);
-  if (!isAligned(n, step, base)) return fail(`${label} doesn't match this field's step (${step})`);
+  if (c.step !== 'any' && !isAligned(n, step, base)) return fail(`${label} doesn't match this field's step (${step})`);
   return { ok: true, value: raw };
 }
 
@@ -372,9 +409,11 @@ function produceTemporal(spec: BuiltinSpec, ctx: ProduceContext): ProduceResult 
   const today = Math.floor(opts.now / MS_DAY);
   const wantsDob = type === 'dob';
   if (type === 'currentTime' || type === 'randomTime') return timeTemporal(type, inputType, c, ctx);
-  if (type !== 'unknown' && type !== 'dob' && type !== 'cardExpiry' && type !== 'currentDate') {
+  const relative = RELATIVE_DATES[type];
+  if (type !== 'unknown' && type !== 'dob' && type !== 'cardExpiry' && type !== 'currentDate' && !relative) {
     return fail(`A ${inputType} field can't hold a ${FIELD_LABELS[type].toLowerCase()}`);
   }
+  if (relative && inputType === 'time') return fail(`A time field can't hold a ${FIELD_LABELS[type].toLowerCase()}`);
   if (type === 'currentDate') return currentTemporal(inputType, c, opts.now);
 
   if (inputType === 'time') {
@@ -409,6 +448,11 @@ function produceTemporal(spec: BuiltinSpec, ctx: ProduceContext): ProduceResult 
     const lo = minDay ?? dob - 3650;
     const hi = maxDay ?? dob + 3650;
     day = dob >= lo && dob <= hi ? dob : lo <= hi ? rng.int(lo, hi) : Number.NaN;
+  } else if (relative) {
+    const preferred = dayOf(id.values[type as keyof typeof id.values]);
+    const lo = minDay ?? today + relative[0];
+    const hi = maxDay ?? today + relative[1];
+    day = preferred >= lo && preferred <= hi ? preferred : lo <= hi ? rng.int(lo, hi) : Number.NaN;
   } else {
     const lo = minDay ?? today + 7;
     const hi = maxDay ?? Math.max(lo, lo + 53);
@@ -467,7 +511,12 @@ function produceText(spec: BuiltinSpec, ctx: ProduceContext, customValues?: stri
   const label = FIELD_LABELS[type];
   const re = c.pattern !== undefined ? compilePattern(c.pattern) : null;
 
-  const isDate = type === 'dob' || type === 'currentDate';
+  const isDate =
+    type === 'dob' ||
+    type === 'currentDate' ||
+    type === 'futureDate' ||
+    type === 'pastDate' ||
+    type === 'appointmentDate';
   const isTime = type === 'currentTime' || type === 'randomTime';
   const isCustom = customValues !== undefined && customValues.length > 0;
   // A saved date is written the way this field wants it (DD/MM/YYYY, MM/DD/YYYY, YYYY-MM-DD...).

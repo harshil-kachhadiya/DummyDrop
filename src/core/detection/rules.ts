@@ -1,3 +1,4 @@
+import { EXTRA_RULES, type Pattern } from '../extraFields';
 import type { FieldType } from '../types';
 
 /**
@@ -5,12 +6,7 @@ import type { FieldType } from '../types';
  * camelCase/snake split), so `\b` works and "fName", "f_name" and "f name" are
  * the same thing. Strength (s) is how strongly a hit implies the type.
  */
-export interface Pattern {
-  re: RegExp;
-  s: number;
-  /** Ignore this hit when the same text also matches `unless`. */
-  unless?: RegExp;
-}
+export type { Pattern };
 
 type Rules = Partial<Record<FieldType, Pattern[]>>;
 
@@ -28,6 +24,7 @@ const NOT_COMPANY_FIELD =
   /\b(website|web ?site|site|url|email|e mail|mail|phone|mobile|address|size|type|logo|id|number|no)\b/;
 
 export const RULES: Rules = {
+  ...EXTRA_RULES,
   firstName: [
     p(/\b(first|given|fore) ?names?\b/, 0.95),
     p(/\bf ?name\b|\bfirst ?nm\b|\bfirstname\b|\bfname\b/, 0.92),
@@ -45,12 +42,9 @@ export const RULES: Rules = {
       /\b(full|complete|your|customer|applicant|contact|candidate|legal|guest|visitor|sender|recipient|passenger|patient|student|employee) ?names?\b/,
       0.9,
     ),
-    p(
-      /\b(name on card|card ?holders?( name)?|holders? name|account holder|name as per|name of (the )?(applicant|person|candidate))\b/,
-      0.9,
-    ),
+    p(/\b(account holder|name as per|name of (the )?(applicant|person|candidate))\b/, 0.9),
     p(/\bnaam\b|\bpura naam\b/, 0.8),
-    p(/\b(father|mother|spouse|guardian|parent|husband|wife)s? ?(name|naam)\b/, 0.55),
+    p(/\b(spouse|guardian|parent|husband|wife)s? ?(name|naam)\b/, 0.55),
     p(/\bcontact person\b/, 0.7),
     p(/\bname\b/, 0.5, NOT_PERSON_NAME),
     // A field labelled just "Name" is, on sign-up and contact forms, the person's full name.
@@ -58,7 +52,7 @@ export const RULES: Rules = {
   ],
   username: [
     p(
-      /\b(user ?names?|uname|usr ?name|user ?id|userid|login ?(id|name)?|handle|screen ?name|nick ?name|display ?name|username)\b/,
+      /\b(user ?names?|uname|usr ?name|user ?id|userid|login ?(id|name)?|handle|screen ?name|display ?name|username)\b/,
       0.92,
     ),
     p(/^user$/, 0.5),
@@ -70,7 +64,7 @@ export const RULES: Rules = {
   ],
   password: [p(/\b(pass ?words?|passwd|pwd|passcode|pass)\b/, 0.92), p(/\bsecret\b/, 0.4)],
   phone: [
-    p(/\b(phone|telephone|tel|mobile|mobil|cell(phone)?|whats ?app|whatsapp|contact ?(no|number|num|nos))\b/, 0.92),
+    p(/\b(phone|telephone|tel|mobile|mobil|cell(phone)?|contact ?(no|number|num|nos))\b/, 0.92),
     p(/\b(mob|ph|mno|phno|mobno|ph ?(no|num|number)|mob ?(no|num|number)|mobile ?(no|num|number))\b/, 0.88),
     p(/\bcontact\b/, 0.5),
     p(/\bsampark\b/, 0.6),
@@ -91,19 +85,20 @@ export const RULES: Rules = {
       0.7,
       /\b(email|e mail|mail|ip|web|2|two|ii|line 2|website)\b/,
     ),
-    p(/\b(street|house ?(no|number)?|flat ?(no|number)?|building ?(no|name)?|plot|door ?no)\b/, 0.7),
+    p(/\b(street|house|flat|building ?name|plot)\b/, 0.7, /\b(no|number|num)\b/),
     p(/\bpata\b|\bghar ka pata\b/, 0.8),
   ],
   address2: [
     p(
-      /\b(address ?(line)? ?(2|two|ii)|addr ?(line)? ?2|address2|addr2|apt|suite|unit|apartment|landmark|locality|near ?by|nearby|area)\b/,
+      /\b(address ?(line)? ?(2|two|ii)|addr ?(line)? ?2|address2|addr2|apt|suite|unit|apartment|near ?by|nearby|area)\b/,
       0.9,
+      /\b(colony|locality|sector|society|ward|mohalla|landmark)\b/,
     ),
     p(/\b(address ?line ?3|address3)\b/, 0.6),
   ],
-  city: [p(/\b(city|town|shehar|sheher|village|municipality|suburb)\b/, 0.93), p(/\bdistrict\b/, 0.65)],
+  city: [p(/\b(city|town|shehar|sheher|village|municipality|suburb)\b/, 0.93)],
   state: [p(/\b(state|province|rajya|prefecture|county|state ?(province|region))\b/, 0.93), p(/\bregion\b/, 0.6)],
-  country: [p(/\b(country|nation|desh|nationality|country ?name)\b/, 0.93)],
+  country: [p(/\b(country|nation|desh|country ?name)\b/, 0.93)],
   company: [
     p(
       /\b(company|organi[sz]ation|organi[sz]ation ?name|employer|firm|workplace|corporate|business ?name|institution|startup|company ?name|org ?name)\b/,
@@ -141,10 +136,7 @@ export const RULES: Rules = {
   ],
   age: [p(/\b(age|umar|umr|your age)\b/, 0.88)],
   website: [
-    p(
-      /\b(website|web ?site|url|homepage|web ?page|portfolio|blog|linked ?in|git ?hub|web address|company site|link)\b/,
-      0.88,
-    ),
+    p(/\b(website|web ?site|url|homepage|web ?page|portfolio|blog|git ?hub|web address|company site|link)\b/, 0.88),
     p(/\bsite\b/, 0.5),
   ],
   cardNumber: [
@@ -179,7 +171,7 @@ export const RULES: Rules = {
   ifsc: [p(/\b(ifsc|ifs code|ifsc ?code|bank ifsc|ifscode)\b/, 0.96)],
   bankAccount: [
     p(
-      /\b(account ?(no|number|num|#|nr)|acc ?(no|number|num)|a c ?(no|number)?|bank ?account|iban|acct ?(no|number)?|savings account|current account)\b/,
+      /\b(account ?(no|number|num|#|nr)|acc ?(no|number|num)|a c ?(no|number)?|bank ?account|acct ?(no|number)?|savings account|current account)\b/,
       0.92,
     ),
     p(/\baccount\b/, 0.4),

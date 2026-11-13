@@ -1,9 +1,10 @@
-import type { FieldType } from '../types';
+import type { CoreFieldType, FieldType } from '../types';
 import { gstinCheckChar, verhoeffCheckDigit } from './checksums';
 import { aliasAddress } from './alias';
 import { localIsoDate, localTime } from './dates';
 import { BANK_CODES, COMPANY_WORDS, JOB_TITLES, LOCALES, LOREM_WORDS, type City, type LocaleId } from './locales';
-import type { Rng } from './rng';
+import { generateExtraValues } from './extras';
+import { Rng } from './rng';
 
 export type GeneratedType = Exclude<FieldType, 'unknown'>;
 
@@ -208,7 +209,7 @@ export function generateIdentity(rng: Rng, opts: GeneratorOptions): Identity {
   const address1 =
     opts.locale === 'IN' ? `${streetNo}, ${rng.pick(locale.streets)}` : `${streetNo} ${rng.pick(locale.streets)}`;
 
-  const values: Record<GeneratedType, string> = {
+  const core: Record<Exclude<CoreFieldType, 'unknown'>, string> = {
     firstName,
     lastName,
     fullName,
@@ -241,11 +242,24 @@ export function generateIdentity(rng: Rng, opts: GeneratorOptions): Identity {
     currentTime: localTime(opts.now),
     randomTime: randomTimeOfDay(rng),
   };
-  // Drawn last, so turning the alias on does not change any other generated value.
+  // The extra field types get their own generator, seeded by one draw made here, so they never shift the values above
+  // and turning the alias on does not change them either.
+  const extraSeed = rng.int(0, 0x7fffffff);
+  // Drawn after that, so turning the alias on does not change any other generated value.
   if (opts.emailAlias) {
     const alias = aliasAddress(opts.emailAlias, `${slug(firstName)}${rng.int(100, 999)}`);
-    if (alias) values.email = alias;
+    if (alias) core.email = alias;
   }
+  const extras = generateExtraValues(new Rng(extraSeed), {
+    locale: opts.locale,
+    firstName,
+    lastName,
+    fullName,
+    phone: core.phone,
+    cityInfo,
+    now: opts.now,
+  });
+  const values: Record<GeneratedType, string> = { ...core, ...extras };
 
   return {
     values,

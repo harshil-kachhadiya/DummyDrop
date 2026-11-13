@@ -17,7 +17,7 @@ export default defineConfig({
     name: 'DummyDrop: Form Filler & Test Data Generator',
     description:
       'Auto-fill forms with realistic test data. Pick which fields to fill, undo anytime. For QA and developers. Offline, no tracking.',
-    version: '1.6.0',
+    version: '1.7.0',
     // Minimal permissions. See README for the justification of each.
     // sidePanel: lets the user keep DummyDrop open beside the page (no site access, no install warning).
     action: { default_title: 'DummyDrop' },

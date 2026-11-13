@@ -1,6 +1,6 @@
 /** Shared domain types. Kept dependency-free so every layer can import them. */
 
-export const FIELD_TYPES = [
+export const CORE_FIELD_TYPES = [
   'firstName',
   'lastName',
   'fullName',
@@ -34,7 +34,98 @@ export const FIELD_TYPES = [
   'randomTime',
   'unknown',
 ] as const;
-export type FieldType = (typeof FIELD_TYPES)[number];
+
+/**
+ * More field types with real, fixed formats: Indian IDs, person details, contact handles, address parts, work and
+ * study details, payment references, account helpers, relative dates and technical identifiers.
+ */
+export const EXTRA_FIELD_TYPES = [
+  // Indian IDs and finance
+  'drivingLicence',
+  'voterId',
+  'passport',
+  'tan',
+  'cin',
+  'udyam',
+  'upi',
+  'micr',
+  'vehicleReg',
+  'uan',
+  'esic',
+  'landline',
+  'din',
+  'abha',
+  'pnr',
+  // person
+  'middleName',
+  'salutation',
+  'gender',
+  'nickname',
+  'maritalStatus',
+  'fatherName',
+  'motherName',
+  'nationality',
+  'bloodGroup',
+  // contact
+  'altEmail',
+  'altPhone',
+  'whatsapp',
+  'linkedin',
+  'twitter',
+  'telegram',
+  // address
+  'landmark',
+  'district',
+  'latitude',
+  'longitude',
+  'flatNo',
+  'locality',
+  // work and education
+  'department',
+  'employeeId',
+  'salary',
+  'experience',
+  'qualification',
+  'college',
+  'gradYear',
+  'rollNumber',
+  'marks',
+  'skills',
+  // payment and orders
+  'cardholder',
+  'bankName',
+  'branchName',
+  'iban',
+  'swift',
+  'invoiceNo',
+  'utr',
+  // account and security
+  'pin',
+  'securityAnswer',
+  'referralCode',
+  // dates
+  'futureDate',
+  'pastDate',
+  'appointmentDate',
+  // technical and general
+  'quantity',
+  'rating',
+  'percentage',
+  'subject',
+  'uuid',
+  'ip',
+  'mac',
+  'imei',
+  'ssn',
+  'isbn',
+] as const;
+export type ExtraFieldType = (typeof EXTRA_FIELD_TYPES)[number];
+
+/** The built-in types that came first (the ones a profile has a box for). */
+export type CoreFieldType = (typeof CORE_FIELD_TYPES)[number];
+
+export const FIELD_TYPES = [...CORE_FIELD_TYPES, ...EXTRA_FIELD_TYPES] as const;
+export type FieldType = CoreFieldType | ExtraFieldType;
 
 export type FillMode = 'dummy' | 'mine' | 'randomMine';
 

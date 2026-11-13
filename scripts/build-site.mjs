@@ -92,11 +92,17 @@ export function readFacts() {
   )[1];
 
   const labelsBlock = must(
-    read('src', 'core', 'fieldTypes.ts').match(/FIELD_LABELS[^{]*\{([\s\S]*?)\n\};/),
+    read('src', 'core', 'fieldTypes.ts').match(/CORE_LABELS[^{]*\{([\s\S]*?)\n\};/),
     'field labels',
   )[1];
-  const labels = [...labelsBlock.matchAll(/^\s*(\w+): '([^']+)',?$/gm)].map((m) => ({ key: m[1], label: m[2] }));
-  const types = labels.filter((l) => l.key !== 'unknown');
+  const coreLabels = [...labelsBlock.matchAll(/^\s*(\w+): '([^']+)',?$/gm)].map((m) => ({ key: m[1], label: m[2] }));
+  // The extra field types keep their name and group next to how they are recognised (extraFields.ts).
+  const extraLabels = [
+    ...read('src', 'core', 'extraFields.ts').matchAll(
+      /^ {2}(\w+): \{\s*\n\s*label: (['"])(.*?)\2,\s*\n\s*group: '(\w+)'/gm,
+    ),
+  ].map((m) => ({ key: m[1], label: m[3], group: m[4] }));
+  const types = [...coreLabels, ...extraLabels].filter((l) => l.key !== 'unknown');
 
   const locales = [...read('src', 'core', 'generators', 'locales.ts').matchAll(/^\s{4}label: '([^']+)',$/gm)].map(
     (m) => m[1],
