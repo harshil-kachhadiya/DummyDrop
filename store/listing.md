@@ -44,8 +44,11 @@ Names, usernames, emails, phone numbers, postal codes, addresses, passwords, dat
 **Dates and times in the right format**
 Date of birth, current date, current time and random time. A date you save as 21/07/1994 is written as DD/MM/YYYY, MM/DD/YYYY, YYYY-MM-DD or a date-picker value, whichever each field expects.
 
-**Indian test data**
-Aadhaar-style numbers (Verhoeff checksum), PAN-style numbers, GSTIN with a valid checksum, IFSC, 10-digit mobile numbers and 6-digit pincodes. US, UK, Canada and Australia are built in too.
+**100 kinds of test data with real formats**
+Indian IDs and finance: Aadhaar-style numbers (Verhoeff checksum), PAN-style numbers, GSTIN with a valid checksum, driving licence, voter ID, passport, TAN, CIN, Udyam, UPI ID, vehicle number, UAN, IFSC, MICR, landline with STD code, 10-digit mobile numbers and 6-digit pincodes. Also person details, contact handles, address parts, work and study details, IBAN and SWIFT, referral codes, future and past dates, UUID, IP, MAC and IMEI. Every value is made up, has the right shape and a correct check digit where the format has one, and belongs to no real person. US, UK, Canada and Australia are built in too.
+
+**QA tools: test the failures too**
+Fill invalid values, maximum-length and one-over-the-limit values, special characters, and emoji or Hindi text. Tick only the required fields, then clear the ticked fields to run the next test without reloading the page. Nothing is ever submitted.
 
 **Test credit card numbers, safely**
 Card fields get well-known payment-processor test numbers only, with a one-time warning first. Sign-in and banking-login fields are never touched unless you tick them yourself.
@@ -55,6 +58,7 @@ Iframes, open shadow DOM, and forms that appear after the page loads. Dropdowns,
 
 **Yours to control**
 
+- Interface in English or Hindi (हिन्दी), set automatically from your browser or chosen in Settings; the page you are filling is never translated
 - Choose per field type: generated dummy data, your own saved values, or a random pick from them
 - 100 kinds of data with real formats: Indian IDs (driving licence, voter ID, passport, PAN, Aadhaar, GSTIN, UPI ID, vehicle number...), person details, contact handles, address parts, work and study details, IBAN and SWIFT, referral codes, relative dates, UUID, IP and more
 - QA tools: fill invalid values, maximum-length and one-over-the-limit values, special characters and emoji; tick only the required fields; clear the ticked fields to run a test again
