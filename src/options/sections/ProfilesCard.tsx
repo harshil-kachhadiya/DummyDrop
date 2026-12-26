@@ -3,7 +3,7 @@ import { useId, useState } from 'react';
 import { FIELD_EXAMPLES, FIELD_LABELS } from '../../core/fieldTypes';
 import { generateIdentity, Rng, validateCustomValue, type ValidationContext } from '../../core/generators';
 import { generatorOptions, PROFILE_TYPES, randomSeed, recordedKeyLabel } from '../../core/app';
-import type { Profile, Settings } from '../../core/storage';
+import { splitRecordedKey, uniqueProfileName, type Profile, type Settings } from '../../core/storage';
 import type { FieldType } from '../../core/types';
 import { Card, Chip, Field, TextInput } from '../../ui/form';
 import { Button, Dialog } from '../../ui/primitives';
@@ -11,14 +11,8 @@ import type { SaveFn } from '../types';
 
 const MAX_PROFILES = 100;
 
-function uniqueName(base: string, profiles: Profile[]): string {
-  const taken = new Set(profiles.map((p) => p.name.toLowerCase()));
-  if (!taken.has(base.toLowerCase())) return base;
-  for (let n = 2; ; n++) {
-    const name = `${base} (${n})`;
-    if (!taken.has(name.toLowerCase())) return name;
-  }
-}
+const uniqueName = (base: string, profiles: Profile[]): string =>
+  uniqueProfileName(base, new Set(profiles.map((p) => p.name.toLowerCase())));
 
 /** Validate a profile name; returns an error message or null. */
 function nameError(name: string, profiles: Profile[], selfId: string | null): string | null {
@@ -265,7 +259,7 @@ export function ProfilesCard({ settings, save, now }: { settings: Settings; save
               </span>
               <span className="min-w-0 flex-1 text-xs text-muted">
                 {tr(
-                  'Saved with Record in the side panel or floating window, and filled back into the same fields. Passwords and card details are never recorded.',
+                  'Saved with Record in the side panel or floating window, and filled back into the same fields on the same site. Passwords and card details are never recorded.',
                 )}
               </span>
               {Object.keys(selected.recorded).length > 0 && (
@@ -284,6 +278,9 @@ export function ProfilesCard({ settings, save, now }: { settings: Settings; save
                       <li key={fp} className="flex items-center gap-2">
                         <span className="w-40 shrink-0 truncate text-muted" title={fp}>
                           {recordedKeyLabel(fp)}
+                        </span>
+                        <span className="w-32 shrink-0 truncate text-xs text-muted">
+                          {splitRecordedKey(fp).host ?? tr('site not known, record again')}
                         </span>
                         <span className="min-w-0 flex-1 truncate font-mono text-xs" title={value}>
                           {value}

@@ -63,16 +63,18 @@ export function resolveChoices(
       out[tf.field.fingerprint] = `custom:${hit.id}`;
       continue;
     }
-    // Wording you have taught DummyDrop on other sites settles a field it was unsure about.
+    // Wording you have taught FillWink on other sites settles a field it was unsure about.
     const taught = learnedFor(tf, learned);
     if (taught) out[tf.field.fingerprint] = taught;
   }
   return out;
 }
 
-/** Is DummyDrop allowed to run on this host under the site rules? */
+/** Is FillWink allowed to run on this host under the site rules? */
 export function isSiteAllowed(rules: SiteRules, host: string): boolean {
   const h = normalizeHost(host);
+  // A local file has no host; the browser only lets us in once the user turned on access to files.
+  if (h === '') return true;
   const matches = (list: string[]): boolean => list.some((d) => h === d || h.endsWith(`.${d}`));
   return rules.mode === 'allowlist' ? matches(rules.allowlist) : !matches(rules.blocklist);
 }
@@ -102,6 +104,7 @@ export function nextFieldKey(
 ): string | null {
   for (const tf of fields) {
     const { field } = tf;
+    if (choices?.[field.fingerprint] === 'unknown') continue; // you chose "Skip" for it
     if (field.hasValue || field.risk || field.skipGuess === 'captcha') continue;
     if (field.kind === 'checkbox' || field.kind === 'radio') continue;
     // Same rule as "Fill all": a known type, a recorded value, or a guess when the setting allows guessing
@@ -132,7 +135,7 @@ export function withoutCardFields(
 }
 
 /** Controls whose own kind says what to put in them, even when the label is unrecognised. */
-const SELF_DESCRIBING_INPUTS = new Set(['date', 'time', 'datetime-local', 'month']);
+const SELF_DESCRIBING_INPUTS = new Set(['date', 'time', 'datetime-local', 'month', 'week']);
 
 /**
  * Keys for "Fill all": every field whose type is known, plus dropdowns, radio groups and
@@ -148,6 +151,8 @@ export function fillAllKeys(
   for (const tf of fields) {
     // A captcha is never data, whatever else it looks like.
     if (tf.field.skipGuess === 'captcha') continue;
+    // You chose "Skip" for it. (A tick by hand still fills it.)
+    if (choices?.[tf.field.fingerprint] === 'unknown') continue;
     const known = effectiveType(tf, choices) !== 'unknown';
     const { kind, inputType } = tf.field;
     // Checkboxes only when their meaning is clear (terms, required, marketing opt-ins).
@@ -242,6 +247,10 @@ export interface FillParams {
   /** QA test values instead of normal ones, or 'clear' to empty the fields. */
   qa?: QaFill;
   seed?: number;
+  /** Leave the cursor in the field it was in. */
+  keepFocus?: boolean;
+  /** What the active profile recorded on this site, by field (see recordedForSite). */
+  recorded?: Readonly<Record<string, string>>;
 }
 
 export interface FillRun {
@@ -276,20 +285,21 @@ export async function executeFill(session: TabSession, p: FillParams): Promise<F
   const opts = generatorOptions(p.settings);
   const identity = generateIdentity(new Rng(seed), opts);
   const profile = p.useProfile ? activeProfile(p.settings) : null;
-  const recordedProfile = activeProfile(p.settings);
   const plan = planFill({
     fields,
     keys: p.keys,
     typeOf: (f) => effectiveType(f, p.choices),
     customFor: (t) => customValuesFor(t, p.settings, p.override ?? 'settings', profile, seed),
     ...(p.overrides ? { overrides: p.overrides } : {}),
-    recordedFor: recordedProfile ? (tf) => recordedProfile.recorded[tf.field.fingerprint] : undefined,
+    // "Dummy data" for this fill means just that.
+    ...(p.recorded && p.override !== 'dummy' ? { recordedFor: (tf) => p.recorded?.[tf.field.fingerprint] } : {}),
     explicit: p.explicit,
     identity,
     opts,
     seed,
     requestId: `fill-${seed}`,
     ...(p.qa ? { qa: p.qa } : {}),
+    ...(p.keepFocus ? { keepFocus: true } : {}),
   });
   const outcomes = await session.fill(plan);
   return {

@@ -129,7 +129,7 @@ test.describe('floating window: behaviour', () => {
     await expect(s.panel).toBeVisible();
 
     // Close completely, bring it back (as a new click on the toolbar icon would): same place.
-    await s.bar.getByRole('button', { name: 'Close DummyDrop' }).click();
+    await s.bar.getByRole('button', { name: 'Close FillWink' }).click();
     await expect(s.host).toHaveCount(0);
     await showFloating(ext, page);
     await expect(s.panel).toBeVisible();
@@ -207,7 +207,7 @@ test.describe('floating window: behaviour', () => {
         return b.x >= 0 && b.y >= 0 && b.x + b.width <= 520 && b.y + b.height <= 420;
       })
       .toBe(true);
-    await expect(shell(page).bar.getByRole('button', { name: 'Close DummyDrop' })).toBeInViewport();
+    await expect(shell(page).bar.getByRole('button', { name: 'Close FillWink' })).toBeInViewport();
   });
 
   test('the page stays fully usable around it, and the window stays put while the page scrolls', async ({
@@ -261,5 +261,37 @@ test.describe('floating window: behaviour', () => {
       });
       expect(violations, scheme).toEqual([]);
     }
+  });
+});
+
+test.describe('floating window: page dialogs', () => {
+  test('stays usable while the page shows a modal dialog, and fills the form in it', async ({ ext, open }) => {
+    const page = await open('/index.html');
+    await page.evaluate(() => {
+      const d = document.createElement('dialog');
+      d.id = 'modal';
+      d.innerHTML = '<label>City <input id="modal-city" name="city"></label>';
+      document.body.append(d);
+    });
+    await prepare(ext, page);
+    await page.evaluate(() => (document.getElementById('modal') as HTMLDialogElement).showModal());
+    await expect(page.locator('#modal dummydrop-floating')).toHaveCount(1);
+    // A real click: it fails if the dialog makes the window inert or covers it.
+    const s = shell(page);
+    await s.bar.getByRole('button', { name: 'Collapse to icon' }).click({ timeout: 4000 });
+    await s.launcher.click({ timeout: 4000 });
+    await expect(uiFrame(page)!.getByText('City').first()).toBeVisible({ timeout: 8000 });
+    await page.evaluate(() => (document.getElementById('modal') as HTMLDialogElement).close());
+    await expect(page.locator('html > dummydrop-floating')).toHaveCount(1);
+    await s.bar.getByRole('button', { name: 'Collapse to icon' }).click({ timeout: 4000 });
+    await expect(s.launcher).toBeVisible();
+  });
+
+  test('comes back after the page rebuilt itself and removed it', async ({ ext, open }) => {
+    const page = await open('/index.html');
+    await prepare(ext, page);
+    await page.evaluate(() => document.querySelector('dummydrop-floating')!.remove());
+    await showFloating(ext, page);
+    await expect(shell(page).panel).toBeVisible();
   });
 });

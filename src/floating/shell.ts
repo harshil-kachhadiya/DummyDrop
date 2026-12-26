@@ -30,7 +30,7 @@ export interface ShellOptions {
   onClosed?: () => void;
 }
 
-const HOST_TAG = 'dummydrop-floating';
+export const HOST_TAG = 'dummydrop-floating';
 
 const CSS = `
   :host { all: initial; }
@@ -78,12 +78,8 @@ const CSS = `
 `;
 
 const LOGO = `<svg viewBox="0 0 128 128" aria-hidden="true" focusable="false">
-  <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7676EB"/><stop offset="1" stop-color="#4A4AC4"/></linearGradient>
-  </defs>
-  <rect width="128" height="128" rx="30" fill="url(#bg)"/>
-  <rect x="26" y="90" width="76" height="12" rx="6" fill="#fff" fill-opacity=".28"/>
-  <path d="M64 16c17 20 28 34 28 49a28 28 0 0 1-56 0c0-15 11-29 28-49Z" fill="#fff"/>
+  <rect width="128" height="128" rx="30" fill="#fff"/>
+  <g transform="translate(19 19) scale(.7)" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M80 23H33a18 18 0 0 0-18 18v46a18 18 0 0 0 18 18h54a18 18 0 0 0 18-18V74" stroke="#4A60F0" stroke-width="17"/><path d="m43 60 20 20 51-56" stroke="#16BFA3" stroke-width="18"/></g>
 </svg>`;
 
 const GRIP = `<svg class="grip" viewBox="0 0 16 16" aria-hidden="true" focusable="false" fill="currentColor">
@@ -104,7 +100,11 @@ export class FloatingShell {
   private frame: HTMLIFrameElement | null = null;
   private point: Point | null = null;
   private opened = false;
+  /** Where it is drawn now: `point`, moved as little as needed to fit on screen. */
+  private shown: Point = { x: 0, y: 0 };
   private readonly onResize = (): void => this.layout();
+  /** The page opened or closed a dialog. */
+  private readonly onDialog = (): void => this.dock();
 
   constructor(private readonly opts: ShellOptions) {
     this.doc = opts.doc;
@@ -115,6 +115,10 @@ export class FloatingShell {
   }
   get isMounted(): boolean {
     return this.host?.isConnected === true;
+  }
+  /** The page has taken it out of the document (it can't come back by itself). */
+  get isGone(): boolean {
+    return this.host !== null && !this.host.isConnected;
   }
   /** The embedded UI's window (once opened), e.g. to message it. */
   get frameWindow(): Window | null {
@@ -137,39 +141,29 @@ export class FloatingShell {
     this.launcher = this.doc.createElement('button');
     this.launcher.type = 'button';
     this.launcher.className = 'launcher';
-    this.launcher.setAttribute('aria-label', tr('Open DummyDrop'));
-    this.launcher.title = tr('DummyDrop. Click to open, drag to move');
+    this.launcher.setAttribute('aria-label', tr('Open FillWink'));
+    this.launcher.title = tr('FillWink. Click to open, drag to move');
     this.launcher.innerHTML = LOGO;
 
     this.panel = this.doc.createElement('div');
     this.panel.className = 'panel';
     this.panel.setAttribute('role', 'dialog');
-    this.panel.setAttribute('aria-label', 'DummyDrop');
+    this.panel.setAttribute('aria-label', 'FillWink');
     this.panel.hidden = true;
     this.bar = this.doc.createElement('div');
     this.bar.className = 'bar';
     this.bar.tabIndex = 0;
     this.bar.setAttribute('role', 'group');
-    this.bar.setAttribute(
-      'aria-label',
-      tr('Move DummyDrop. Drag, or use the arrow keys (hold Shift for bigger steps)'),
-    );
-    this.bar.innerHTML = `${GRIP}<span class="title">DummyDrop</span>`;
+    this.bar.setAttribute('aria-label', tr('Move FillWink. Drag, or use the arrow keys (hold Shift for bigger steps)'));
+    this.bar.innerHTML = `${GRIP}<span class="title">FillWink</span>`;
     const collapse = this.button(tr('Collapse to icon'), '–', () => this.collapse());
-    const close = this.button(tr('Close DummyDrop'), '×', () => this.destroy());
+    const close = this.button(tr('Close FillWink'), '×', () => this.destroy());
     this.bar.append(collapse, close);
     this.panel.append(this.bar);
 
     root.append(style, this.launcher, this.panel);
-    this.doc.documentElement.appendChild(host);
     this.host = host;
-    try {
-      // Top layer: above any page stacking context.
-      host.popover = 'manual';
-      host.showPopover();
-    } catch {
-      /* older browsers: the max z-index above still applies */
-    }
+    this.dock();
 
     this.point = saved ?? null;
     this.wireDrag(this.launcher, 'launcher');
@@ -184,12 +178,14 @@ export class FloatingShell {
       this.expand();
     });
     this.doc.defaultView?.addEventListener('resize', this.onResize);
+    for (const type of ['toggle', 'close']) this.doc.addEventListener(type, this.onDialog, true);
     this.layout();
     if (openNow) this.expand();
   }
 
   expand(): void {
     if (!this.host) return;
+    this.dock();
     this.ensureFrame();
     this.opened = true;
     this.panel.hidden = false;
@@ -199,12 +195,14 @@ export class FloatingShell {
 
   collapse(): void {
     if (!this.host) return;
+    // Only move the focus if it was in here: collapsing must not take it from a field on the page.
+    const hadFocus = this.doc.activeElement === this.host;
     this.opened = false;
     this.panel.hidden = true;
     this.panel.removeAttribute('data-peek');
     this.launcher.hidden = false;
     this.layout();
-    this.launcher.focus({ preventScroll: true });
+    if (hadFocus) this.launcher.focus({ preventScroll: true });
   }
 
   toggle(): void {
@@ -221,6 +219,7 @@ export class FloatingShell {
 
   destroy(): void {
     this.doc.defaultView?.removeEventListener('resize', this.onResize);
+    for (const type of ['toggle', 'close']) this.doc.removeEventListener(type, this.onDialog, true);
     this.host?.remove();
     this.host = null;
     this.frame = null;
@@ -242,10 +241,47 @@ export class FloatingShell {
     return b;
   }
 
+  /**
+   * Put the window where it can be clicked. A page's modal dialog makes everything outside it inert, so while one is
+   * open the window lives inside it. The popover keeps it in the top layer, above any page stacking context.
+   */
+  private dock(): void {
+    const host = this.host;
+    if (!host || (this.docked && !host.isConnected)) return;
+    let modals: Element[] = [];
+    try {
+      modals = [...this.doc.querySelectorAll('dialog:modal')];
+    } catch {
+      /* older browsers */
+    }
+    const parent = modals.pop() ?? this.doc.documentElement;
+    if (host.parentNode !== parent) {
+      const movable = parent as Element & { moveBefore?: (node: Node, child: Node | null) => void };
+      try {
+        // Keeps the embedded page as it is; a plain append reloads it.
+        if (!host.isConnected || !movable.moveBefore) throw new Error('not movable');
+        movable.moveBefore(host, null);
+      } catch {
+        parent.append(host);
+      }
+      this.docked = true;
+      try {
+        // Shown again so that it sits above a dialog opened after it.
+        host.popover = 'manual';
+        if (host.matches(':popover-open')) host.hidePopover();
+        host.showPopover();
+      } catch {
+        /* older browsers: the max z-index still applies */
+      }
+    }
+  }
+
+  private docked = false;
+
   private ensureFrame(): void {
     if (this.frame) return;
     const frame = this.doc.createElement('iframe');
-    frame.title = 'DummyDrop';
+    frame.title = 'FillWink';
     frame.src = this.opts.frameUrl;
     this.frame = frame;
     this.panel.append(frame);
@@ -267,7 +303,7 @@ export class FloatingShell {
     const size = this.box();
     const wanted = this.point ?? defaultPoint(vp, panelSize(vp));
     const p = clampPoint(wanted, size, vp);
-    this.point = p;
+    this.shown = p;
     if (this.opened) {
       this.panel.style.left = `${p.x}px`;
       this.panel.style.top = `${p.y}px`;
@@ -290,7 +326,7 @@ export class FloatingShell {
     let moved = false;
     handle.addEventListener('pointerdown', (e) => {
       if (e.button !== 0) return;
-      start = { px: e.clientX, py: e.clientY, origin: { ...(this.point ?? { x: 0, y: 0 }) } };
+      start = { px: e.clientX, py: e.clientY, origin: { ...this.shown } };
       moved = false;
       handle.setPointerCapture?.(e.pointerId);
     });
@@ -306,6 +342,7 @@ export class FloatingShell {
       }
       this.point = { x: start.origin.x + dx, y: start.origin.y + dy };
       this.layout();
+      this.point = this.shown;
     });
     const end = (e: PointerEvent): void => {
       if (!start) return;
@@ -329,11 +366,12 @@ export class FloatingShell {
 
   private onBarKey(e: KeyboardEvent): void {
     if (e.target !== this.bar) return;
-    const next = nudge(this.point ?? { x: 0, y: 0 }, e.key, e.shiftKey);
+    const next = nudge(this.shown, e.key, e.shiftKey);
     if (!next) return;
     e.preventDefault();
     this.point = next;
     this.layout();
+    this.point = this.shown;
     this.persist();
   }
 }

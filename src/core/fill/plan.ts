@@ -32,6 +32,7 @@ export interface PlanInput {
   requestId: string;
   /** QA testing: use test values instead of saved or recorded ones, or 'clear' the fields. */
   qa?: QaMode | 'clear';
+  keepFocus?: boolean;
 }
 
 /** One FillRequest per frame, items in page order. */
@@ -59,6 +60,7 @@ export function planFill(input: PlanInput): Map<number, FillRequest> {
         opts: input.opts,
         items: [],
         ...(input.qa ? { qa: input.qa } : {}),
+        ...(input.keepFocus ? { keepFocus: true } : {}),
       };
       out.set(tf.frameId, req);
     }

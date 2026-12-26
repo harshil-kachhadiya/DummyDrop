@@ -8,7 +8,7 @@ const STEPS: { icon: ReactNode; title: string; body: string }[] = [
   {
     icon: <ScanIcon size={26} />,
     title: 'Find every field',
-    body: 'Open DummyDrop on any page. It scans forms, iframes and shadow DOM, and keeps watching for forms that appear later.',
+    body: 'Open FillWink on any page. It scans forms, iframes and shadow DOM, and keeps watching for forms that appear later.',
   },
   {
     icon: <CursorIcon size={26} />,
@@ -27,7 +27,7 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
   const s = STEPS[step] as (typeof STEPS)[number];
   const last = step === STEPS.length - 1;
   return (
-    <section aria-label={t('Welcome to DummyDrop')} className="flex h-full flex-col" data-testid="onboarding">
+    <section aria-label={t('Welcome to FillWink')} className="flex h-full flex-col" data-testid="onboarding">
       <div className="flex justify-end px-4 pt-3">
         <Button variant="ghost" size="sm" onClick={onDone}>
           {t('Skip')}
@@ -40,7 +40,7 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
               <AnimatedLogo size={92} mode="loop" />
             </div>
             <p className="m-0 mb-1 text-xs font-semibold uppercase tracking-wider text-accent-text">
-              {t('Welcome to DummyDrop')}
+              {t('Welcome to FillWink')}
             </p>
           </>
         ) : (

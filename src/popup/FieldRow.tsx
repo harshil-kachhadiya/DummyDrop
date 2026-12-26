@@ -18,7 +18,7 @@ interface Props {
   /** Type that will be used (manual/remembered choice, your own field by keyword, else detected). */
   type: FieldChoice;
   remembered: boolean;
-  /** Recognised from wording you taught DummyDrop on other sites. */
+  /** Recognised from wording you taught FillWink on other sites. */
   learned: boolean;
   customFields: readonly CustomField[];
   outcome: RowOutcome | undefined;

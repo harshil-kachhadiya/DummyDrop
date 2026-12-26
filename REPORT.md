@@ -1,4 +1,4 @@
-# DummyDrop: final report
+# FillWink: final report
 
 Version 1.0.0 · Manifest V3 · Chrome, Edge (verified) and Brave (same Chromium build, not run here)
 
@@ -13,13 +13,13 @@ Version 1.0.0 · Manifest V3 · Chrome, Edge (verified) and Brave (same Chromium
 - **Fill engine**: native setters and `focus`/`input`/`change`/`blur`, click-based checkboxes and radios, `beforeinput` for rich-text editors, browser-validity check with rollback, submit guard, exact undo for every control kind, one value per fill across all frames (confirm-password matches).
 - **Popup**: 3-step onboarding, scanning/empty/restricted/blocked/error states, field list with hover-highlight both ways, Fill selected / Fill all / Fill profile / Undo, result toast with Undo, one-time test-card warning, per-fill data-source override, live sync with settings.
 - **Options page**: country, theme, email domains, password rules, per-type data source with validated "my values", profiles (create, duplicate, rename, delete, activate, sample identity), site block/allow rules, shortcuts, strict import/export with confirmation (merge or replace), reset with confirmation.
-- **Shortcuts**: Alt+Shift+F opens the popup; Alt+Shift+G fills everything with the active profile and shows the count on the icon badge.
-- **Animated logo**: a drop falls into a form field, squashes on impact, ripples and fills the field. It loops on the welcome screen, plays once in the popup and settings headers (and replays on hover in settings), and rests as the finished static logo under `prefers-reduced-motion`. Self-contained animated SVGs for the README and store are in `store/`. Toolbar icons stay static PNGs, as Chrome requires.
+- **Shortcuts**: Alt+Shift+F opens the popup; Alt+A fills everything with the active profile, Alt+Z fills the field the cursor is in and Alt+N the next empty one; the count shows on the icon badge.
+- **Animated logo**: a form field is drawn, then ticked. It loops on the welcome screen, plays once in the popup and settings headers (and replays on hover in settings), and rests as the finished static logo under `prefers-reduced-motion`. Self-contained animated SVGs for the README and store are in `store/`. Toolbar icons stay static PNGs, as Chrome requires.
 - **Always-on sites (optional)**: a shield button (popup and panel) and an _Always-on sites_ list in settings grant optional access per host, so the panel scans new tabs and cross-site links without another icon click. Nothing is granted at install.
 - **Your own fields, dates and Current date**: add field types of your own (name, keywords, values), matched by keyword or picked from a row's type menu, included in import and export. A saved date such as 21/07/1994 is rewritten to each field's own format (DD/MM/YYYY, MM/DD/YYYY, YYYY-MM-DD or a date picker). A new Current date type fills today's date or time.
 - **Side panel (opt-in)**: a pin button in the popup header and a checkbox in settings switch the toolbar icon and Alt+Shift+F from the popup to a docked panel that stays open, never covers the form, follows the active tab and re-scans after navigation. The icon click (not the browser's built-in panel setting) is used so `activeTab` is granted. Adds only the `sidePanel` permission (no site access).
 - **Floating window (opt-in)**: the same pin offers _Floating window_ as the place it stays open. A small draggable icon (moved with the mouse or the arrow keys, position remembered, always kept on screen) opens a movable window with the full UI. While you point at a field row the window fades to 30% so the field behind it is visible (a setting, on by default). The shell lives in a closed shadow root in the top layer with hardened styles; the UI is the extension's own page in a frame (`web_accessible_resources`, dynamic URL), so page CSS and scripts cannot reach it, and it keeps working on pages that forbid framing. No new permission.
-- **Safety**: sign-in and banking-login fields are never filled unless ticked; card fields use test numbers only with a warning; highlights live in a closed Shadow DOM; no `alert`/`confirm`; no console logging by DummyDrop code.
+- **Safety**: sign-in and banking-login fields are never filled unless ticked; card fields use test numbers only with a warning; highlights live in a closed Shadow DOM; no `alert`/`confirm`; no console logging by FillWink code.
 - **Permissions**: `activeTab`, `storage`, `scripting`; optional per-site host access, requested only on click, for cross-origin iframes.
 
 **Deliverables**: source with the structure in the README, README (setup, scripts, architecture, permissions, tests, limitations), local test pages (`test-page/`), icons 16/32/48/128, store listing and permission justifications (`store/listing.md`), privacy policy (`PRIVACY.md`), screenshot checklist and five generated 1280×800 screenshots plus a 440×280 promo tile.
@@ -48,7 +48,7 @@ Bugs found by real-browser testing and fixed during Phases 5–8: button text co
 - **Form submission** is blocked via `submit` events; a page calling `form.submit()` from a change handler can't be stopped by any extension. Closed shadow roots, canvas widgets and PDF forms are out of reach.
 - **Passwords saved** in "my values" or profiles are stored unencrypted in local extension storage (documented in the UI and the privacy policy).
 - **Angular** isn't included as its own fixture; it relies on `input`/`change`/`blur` events like the React and Vue forms that were tested.
-- **Library internals** (React's error reporting, WXT's background guard) contain `console` references in the bundle; DummyDrop's own code has none (lint-enforced).
+- **Library internals** (React's error reporting, WXT's background guard) contain `console` references in the bundle; FillWink's own code has none (lint-enforced).
 - The automated tests drive the popup as a normal tab with a test-only build that has broad host access; the true toolbar click is covered by the manual `scripts/real-gesture-check.mjs` (Windows).
 
 ## Commands

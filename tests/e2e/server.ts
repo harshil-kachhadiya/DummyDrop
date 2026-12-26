@@ -3,6 +3,9 @@ import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+/** Set DD_PORT to run several parts of the suite at the same time. */
+const PORT = Number(process.env.DD_PORT ?? 4100);
+
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '../..');
 const PAGES = path.join(ROOT, 'test-page');
@@ -48,7 +51,8 @@ function handler(req: http.IncomingMessage, res: http.ServerResponse): void {
       'cache-control': 'no-store',
       ...(HEADERS[url.pathname] ?? {}),
     });
-    res.end(data);
+    // The pages name the default port; follow DD_PORT.
+    res.end(file.endsWith('.html') ? data.toString('utf8').replaceAll(':4101/', `:${PORT + 1}/`) : data);
   });
 }
 
@@ -64,13 +68,13 @@ export async function startServers(): Promise<TestServers> {
   const main = http.createServer(handler);
   const cross = http.createServer(handler);
   await Promise.all([
-    new Promise<void>((r) => main.listen(4100, 'localhost', r)),
-    new Promise<void>((r) => cross.listen(4101, '127.0.0.1', r)),
+    new Promise<void>((r) => main.listen(PORT, 'localhost', r)),
+    new Promise<void>((r) => cross.listen(PORT + 1, '127.0.0.1', r)),
   ]);
   const closeOne = (s: http.Server): Promise<void> => new Promise((r) => s.close(() => r()));
   return {
-    origin: 'http://localhost:4100',
-    crossOrigin: 'http://127.0.0.1:4101',
+    origin: `http://localhost:${PORT}`,
+    crossOrigin: `http://127.0.0.1:${PORT + 1}`,
     close: async () => {
       main.closeAllConnections();
       cross.closeAllConnections();

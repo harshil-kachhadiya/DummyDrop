@@ -1,0 +1,52 @@
+Fill any web form with realistic test data in one click, and only in the fields you choose.
+
+Testing a sign-up, checkout or onboarding form means typing the same fake names, emails and phone numbers again and again. FillWink lists every field on the page, shows what each one is, and fills the ones you tick with made-up data that passes the form's own checks. It is made for developers, testers, designers and anyone who fills in forms a lot.
+
+HOW IT WORKS
+1. Click the FillWink icon, or press Alt+Shift+F.
+2. Tick the fields you want. Point at a row to see that field outlined on the page.
+3. Press "Fill selected", or "Fill all". "Undo last fill" brings back what was there before.
+
+KEYBOARD SHORTCUTS
+• Alt+A fills the whole form
+• Alt+Z fills only the field you are in
+• Alt+N fills the next empty field
+You can change them on your browser's extension shortcuts page.
+
+DATA THAT FITS THE FORM
+• One person per fill: name, username, email and phone belong together, and city, state and pincode agree
+• Follows each field's length, pattern, minimum, maximum and step
+• Dates written the way each field wants them
+• If no valid value can fit, the field is skipped and you are told why
+
+100 KINDS OF DATA
+• Names, emails, phones, addresses, companies, job titles, passwords, dates, times and long text
+• Indian formats: PAN, Aadhaar-style numbers, GSTIN, IFSC, UPI ID, driving licence, voter ID, passport, vehicle number, pincode and more
+• IBAN, SWIFT, UUID, IP address, IMEI, ISBN and other technical values
+• Formats for India, the US, the UK, Canada and Australia
+All values are made up, with correct check digits where the format has them.
+
+TOOLS FOR TESTERS
+• Fill invalid values, the maximum length, one over the limit, special characters, or emoji and Hindi text
+• Tick only the required fields, or clear the ticked fields to run a test again
+
+MAKE IT YOURS
+• Save your own values, or whole profiles such as "Test User 1"
+• Record mode saves the ordinary details you typed into a form to a profile, only when you press Record. Passwords, card details and one-time codes are never recorded
+• Add your own field types, such as Employee ID
+• Use your own inbox with addresses like you+name123@gmail.com
+• Paste a verification code once and it fills one field or a row of single boxes
+• Use it as a popup, a side panel or a floating window
+• Light and dark themes, in English and Hindi
+
+WORKS WHERE FORMS ARE
+React and Vue forms, iframes, open shadow DOM, rich-text editors, and forms that appear after the page loads. For a frame that belongs to another website, FillWink asks before it is given access.
+
+PRIVATE AND SAFE
+• Everything stays on your device: no account, no tracking, no servers
+• It reads a page only after you click the icon or press a shortcut, unless you choose to keep it active on a site
+• Card fields get well-known test card numbers only, after a warning
+• Current-password and banking login fields are left alone unless you choose them yourself
+• It never submits a form
+
+Free to use. Works in Chrome, Edge and Brave.

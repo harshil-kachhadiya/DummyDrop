@@ -15,6 +15,13 @@ export function compilePattern(pattern: string): RegExp | null {
   return null;
 }
 
+/**
+ * Repeats inside a repeat, like `([a-z]+ ?)+`: such a pattern can take exponentially long to refuse a text.
+ */
+export function isSlowPattern(pattern: string): boolean {
+  return /\((?:[^()\\]|\\.)*[+*}](?:[^()\\]|\\.)*\)(?:[+*]|\{\d+,)/.test(pattern);
+}
+
 type Node =
   | { t: 'set'; chars: string }
   | { t: 'seq'; items: Node[] }
@@ -243,7 +250,8 @@ export function synthesizeFromPattern(pattern: string, rng: Rng, limits: Pattern
   const min = limits.minLength ?? 0;
   const max = limits.maxLength ?? Number.POSITIVE_INFINITY;
   for (let attempt = 0; attempt < 400; attempt++) {
-    const cap = attempt % 14;
+    // Longer repeats when the field needs a long value.
+    const cap = min > 14 ? Math.ceil((min * (1 + (attempt % 14))) / 8) : attempt % 14;
     let candidate = render(ast, rng, cap);
     // Satisfy `(?=.*[class])` lookaheads by overwriting random positions.
     if (parser.required.length > 0 && candidate.length >= parser.required.length) {

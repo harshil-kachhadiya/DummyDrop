@@ -93,7 +93,7 @@ describe('in the popup', () => {
   it('tells an updated user, opens the release notes and does not show again', async () => {
     const t = open({ lastSeenVersion: '1.0.0' });
     const notice = await screen.findByTestId('notice');
-    expect(notice).toHaveTextContent(`DummyDrop was updated to ${TEST_VERSION}.`);
+    expect(notice).toHaveTextContent(`FillWink was updated to ${TEST_VERSION}.`);
     await userEvent.click(within(notice).getByRole('button', { name: "See what's new" }));
     expect(t.openUrl).toHaveBeenCalledWith(WHATS_NEW_URL);
     await waitFor(() => expect(screen.queryByTestId('notice')).not.toBeInTheDocument());
@@ -134,7 +134,7 @@ describe('in the popup', () => {
     const url = 'https://chromewebstore.google.com/detail/dummydrop/abc/reviews';
     const t = open({ lastSeenVersion: TEST_VERSION, fillCount: REVIEW_AFTER_FILLS }, url);
     const notice = await screen.findByTestId('notice');
-    expect(notice).toHaveTextContent('Enjoying DummyDrop?');
+    expect(notice).toHaveTextContent('Enjoying FillWink?');
     await userEvent.click(within(notice).getByRole('button', { name: 'Leave a review' }));
     expect(t.openUrl).toHaveBeenCalledWith(url);
     await waitFor(async () => expect((await stored(t)).reviewState).toBe('done'));

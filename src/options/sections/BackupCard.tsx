@@ -47,7 +47,7 @@ export function BackupCard({
 }) {
   const [state, setState] = useState<ImportState>({ kind: 'idle' });
   const [confirmReset, setConfirmReset] = useState(false);
-  const [resetDone, setResetDone] = useState(false);
+  const [resetDone, setResetDone] = useState<'done' | 'failed' | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
   const exportNow = (): void => {
@@ -76,8 +76,17 @@ export function BackupCard({
   const confirmImport = async (): Promise<void> => {
     if (state.kind !== 'confirm') return;
     const next = applyImport(settings, sites, state.data, state.mode);
-    await env.settings.replace(next.settings);
-    await env.sites.replace(next.sites);
+    try {
+      await env.settings.replace(next.settings);
+      await env.sites.replace(next.sites);
+    } catch {
+      setState({
+        kind: 'error',
+        fileName: state.fileName,
+        errors: [t("The browser couldn't save it. There may be too little storage space left.")],
+      });
+      return;
+    }
     onSaved();
     setState({
       kind: 'done',
@@ -89,11 +98,19 @@ export function BackupCard({
   };
 
   const doReset = async (): Promise<void> => {
-    await env.settings.reset();
-    // A factory reset shouldn't replay the first-run welcome.
-    await env.settings.update((s) => void (s.onboarded = true));
     setConfirmReset(false);
-    setResetDone(true);
+    try {
+      await env.settings.reset();
+      // A factory reset shouldn't replay the first-run welcome or say FillWink was just updated.
+      await env.settings.update((s) => {
+        s.onboarded = true;
+        s.lastSeenVersion = settings.lastSeenVersion;
+      });
+    } catch {
+      setResetDone('failed');
+      return;
+    }
+    setResetDone('done');
     setState({ kind: 'idle' });
     onSaved();
   };
@@ -139,7 +156,7 @@ export function BackupCard({
             </p>
             <ul className="m-0 mt-2 list-disc space-y-1 pl-5 text-xs text-ink">
               {state.errors.map((e, i) => (
-                <li key={i}>{e}</li>
+                <li key={i}>{t(e)}</li>
               ))}
             </ul>
           </div>
@@ -161,7 +178,13 @@ export function BackupCard({
         <Button variant="danger" onClick={() => setConfirmReset(true)}>
           {t('Reset all settings…')}
         </Button>
-        {resetDone && (
+        {resetDone === 'failed' && (
+          <p role="alert" className="m-0 mt-3 flex items-center gap-1.5 text-[13px] text-danger">
+            <AlertIcon size={14} />
+            {t("Couldn't reset everything. Try again.")}
+          </p>
+        )}
+        {resetDone === 'done' && (
           <p role="status" className="m-0 mt-3 flex items-center gap-1.5 text-[13px] text-success">
             <CheckIcon size={14} />
             {t('Everything was reset to the defaults.')}
@@ -186,6 +209,11 @@ export function BackupCard({
                 ].join(', '),
               })}
             </p>
+            {confirm.data.warnings.map((w) => (
+              <p key={w} className="m-0 mt-2 text-xs text-warn">
+                {t(w)}
+              </p>
+            ))}
             <fieldset className="m-0 mt-4 space-y-2 border-0 p-0">
               <legend className="sr-only">{t('How to import')}</legend>
               {(

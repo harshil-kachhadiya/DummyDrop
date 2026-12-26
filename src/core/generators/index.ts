@@ -10,6 +10,7 @@ export * from './locales';
 export * from './pattern';
 export * from './produce';
 export * from './qa';
+export * from './regions';
 export * from './rng';
 export * from './validate';
 

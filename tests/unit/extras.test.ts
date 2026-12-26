@@ -172,7 +172,9 @@ describe('the extra field types', () => {
     expect(fine.ok && /^-?\d+\.\d{6}$/.test(fine.value)).toBe(true);
     const any = num('longitude', { step: 'any' });
     expect(any.ok && Number(any.value) > 60).toBe(true);
-    expect(num('quantity', { min: '100', max: '200' })).toMatchObject({ ok: false });
+    // A field that only takes large orders gets one, rather than being skipped.
+    const many = num('quantity', { min: '100', max: '200' });
+    expect(many.ok && Number(many.value) >= 100 && Number(many.value) <= 200).toBe(true);
   });
 });
 

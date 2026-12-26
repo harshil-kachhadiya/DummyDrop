@@ -4,7 +4,7 @@ import type { Page } from '@playwright/test';
 import { test } from './fixtures';
 
 /**
- * Runs DummyDrop against many real public sign-up, checkout and practice forms and records what it detected and
+ * Runs FillWink against many real public sign-up, checkout and practice forms and records what it detected and
  * what it filled. It only scans and fills: it never submits, and any form POST is blocked. Run with:
  *
  *   npm run build:e2e && npx playwright test -c playwright.manual.config.ts real-sites
@@ -24,7 +24,7 @@ const REPORT = process.env.DD_REPORT ?? 'test-results/real-sites-report.json';
 
 interface Row {
   label: string;
-  /** What DummyDrop decided (button text), or "(unsure)" when it asks the user. */
+  /** What FillWink decided (button text), or "(unsure)" when it asks the user. */
   type: string;
   confidence: string;
   ticked: boolean;

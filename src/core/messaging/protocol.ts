@@ -12,6 +12,8 @@ export type ToFrame =
   | { t: 'fill'; request: FillRequest }
   /** Restore the previous values of this frame's last fill. */
   | { t: 'undo'; requestId: string }
+  /** Which field is the cursor in? */
+  | { t: 'focused'; requestId: string }
   /** Read the current value of every field (recording mode), keyed by fingerprint. */
   | { t: 'captureValues'; requestId: string };
 
@@ -29,4 +31,5 @@ export type FromFrame =
   | { t: 'hover'; id: string | null }
   | { t: 'fill-result'; requestId: string; results: FillResult[] }
   | { t: 'undo-result'; requestId: string; restored: number }
+  | { t: 'focused-result'; requestId: string; id: string | null; seed: number }
   | { t: 'captured'; requestId: string; values: Record<string, string>; skipped: number };

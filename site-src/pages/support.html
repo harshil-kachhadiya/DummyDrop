@@ -1,4 +1,4 @@
-<!--meta {"title": "DummyDrop support and FAQ", "description": "Answers to common questions about DummyDrop, what to try when something does not work, which browsers it supports, and how to report a problem.", "type": "faq"} -->
+<!--meta {"title": "FillWink support and FAQ", "description": "Answers to common questions about FillWink, what to try when something does not work, which browsers it supports, and how to report a problem.", "type": "faq"} -->
 <div class="page-head">
   <div class="wrap">
     <p class="eyebrow">Help</p>
@@ -22,11 +22,11 @@
     <h2 id="faq">Frequently asked questions</h2>
     <div class="faq">
       <details>
-        <summary>Is DummyDrop free?</summary>
+        <summary>Is FillWink free?</summary>
         <div class="answer">
           <span class="anchor" id="faq-free"></span>
           <p>
-            Yes. DummyDrop is free to use, with no account and no payment. It is not open-source software; the
+            Yes. FillWink is free to use, with no account and no payment. It is not open-source software; the
             <a href="terms.html#licence">Terms of Use</a> explain exactly what you may do with it.
           </p>
         </div>
@@ -37,7 +37,7 @@
         <div class="answer">
           <span class="anchor" id="faq-data"></span>
           <p>
-            No. DummyDrop has no server, no account, no analytics and no network calls. Your settings stay in your
+            No. FillWink has no server, no account, no analytics and no network calls. Your settings stay in your
             browser's local extension storage. The <a href="privacy.html">Privacy Policy</a> lists everything it handles
             and where it stays.
           </p>
@@ -45,17 +45,17 @@
       </details>
 
       <details>
-        <summary>Why does it say "Click the DummyDrop icon on this page"?</summary>
+        <summary>Why does it say "Click the FillWink icon on this page"?</summary>
         <div class="answer">
           <span class="anchor" id="faq-click"></span>
           <p>
-            This appears when DummyDrop is kept open (in the side panel or floating window) and you move to a tab you
+            This appears when FillWink is kept open (in the side panel or floating window) and you move to a tab you
             have not clicked it on. The browser gives an extension access to a page only after you click its icon, or
             press its shortcut, on that page. Click the icon once and it scans straight away. Access carries over while
             you stay on the same site and is dropped when the tab goes to a different site.
           </p>
           <p>
-            For sites you use all the time, press the shield button to let DummyDrop work there without the click. The
+            For sites you use all the time, press the shield button to let FillWink work there without the click. The
             browser asks you once, for that site only.
           </p>
         </div>
@@ -67,8 +67,8 @@
           <span class="anchor" id="faq-iframe"></span>
           <p>
             Frames served by a different site, such as an embedded payment form, are out of reach of the access a click
-            gives. DummyDrop shows a notice with an <strong>Allow access</strong> button. Press it, approve the
-            browser's prompt for that one site, and the frame's fields appear. You can remove the access later under
+            gives. FillWink shows a notice with an <strong>Allow access</strong> button. Press it, approve the browser's
+            prompt for that one site, and the frame's fields appear. You can remove the access later under
             <em>Always-on sites</em> in the settings.
           </p>
         </div>
@@ -79,7 +79,7 @@
         <div class="answer">
           <span class="anchor" id="faq-skipped"></span>
           <p>
-            DummyDrop skips a field instead of filling something wrong, and the message after the fill says why. Common
+            FillWink skips a field instead of filling something wrong, and the message after the fill says why. Common
             reasons are a character limit shorter than any valid value, a pattern that cannot be satisfied, a dropdown
             with no selectable option, or none of your saved values fitting the field.
           </p>
@@ -102,8 +102,8 @@
         <div class="answer">
           <span class="anchor" id="faq-submit"></span>
           <p>
-            No. A fill only writes into fields. Submitting is always up to you. One rare exception is outside
-            DummyDrop's control: a page that calls <code>form.submit()</code> from its own change handler.
+            No. A fill only writes into fields. Submitting is always up to you. One rare exception is outside FillWink's
+            control: a page that calls <code>form.submit()</code> from its own change handler.
           </p>
         </div>
       </details>
@@ -125,9 +125,9 @@
         <div class="answer">
           <span class="anchor" id="faq-wrong-type"></span>
           <p>
-            Use the type menu in that field's row to choose the right one. DummyDrop remembers your choice for that
-            field on that site. If it keeps getting an ordinary field wrong, please report it (see below) with the
-            field's label and what it was detected as.
+            Use the type menu in that field's row to choose the right one. FillWink remembers your choice for that field
+            on that site. If it keeps getting an ordinary field wrong, please report it (see below) with the field's
+            label and what it was detected as.
           </p>
         </div>
       </details>
@@ -137,10 +137,10 @@
         <div class="answer">
           <span class="anchor" id="faq-rejected"></span>
           <p>
-            DummyDrop makes values valid for their type and for the field's own limits, but a website can add rules a
+            FillWink makes values valid for their type and for the field's own limits, but a website can add rules a
             browser cannot see, such as checking a pincode against a list, or refusing an email domain. Try another
-            email domain or country in the settings, or enter that one value yourself. If you think DummyDrop should
-            have handled it, please report it.
+            email domain or country in the settings, or enter that one value yourself. If you think FillWink should have
+            handled it, please report it.
           </p>
         </div>
       </details>
@@ -150,8 +150,9 @@
         <div class="answer">
           <span class="anchor" id="faq-shortcut"></span>
           <p>
-            The defaults are {{shortcutOpen}} (open DummyDrop) and {{shortcutFill}} (fill all with the active profile).
-            If another extension or program already uses a shortcut, the browser may leave it unassigned. Open
+            The defaults are {{shortcutOpen}} (open FillWink), {{shortcutFill}} (fill all with the active profile),
+            {{shortcutField}} (fill the field the cursor is in) and {{shortcutNext}} (fill the next empty field). If
+            another extension or program already uses a shortcut, the browser may leave it unassigned. Open
             <code>chrome://extensions/shortcuts</code> (or <code>edge://extensions/shortcuts</code>,
             <code>brave://extensions/shortcuts</code>) to set your own.
           </p>
@@ -163,17 +164,16 @@
         <div class="answer">
           <span class="anchor" id="faq-floating"></span>
           <p>
-            Check that <strong>Keep DummyDrop open</strong> is ticked in the settings and that
-            <em>Where it opens</em> is set the way you want. The floating window cannot appear on pages the browser does
-            not let extensions run on (browser pages, extension stores, PDFs), and it sits below the browser's own
-            interface and below full-screen video. If the page is an ordinary web page, click the DummyDrop icon on it
-            once.
+            Check that <strong>Keep FillWink open</strong> is ticked in the settings and that <em>Where it opens</em> is
+            set the way you want. The floating window cannot appear on pages the browser does not let extensions run on
+            (browser pages, extension stores, PDFs), and it sits below the browser's own interface and below full-screen
+            video. If the page is an ordinary web page, click the FillWink icon on it once.
           </p>
         </div>
       </details>
 
       <details>
-        <summary>How do I delete everything DummyDrop has saved?</summary>
+        <summary>How do I delete everything FillWink has saved?</summary>
         <div class="answer">
           <span class="anchor" id="faq-delete"></span>
           <p>
@@ -188,11 +188,11 @@
 
     <h2 id="browsers">Browsers</h2>
     <p>
-      DummyDrop is built for Chromium-based browsers that support Manifest V3 extensions: Google Chrome, Microsoft Edge
+      FillWink is built for Chromium-based browsers that support Manifest V3 extensions: Google Chrome, Microsoft Edge
       and Brave. It is not available for Firefox or Safari.
     </p>
     <ul>
-      <li><strong>Chrome</strong> is where DummyDrop is tested most.</li>
+      <li><strong>Chrome</strong> is where FillWink is tested most.</li>
       <li>
         <strong>Edge</strong> is tested too. One part was not fully confirmed there: opening the side panel with the
         keyboard shortcut. If it does not open, use the toolbar icon, the popup or the floating window.
@@ -206,11 +206,11 @@
     <h2 id="report">Report a problem</h2>
     <p>
       The best way is to open an issue on the
-      <a href="{{newIssueUrl}}" rel="noopener">DummyDrop support tracker on GitHub</a>. You can also browse existing
+      <a href="{{newIssueUrl}}" rel="noopener">FillWink support tracker on GitHub</a>. You can also browse existing
       issues at <a href="{{issuesUrl}}" rel="noopener">{{issuesUrl}}</a>. A useful report includes:
     </p>
     <ul>
-      <li>the DummyDrop version ({{version}} is the current one) and your browser and its version;</li>
+      <li>the FillWink version ({{version}} is the current one) and your browser and its version;</li>
       <li>what you expected, and what happened instead;</li>
       <li>the kind of page (and its address, if it is a public page), and the label and type of the field involved.</li>
     </ul>
@@ -222,7 +222,7 @@
         safe way to share the details can be arranged.
       </p>
     </div>
-    <p>DummyDrop is a free project, so the publisher cannot promise a reply time.</p>
+    <p>FillWink is a free project, so the publisher cannot promise a reply time.</p>
 
     <h2 id="more">More help</h2>
     <ul>

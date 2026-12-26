@@ -25,7 +25,7 @@ import {
 import type { QaMode } from '../core/generators';
 import type { TrackedField } from '../core/fill';
 import { DEFAULT_PASSWORD_RULES } from '../core/generators';
-import { normalizeHost } from '../core/storage';
+import { mergeRecorded, normalizeHost, recordedForSite, siteKeyOf } from '../core/storage';
 import { isCustomChoice, type FieldChoice } from '../core/types';
 import {
   AlertIcon,
@@ -96,15 +96,17 @@ export function PopupApp({ env, variant = 'popup' }: { env: PopupEnv; variant?: 
     retry,
     rescan,
   } = useTabSession(env, settings?.siteRules ?? null);
-  const siteKey = host ? normalizeHost(host) : null;
+  const siteKey = host === null || host === undefined ? null : siteKeyOf(host);
   const remembered = siteKey ? sites[siteKey] : undefined;
   const customFields = useMemo(() => settings?.customFields ?? [], [settings?.customFields]);
+  /** What the active profile recorded on this site. */
+  const recorded = useMemo(() => recordedForSite(profile?.recorded, siteKey), [profile?.recorded, siteKey]);
   // What each field will be filled as: your remembered choice, else your own field matched by keyword, else detection.
   const choices = useMemo(
     () => resolveChoices(fields, remembered, customFields, learned),
     [fields, remembered, customFields, learned],
   );
-  /** A field settled by wording you taught DummyDrop on other sites (not by this site's own memory). */
+  /** A field settled by wording you taught FillWink on other sites (not by this site's own memory). */
   const isLearned = useCallback(
     (tf: TrackedField): boolean =>
       !remembered?.[tf.field.fingerprint] &&
@@ -166,6 +168,8 @@ export function PopupApp({ env, variant = 'popup' }: { env: PopupEnv; variant?: 
     [say],
   );
 
+  const dismissToast = useCallback(() => setToast(null), []);
+
   // ---- hover highlight (popup -> page) ----
   const fadeOnHover = settings?.floatingFade ?? false;
   const hoverTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -210,10 +214,10 @@ export function PopupApp({ env, variant = 'popup' }: { env: PopupEnv; variant?: 
       const backToDetected = type === tf.field.detection.type && matchCustomField(tf, customFields) === null;
       void env.sites.setChoice(siteKey, tf.field.fingerprint, backToDetected ? null : type);
       // Teach the wording, so other sites with the same words are recognised without asking. Only choices made
-      // for fields DummyDrop was unsure about are taught; taking a choice back forgets it.
+      // for fields FillWink was unsure about are taught; taking a choice back forgets it.
       const wording = wordingKey(tf.field.label);
-      if (wording && !isCustomChoice(type)) {
-        const teach = unsure(tf) && !backToDetected && type !== 'unknown' ? type : null;
+      if (wording) {
+        const teach = unsure(tf) && !backToDetected && type !== 'unknown' && !isCustomChoice(type) ? type : null;
         void env.learned.update((l) => recordChoice(l, siteKey, wording, teach));
       }
       setOutcomes((o) => Object.fromEntries(Object.entries(o).filter(([k]) => k !== tf.key)));
@@ -232,8 +236,8 @@ export function PopupApp({ env, variant = 'popup' }: { env: PopupEnv; variant?: 
     (kind: FillKind): Set<string> =>
       kind === 'selected'
         ? new Set(selected)
-        : fillAllKeys(fields, choices, settings?.unknownFieldFill !== 'skip', profile?.recorded),
-    [selected, fields, choices, settings?.unknownFieldFill, profile?.recorded],
+        : fillAllKeys(fields, choices, settings?.unknownFieldFill !== 'skip', override === 'dummy' ? {} : recorded),
+    [selected, fields, choices, settings?.unknownFieldFill, recorded, override],
   );
 
   const run = useCallback(
@@ -256,6 +260,7 @@ export function PopupApp({ env, variant = 'popup' }: { env: PopupEnv; variant?: 
           override,
           ...(qa ? { qa } : {}),
           useProfile: kind === 'profile',
+          recorded,
         });
         const map: Record<string, RowOutcome> = {};
         for (const o of res.outcomes) map[o.key] = { status: o.status, ...(o.reason ? { reason: o.reason } : {}) };
@@ -278,7 +283,7 @@ export function PopupApp({ env, variant = 'popup' }: { env: PopupEnv; variant?: 
         setBusy(false);
       }
     },
-    [getSession, settings, keysFor, choices, override, qa, showToast, update],
+    [getSession, settings, keysFor, choices, override, qa, recorded, showToast, update],
   );
 
   /** QA: tick only the fields the page marks as required. */
@@ -381,33 +386,30 @@ export function PopupApp({ env, variant = 'popup' }: { env: PopupEnv; variant?: 
   );
 
   // ---- recording: capture what the user types into the page, into the active profile ----
-  const [recording, setRecording] = useState(false);
-  const toggleRecording = useCallback(() => {
-    if (!recording) {
-      if (!profile) {
-        showToast({
-          tone: 'none',
-          headline: t('Choose a profile first'),
-          detail: t('Recording saves into the active profile.'),
-        });
-        return;
-      }
-      setRecording(true);
-      showToast({
-        tone: 'info',
-        headline: t('Recording started'),
-        detail:
-          variant === 'popup'
-            ? t('The popup closes when you click the page. Keep DummyDrop open (pin it) to record.')
-            : t('Fill in the page yourself, then press Stop recording. Passwords and card details are never saved.'),
-      });
-      return;
-    }
-    setRecording(false);
-    const s = getSession();
-    const p = profile;
-    if (!s || !p) return;
-    void s.captureValues().then(({ values, skipped }) => {
+  // The profile and tab are fixed at the start: that is what the button said it would record.
+  const [recording, setRecording] = useState<{ profileId: string; tabId: number | null } | null>(null);
+  useEffect(() => {
+    if (!recording || recording.tabId === (tabId ?? null)) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the side panel moved to another tab
+    setRecording(null);
+    showToast({
+      tone: 'none',
+      headline: t('Recording stopped'),
+      detail: t('You moved to another tab, so nothing was saved. Record one page at a time.'),
+    });
+  }, [recording, tabId, showToast]);
+
+  const stopRecording = useCallback(
+    async (profileId: string) => {
+      const p = settings?.profiles.find((x) => x.id === profileId);
+      const failed = (detail: string): void =>
+        showToast({ tone: 'none', headline: t('Nothing was recorded'), detail: t(detail) });
+      if (!p || siteKey === null) return failed('The profile you were recording into is gone.');
+      const captured = await getSession()
+        ?.captureValues()
+        .catch(() => null);
+      if (!captured) return failed("FillWink couldn't read the page. Reload it and record again.");
+      const { values, skipped } = captured;
       const n = Object.keys(values).length;
       const note =
         skipped > 0
@@ -428,30 +430,57 @@ export function PopupApp({ env, variant = 'popup' }: { env: PopupEnv; variant?: 
         now: Date.now(),
       });
       const boxCount = Object.keys(boxes).length;
-      void update((draft) => {
+      const stored = await update((draft) => {
         const dp = draft.profiles.find((x) => x.id === p.id);
         if (!dp) return;
-        dp.recorded = { ...dp.recorded, ...values };
+        dp.recorded = mergeRecorded(dp.recorded, siteKey, values);
         dp.values = { ...dp.values, ...boxes };
       });
+      // Say what was really kept, not what was asked for.
+      const kept = recordedForSite(stored?.profiles.find((x) => x.id === p.id)?.recorded, siteKey);
+      const saved = Object.entries(values).filter(([fp, v]) => kept[fp] === v).length;
+      if (saved === 0) {
+        showToast({ tone: 'none', headline: t("Couldn't save what you typed"), detail: t('Try recording again.') });
+        return;
+      }
+      const left = n - saved;
+      const tooMuch =
+        left > 0
+          ? ` ${left === 1 ? t('1 value was too long or too many to keep.') : t('{n} values were too long or too many to keep.', { n: left })}`
+          : '';
       showToast({
-        tone: 'success',
-        headline: n === 1 ? t('Saved 1 value') : t('Saved {n} values', { n }),
-        detail: `${boxCount > 0 ? t('Added to “{name}”, and {count} to its fields.', { name: p.name, count: boxCount }) : t('Added to “{name}”.', { name: p.name })}${note}`,
+        tone: left > 0 ? 'partial' : 'success',
+        headline: saved === 1 ? t('Saved 1 value') : t('Saved {n} values', { n: saved }),
+        detail: `${boxCount > 0 ? t('Added to “{name}”, and {count} to its fields.', { name: p.name, count: boxCount }) : t('Added to “{name}”.', { name: p.name })}${note}${tooMuch}`,
       });
+    },
+    [settings, siteKey, getSession, fields, choices, update, showToast],
+  );
+
+  const toggleRecording = useCallback(() => {
+    if (recording) {
+      setRecording(null);
+      void stopRecording(recording.profileId);
+      return;
+    }
+    if (!profile) {
+      showToast({
+        tone: 'none',
+        headline: t('Choose a profile first'),
+        detail: t('Recording saves into the active profile.'),
+      });
+      return;
+    }
+    setRecording({ profileId: profile.id, tabId: tabId ?? null });
+    showToast({
+      tone: 'info',
+      headline: t('Recording started'),
+      detail:
+        variant === 'popup'
+          ? t('The popup closes when you click the page. Keep FillWink open (pin it) to record.')
+          : t('Fill in the page yourself, then press Stop recording. Passwords and card details are never saved.'),
     });
-  }, [
-    recording,
-    profile,
-    getSession,
-    update,
-    showToast,
-    variant,
-    fields,
-    choices,
-    settings?.locale,
-    settings?.password,
-  ]);
+  }, [recording, stopRecording, profile, tabId, showToast, variant]);
 
   const undo = useCallback(async () => {
     const s = getSession();
@@ -515,7 +544,7 @@ export function PopupApp({ env, variant = 'popup' }: { env: PopupEnv; variant?: 
             : {
                 tone: 'none',
                 headline: t('Access was not granted'),
-                detail: t('DummyDrop still works when you click its icon on a page.'),
+                detail: t('FillWink still works when you click its icon on a page.'),
               },
         );
       })
@@ -523,12 +552,12 @@ export function PopupApp({ env, variant = 'popup' }: { env: PopupEnv; variant?: 
         showToast({
           tone: 'none',
           headline: t("Couldn't add this site"),
-          detail: t('DummyDrop still works when you click its icon on a page.'),
+          detail: t('FillWink still works when you click its icon on a page.'),
         }),
       );
   };
 
-  // Pin / unpin: keep DummyDrop open in the docked side panel instead of the popup.
+  // Pin / unpin: keep FillWink open in the docked side panel instead of the popup.
   const togglePin = (): void => {
     if (!settings) return;
     const floating = settings.openStyle === 'floating';
@@ -544,7 +573,7 @@ export function PopupApp({ env, variant = 'popup' }: { env: PopupEnv; variant?: 
           showToast({
             tone: 'none',
             headline: t("Couldn't open {where}", { where }),
-            detail: t('Your browser may not support it. DummyDrop will keep using the popup.'),
+            detail: t('Your browser may not support it. FillWink will keep using the popup.'),
           }),
         );
       return;
@@ -606,9 +635,9 @@ export function PopupApp({ env, variant = 'popup' }: { env: PopupEnv; variant?: 
     body = (
       <StateView
         icon={<PinIcon size={22} />}
-        title={t('Click the DummyDrop icon on this page')}
+        title={t('Click the FillWink icon on this page')}
         message={t(
-          "The browser gives DummyDrop access to a page only when you click its toolbar icon (or press Alt+Shift+F) on that page. On sites you use often, turn on the shield button once to skip this. Chrome's own pages and the web store can't be scanned.",
+          "The browser gives FillWink access to a page only when you click its toolbar icon (or press Alt+Shift+F) on that page. On sites you use often, turn on the shield button once to skip this. Chrome's own pages and the web store can't be scanned.",
         )}
       >
         <Button onClick={() => env.openOptions('access')}>{t('Always-on sites')}</Button>
@@ -627,7 +656,7 @@ export function PopupApp({ env, variant = 'popup' }: { env: PopupEnv; variant?: 
     body = (
       <StateView
         icon={<BanIcon size={22} />}
-        title={t('DummyDrop is off for {host}', { host: status.host })}
+        title={t('FillWink is off for {host}', { host: status.host })}
         message={t('This site is excluded in your site rules. You can turn it back on any time in settings.')}
       >
         <Button
@@ -665,7 +694,7 @@ export function PopupApp({ env, variant = 'popup' }: { env: PopupEnv; variant?: 
         icon={<SearchIcon size={22} />}
         title={t('No form fields found')}
         message={t(
-          'DummyDrop also looks inside iframes and shadow DOM, and picks up forms that appear after the page loads.',
+          'FillWink also looks inside iframes and shadow DOM, and picks up forms that appear after the page loads.',
         )}
       >
         <Button variant="primary" onClick={rescan}>
@@ -712,7 +741,7 @@ export function PopupApp({ env, variant = 'popup' }: { env: PopupEnv; variant?: 
       <header className="flex h-12 shrink-0 items-center justify-between border-b border-line px-4">
         <div className="flex items-center gap-2">
           <AnimatedLogo size={24} mode="once" />
-          <span className="text-sm font-semibold tracking-tight">DummyDrop</span>
+          <span className="text-sm font-semibold tracking-tight">FillWink</span>
           {host && <span className="max-w-[160px] truncate text-xs text-muted">{host}</span>}
         </div>
         <div className="flex items-center">
@@ -720,8 +749,8 @@ export function PopupApp({ env, variant = 'popup' }: { env: PopupEnv; variant?: 
             <IconButton
               label={
                 siteOn
-                  ? t('Stop keeping DummyDrop active on {host}', { host: host ?? '' })
-                  : t('Keep DummyDrop active on {host}', { host: host ?? '' })
+                  ? t('Stop keeping FillWink active on {host}', { host: host ?? '' })
+                  : t('Keep FillWink active on {host}', { host: host ?? '' })
               }
               aria-pressed={siteOn}
               onClick={toggleSite}
@@ -850,7 +879,7 @@ export function PopupApp({ env, variant = 'popup' }: { env: PopupEnv; variant?: 
         {body}
       </main>
 
-      {toast && <Toast toast={toast} onUndo={() => void undo()} onDismiss={() => setToast(null)} />}
+      {toast && <Toast toast={toast} onUndo={() => void undo()} onDismiss={dismissToast} />}
 
       {showFooter && (
         <footer className="shrink-0 space-y-2 border-t border-line bg-surface px-4 py-3">
@@ -918,6 +947,7 @@ export function PopupApp({ env, variant = 'popup' }: { env: PopupEnv; variant?: 
                 <select
                   aria-label={t('Active profile')}
                   value={settings.activeProfileId ?? ''}
+                  disabled={recording !== null}
                   onChange={(e) => {
                     // Read the value now: a controlled select has reverted by the time the async update runs.
                     const id = e.target.value || null;
@@ -974,7 +1004,7 @@ export function PopupApp({ env, variant = 'popup' }: { env: PopupEnv; variant?: 
 
       <Dialog open={pendingCard !== null} onClose={() => setPendingCard(null)} title={t('Test card numbers only')}>
         <p className="m-0 mt-2 text-[13px] leading-relaxed text-muted">
-          {t('DummyDrop fills card fields with well-known')} <strong className="text-ink">{t('test')}</strong>{' '}
+          {t('FillWink fills card fields with well-known')} <strong className="text-ink">{t('test')}</strong>{' '}
           {t(
             "numbers such as 4111 1111 1111 1111. They are meant for sandbox and staging checkouts and will not work for real payments. Don't use them on a live store.",
           )}

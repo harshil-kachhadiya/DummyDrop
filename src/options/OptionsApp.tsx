@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { type Settings } from '../core/storage';
+import { customChoice } from '../core/types';
 import { t, useLanguage } from '../i18n';
 import { AnimatedLogo } from '../ui/AnimatedLogo';
 import { CheckIcon } from '../ui/icons';
@@ -35,18 +36,19 @@ export function OptionsApp({ env }: { env: OptionsEnv }) {
   // One reference "now" per page view keeps rendering pure and validation consistent.
   const [now] = useState(() => env.now());
 
-  const [saved, setSaved] = useState(false);
+  const [saved, setSaved] = useState<'saved' | 'failed' | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const flashSaved = useCallback(() => {
-    setSaved(true);
+  const flash = useCallback((what: 'saved' | 'failed') => {
+    setSaved(what);
     if (timer.current) clearTimeout(timer.current);
-    timer.current = setTimeout(() => setSaved(false), 2200);
+    timer.current = setTimeout(() => setSaved(null), what === 'saved' ? 2200 : 8000);
   }, []);
+  const flashSaved = useCallback(() => flash('saved'), [flash]);
   const save = useCallback(
     (mutate: (draft: Settings) => void) => {
-      void update(mutate).then(flashSaved);
+      void update(mutate).then((stored) => flash(stored ? 'saved' : 'failed'));
     },
-    [update, flashSaved],
+    [update, flash],
   );
 
   // The sections only exist once settings have loaded, after the browser already tried (and failed)
@@ -66,7 +68,7 @@ export function OptionsApp({ env }: { env: OptionsEnv }) {
         <div className="flex items-center gap-3">
           <AnimatedLogo size={36} mode="once" replayOnHover />
           <div>
-            <h1 className="m-0 text-xl font-semibold tracking-tight">{t('DummyDrop settings')}</h1>
+            <h1 className="m-0 text-xl font-semibold tracking-tight">{t('FillWink settings')}</h1>
             <p className="m-0 text-[13px] text-muted">
               {t('Everything is stored on this device. Changes apply instantly.')}
             </p>
@@ -75,9 +77,10 @@ export function OptionsApp({ env }: { env: OptionsEnv }) {
         <p
           role="status"
           aria-live="polite"
-          className={`m-0 flex items-center gap-1.5 text-[13px] text-success transition-opacity duration-150 ${saved ? 'opacity-100' : 'opacity-0'}`}
+          className={`m-0 flex items-center gap-1.5 text-[13px] ${saved === 'failed' ? 'text-danger' : 'text-success'} transition-opacity duration-150 ${saved ? 'opacity-100' : 'opacity-0'}`}
         >
-          {saved && (
+          {saved === 'failed' && t("Couldn't save. Your last change was not kept.")}
+          {saved === 'saved' && (
             <>
               <CheckIcon size={14} />
               {t('All changes saved')}
@@ -107,7 +110,11 @@ export function OptionsApp({ env }: { env: OptionsEnv }) {
           <EmailCard settings={settings} save={save} />
           <PasswordCard settings={settings} save={save} />
           <DataCard settings={settings} save={save} now={now} />
-          <CustomFieldsCard settings={settings} save={save} />
+          <CustomFieldsCard
+            settings={settings}
+            save={save}
+            onDelete={(id) => void env.sites.forgetType(customChoice(id)).catch(() => undefined)}
+          />
           <ProfilesCard settings={settings} save={save} now={now} />
           <SitesCard settings={settings} save={save} />
           <AccessCard env={env} />

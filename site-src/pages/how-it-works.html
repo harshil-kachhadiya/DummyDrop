@@ -1,10 +1,10 @@
-<!--meta {"title": "How DummyDrop works: scan, choose and fill forms", "description": "A complete guide to DummyDrop: how it scans a page, detects field types, fills only what you tick, generates valid data, and stays open the way you like.", "type": "article", "headline": "How DummyDrop works"} -->
+<!--meta {"title": "How FillWink works: scan, choose and fill forms", "description": "A complete guide to FillWink: how it scans a page, detects field types, fills only what you tick, generates valid data, and stays open the way you like.", "type": "article", "headline": "How FillWink works"} -->
 <div class="page-head">
   <div class="wrap">
     <p class="eyebrow">Guide</p>
-    <h1>How DummyDrop works</h1>
+    <h1>How FillWink works</h1>
     <p class="lead">
-      Everything DummyDrop does, from scanning a page to filling it, in the order you will meet it. Version {{version}}.
+      Everything FillWink does, from scanning a page to filling it, in the order you will meet it. Version {{version}}.
     </p>
   </div>
 </div>
@@ -30,14 +30,14 @@
   <div class="prose">
     <h2 id="scan">1. Scanning a page</h2>
     <p>
-      Click the DummyDrop icon in the toolbar, or press {{shortcutOpen}}. DummyDrop scans the tab you are on and lists
+      Click the FillWink icon in the toolbar, or press {{shortcutOpen}}. FillWink scans the tab you are on and lists
       every form field it finds. The scan covers:
     </p>
     <ul>
       <li>ordinary forms and loose fields outside any <code>&lt;form&gt;</code>;</li>
       <li>iframes from the same origin (the same site address), and open shadow DOM, however deeply nested;</li>
       <li>
-        forms that appear after the page loads (a modal, a step in a wizard): DummyDrop keeps watching and updates the
+        forms that appear after the page loads (a modal, a step in a wizard): FillWink keeps watching and updates the
         list when the page changes.
       </li>
     </ul>
@@ -45,7 +45,7 @@
       The first time you open it, three short welcome screens explain the basics. After that it goes straight to the
       field list.
     </p>
-    <p>Some pages cannot be scanned, and DummyDrop says why instead of showing an empty list:</p>
+    <p>Some pages cannot be scanned, and FillWink says why instead of showing an empty list:</p>
     <ul>
       <li>
         browser pages such as <code>chrome://</code>, <code>edge://</code>, <code>brave://</code> and
@@ -65,7 +65,7 @@
 
     <h2 id="detect">2. Detecting field types</h2>
     <p>
-      For every field DummyDrop combines several signals and scores each one: the input type, name, id, placeholder,
+      For every field FillWink combines several signals and scores each one: the input type, name, id, placeholder,
       <code>aria-label</code>, the label linked to the field, the <code>autocomplete</code> attribute, and the text
       nearby. It understands English, common Hinglish words (for example <code>naam</code>, <code>pata</code>,
       <code>shehar</code>, <code>umar</code>) and short forms such as <code>mob</code>, <code>ph</code>,
@@ -73,12 +73,12 @@
       <code>uname</code>.
     </p>
     <p>
-      Each row shows the detected type and a confidence indicator. When DummyDrop is not sure, the row shows a type menu
+      Each row shows the detected type and a confidence indicator. When FillWink is not sure, the row shows a type menu
       so you can set the type yourself. <strong>Your choice is remembered</strong> for that field on that site, so you
       only make it once.
     </p>
     <p>
-      <strong>DummyDrop also learns across sites.</strong> When you set the type of a field it was unsure about, it
+      <strong>FillWink also learns across sites.</strong> When you set the type of a field it was unsure about, it
       remembers the words of that field's label. Once you have chosen the same type for the same wording on two
       different sites, other sites that use those words get that type automatically, ticked and marked <em>Learned</em>,
       so you are not asked again. A choice you make on a site always wins, taking a choice back forgets it, and
@@ -94,15 +94,15 @@
         page and its row is highlighted.
       </li>
       <li>
-        <strong>Select all / Select none</strong> ticks or clears every row. Fields that look like a real sign-in or
-        banking login start unticked (see <a href="#safety">Safety rules</a>).
+        <strong>Select all / Select none</strong> ticks or clears every row. Fields that ask for your current password
+        or look like a banking login start unticked (see <a href="#safety">Safety rules</a>).
       </li>
       <li>
         A <strong>data source</strong> menu above the buttons lets you override, for this one fill, where values come
         from: <em>Per settings</em>, <em>Dummy data</em>, <em>My values</em> or <em>Random from mine</em>.
       </li>
       <li>
-        Fields that already contain something are marked <em>Has value</em>, so you can leave them alone. DummyDrop only
+        Fields that already contain something are marked <em>Has value</em>, so you can leave them alone. FillWink only
         notes that a field is not empty; it does not read what is in it.
       </li>
     </ul>
@@ -127,12 +127,12 @@
       After a fill, a message tells you what happened, for example <em>Filled 7 of 9, 2 skipped: the reason</em>, with
       an Undo button. Every skipped field has a plain-language reason.
     </p>
-    <p>DummyDrop fills the way a person would, so frameworks notice:</p>
+    <p>FillWink fills the way a person would, so frameworks notice:</p>
     <ul>
       <li>
         it sets the value with the browser's own setter, then fires <code>focus</code>, <code>input</code>,
         <code>change</code> and <code>blur</code> events, so forms built with React or Vue register the value and a
-        field is never left looking filled but empty inside. DummyDrop is tested against both;
+        field is never left looking filled but empty inside. FillWink is tested against both;
       </li>
       <li>
         it supports text, email, password, tel, number, url, date, time, datetime-local, textarea, select, radio,
@@ -153,8 +153,8 @@
     <h3 id="code">Entering a verification code</h3>
     <p>
       When a page has somewhere to put a code, a <strong>Verification code</strong> box appears above the buttons. Type
-      or paste the code you received, spaces and dashes included, and press <strong>Fill code</strong>. DummyDrop puts
-      it into a single code field, or spreads it one character per box when the page uses a row of 4 to 8 single-digit
+      or paste the code you received, spaces and dashes included, and press <strong>Fill code</strong>. FillWink puts it
+      into a single code field, or spreads it one character per box when the page uses a row of 4 to 8 single-digit
       boxes. If the number of characters does not match the number of boxes, it tells you instead of guessing. Undo
       takes the code out again.
     </p>
@@ -197,7 +197,7 @@
 
     <h2 id="data">5. The data it generates</h2>
     <p>
-      DummyDrop can fill {{typeCount}} kinds of data. Values come from lists bundled inside the extension and a seeded
+      FillWink can fill {{typeCount}} kinds of data. Values come from lists bundled inside the extension and a seeded
       random generator; nothing is fetched from anywhere.
     </p>
     <div class="table-wrap" role="region" aria-label="Kinds of data" tabindex="0">
@@ -295,7 +295,7 @@
         <em>Use my own email address with a +alias</em> and enter your address. Generated emails then look like
         <code>you+aarav482@gmail.com</code>, which still arrive in your inbox, so you can finish sign-ups that email a
         link or a code. Gmail, Outlook, iCloud, Fastmail and Proton support this; a few websites refuse a
-        &ldquo;+&rdquo;, and DummyDrop then skips that field and says so instead of filling a made-up address.
+        &ldquo;+&rdquo;, and FillWink then skips that field and says so instead of filling a made-up address.
       </li>
       <li>
         <strong>Phone and postal code:</strong> follow the chosen country. For India, a phone number is exactly 10
@@ -318,7 +318,7 @@
       </li>
     </ul>
     <p>
-      DummyDrop also respects each field's <code>maxlength</code>, <code>minlength</code>, <code>min</code>,
+      FillWink also respects each field's <code>maxlength</code>, <code>minlength</code>, <code>min</code>,
       <code>max</code>, <code>step</code>, <code>pattern</code> and <code>required</code>. If a pattern is present, the
       value is built to match it. If no valid value can be made, the field is
       <strong>skipped and the reason is shown</strong>, instead of being filled with something wrong.
@@ -331,7 +331,7 @@
     <h2 id="safety">6. Safety rules</h2>
     <ul>
       <li>
-        <strong>Card fields:</strong> a one-time warning appears before DummyDrop fills any card field for the first
+        <strong>Card fields:</strong> a one-time warning appears before FillWink fills any card field for the first
         time. It explains that only test card numbers are used, and that they are meant for sandbox and staging
         checkouts and will not work for real payments. Cancel fills nothing.
       </li>
@@ -345,7 +345,7 @@
         page's own styles.
       </li>
       <li>
-        <strong>No console logging</strong> and no pop-up dialogs from the browser: messages appear inside DummyDrop.
+        <strong>No console logging</strong> and no pop-up dialogs from the browser: messages appear inside FillWink.
       </li>
     </ul>
 
@@ -362,13 +362,13 @@
       single fill from the data source menu in the popup.
     </p>
     <p>
-      <strong>Your own fields.</strong> If a form asks for something DummyDrop has no type for, such as an Employee ID
-      or a Policy number, add a field of your own in the settings. Give it a name, the keywords that identify it, and
-      your values. Any field whose label or name contains one of the keywords is then filled with your values and ticked
-      by default, and you can also pick your field from the type menu of any row (that choice is remembered for the
-      site, like any other). Your values are used as you typed them, in the order you saved them or at random, and are
-      checked against the field's own limits; with no values saved, the field is skipped and says why. Your own fields
-      are included in import and export.
+      <strong>Your own fields.</strong> If a form asks for something FillWink has no type for, such as an Employee ID or
+      a Policy number, add a field of your own in the settings. Give it a name, the keywords that identify it, and your
+      values. Any field whose label or name contains one of the keywords is then filled with your values and ticked by
+      default, and you can also pick your field from the type menu of any row (that choice is remembered for the site,
+      like any other). Your values are used as you typed them, in the order you saved them or at random, and are checked
+      against the field's own limits; with no values saved, the field is skipped and says why. Your own fields are
+      included in import and export.
     </p>
     <p>
       <strong>Profiles</strong> are named identities such as "Test User 1" or "Client Demo". You can create, duplicate,
@@ -378,14 +378,14 @@
     </p>
     <p>
       <strong>Record.</strong> With a profile active, press <strong>Record</strong>, fill the page in yourself, then
-      press <strong>Stop recording</strong>. DummyDrop saves the values of the ordinary fields (names, email, address,
+      press <strong>Stop recording</strong>. FillWink saves the values of the ordinary fields (names, email, address,
       dropdowns) in that profile, adds each recognised one to the profile's own fields (First name, Email, Phone and so
       on, where the value is valid for that type), and fills those same fields with them on later fills, over generated
       data. The settings list every recorded key and value pair, and you can remove them one at a time. Passwords, card
-      details, security codes, one-time codes and sign-in fields are never read or saved, and checkboxes are not
-      recorded; the message after stopping says how many sensitive fields were left out. Record needs DummyDrop to stay
-      open while you fill the page, so use the side panel or the floating window, not the popup (the popup closes when
-      you click the page). The settings show how many values each profile holds and can clear them.
+      details, PINs, security codes, one-time codes and banking sign-in fields are never read or saved, and checkboxes
+      are not recorded; the message after stopping says how many sensitive fields were left out. Record needs FillWink
+      to stay open while you fill the page, so use the side panel or the floating window, not the popup (the popup
+      closes when you click the page). The settings show how many values each profile holds and can clear them.
     </p>
     <p>
       <strong>Import and export:</strong> back up or move your settings, saved values, profiles, site rules and
@@ -396,9 +396,9 @@
 
     <h2 id="open">8. Keeping it open</h2>
     <p>
-      By default DummyDrop opens as a popup. Like every extension popup, the browser closes it when you click somewhere
-      else. If you want it to stay, tick <strong>Keep DummyDrop open</strong> in the settings (or press the pin button
-      at the top of the popup) and choose <strong>Where it opens</strong>:
+      By default FillWink opens as a popup. Like every extension popup, the browser closes it when you click somewhere
+      else. If you want it to stay, tick <strong>Keep FillWink open</strong> in the settings (or press the pin button at
+      the top of the popup) and choose <strong>Where it opens</strong>:
     </p>
     <ul>
       <li>
@@ -406,7 +406,7 @@
         tabs, follows the tab you are on, and never covers the form.
       </li>
       <li>
-        <strong>Floating window:</strong> a small DummyDrop icon appears on the page. Click it to open a window with the
+        <strong>Floating window:</strong> a small FillWink icon appears on the page. Click it to open a window with the
         full interface. Drag the icon or the window's top bar anywhere; with the bar focused, the arrow keys move it too
         (Shift for bigger steps). It stays on screen, remembers where you left it, and can be folded back into the icon.
         While your pointer is on a field row, the window fades so you can see the real field behind it (you can turn
@@ -420,12 +420,12 @@
     <p>
       <strong>Why a click is still needed.</strong> The browser gives an extension access to a page only after you click
       its icon (or press its shortcut) on that page. In the side panel or floating window, a tab you have not clicked on
-      shows <em>Click the DummyDrop icon on this page</em>. Access carries over when you move around inside the same
-      site and is dropped when the tab goes to a different site.
+      shows <em>Click the FillWink icon on this page</em>. Access carries over when you move around inside the same site
+      and is dropped when the tab goes to a different site.
     </p>
     <p>
       <strong>Always-on sites (optional).</strong> For sites you use a lot, press the shield button at the top of
-      DummyDrop to let it work there without clicking the icon each time. The browser asks you once, for that site only.
+      FillWink to let it work there without clicking the icon each time. The browser asks you once, for that site only.
       Manage the list in the settings under <em>Always-on sites</em>. Nothing is granted when you install.
     </p>
 
@@ -441,11 +441,18 @@
         <tbody>
           <tr>
             <td>{{shortcutOpen}}</td>
-            <td>Open DummyDrop (popup, side panel or floating window, depending on your setting).</td>
+            <td>Open FillWink (popup, side panel or floating window, depending on your setting).</td>
           </tr>
           <tr>
             <td>{{shortcutFill}}</td>
             <td>Fill every detected field with the active profile. The result shows on the toolbar icon.</td>
+          </tr>
+          <tr>
+            <td>{{shortcutField}}</td>
+            <td>
+              Fill only the field the cursor is in, and leave the cursor there. Fields you fill this way on one page
+              still agree with each other, such as a password and its confirmation.
+            </td>
           </tr>
           <tr>
             <td>{{shortcutNext}}</td>
@@ -460,13 +467,13 @@
     <p>
       Change them on the browser's shortcuts page (<code>chrome://extensions/shortcuts</code>,
       <code>edge://extensions/shortcuts</code> or <code>brave://extensions/shortcuts</code>). The settings page has a
-      Shortcuts section with the same hint. Inside DummyDrop everything works from the keyboard: Tab moves through the
+      Shortcuts section with the same hint. Inside FillWink everything works from the keyboard: Tab moves through the
       controls in a logical order, Enter or Space toggles a row, and focus is always visible.
     </p>
 
     <h2 id="settings">10. Settings</h2>
     <p>
-      Open the settings with the gear icon in DummyDrop, or from the extension's details page. Changes apply instantly,
+      Open the settings with the gear icon in FillWink, or from the extension's details page. Changes apply instantly,
       including to an open popup. The sections are:
     </p>
     <ul>
@@ -480,10 +487,10 @@
       <li><strong>Your own fields:</strong> field types you define, with keywords and values.</li>
       <li><strong>Profiles:</strong> create and manage named identities.</li>
       <li>
-        <strong>Site rules:</strong> a block list (DummyDrop is off on those sites) or an allow list (DummyDrop works
-        only on those sites).
+        <strong>Site rules:</strong> a block list (FillWink is off on those sites) or an allow list (FillWink works only
+        on those sites).
       </li>
-      <li><strong>Always-on sites:</strong> sites where DummyDrop may work without an icon click.</li>
+      <li><strong>Always-on sites:</strong> sites where FillWink may work without an icon click.</li>
       <li><strong>Shortcuts:</strong> the keyboard shortcuts and how to change them.</li>
       <li><strong>Import &amp; export:</strong> back up and restore as JSON.</li>
       <li>
@@ -496,17 +503,17 @@
     <ul>
       <li>
         <strong>Iframes from other sites</strong> (an embedded payment form, for example) cannot be reached with the
-        access a click gives. DummyDrop shows a notice with an <strong>Allow access</strong> button; the browser then
+        access a click gives. FillWink shows a notice with an <strong>Allow access</strong> button; the browser then
         asks you, for that one site.
       </li>
       <li><strong>Closed shadow DOM</strong>, canvas-drawn widgets and PDF forms cannot be read by any extension.</li>
       <li>
         A page that submits a form from inside its own change handler by calling <code>form.submit()</code> cannot be
-        stopped by an extension. DummyDrop blocks ordinary submit events while it fills, but that call is out of reach.
+        stopped by an extension. FillWink blocks ordinary submit events while it fills, but that call is out of reach.
       </li>
       <li>
         Matching a country list or a state list to the generated address is best effort. If a dropdown cannot take the
-        generated country or state, DummyDrop picks a valid option instead, and a postal code in a different format may
+        generated country or state, FillWink picks a valid option instead, and a postal code in a different format may
         remain.
       </li>
       <li>

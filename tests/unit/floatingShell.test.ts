@@ -119,7 +119,7 @@ describe('FloatingShell', () => {
     expect(panel.hidden).toBe(false);
     expect(launcher.hidden).toBe(true);
     expect(frame?.src).toBe('chrome-extension://abc/floating.html');
-    expect(frame?.title).toBe('DummyDrop');
+    expect(frame?.title).toBe('FillWink');
     expect(panel.getAttribute('role')).toBe('dialog');
     expect(shell?.isOpen).toBe(true);
     // Hardened against page CSS: every box property is pinned inline and !important.
@@ -247,7 +247,7 @@ describe('FloatingShell', () => {
   it('closes completely from the bar, once, and tells the owner', async () => {
     const onClosed = vi.fn();
     await make(memoryStore(), true, onClosed);
-    (parts().bar.querySelector('button[aria-label="Close DummyDrop"]') as HTMLButtonElement).click();
+    (parts().bar.querySelector('button[aria-label="Close FillWink"]') as HTMLButtonElement).click();
     expect(document.querySelector('dummydrop-floating')).toBeNull();
     expect(onClosed).toHaveBeenCalledTimes(1);
     shell?.destroy(); // harmless when already gone

@@ -1,7 +1,7 @@
 {
-  "name": "dummydrop",
+  "name": "fillwink",
   "private": true,
-  "version": "1.7.0",
+  "version": "1.8.0",
   "type": "module",
   "description": "Fill only the form fields you choose with realistic, validation-safe dummy data.",
   "scripts": {
@@ -22,6 +22,7 @@
     "test:real": "npm run build:e2e && playwright test -c playwright.manual.config.ts",
     "icons": "node scripts/make-icons.mjs",
     "store:assets": "npm run build:e2e && playwright test -c playwright.manual.config.ts store-assets",
+    "store:upload": "npm run build:e2e && cross-env DD_DSF=2 playwright test -c playwright.manual.config.ts store-upload",
     "check:panel": "node scripts/panel-gesture-check.mjs",
     "site": "node scripts/build-site.mjs",
     "site:check": "node scripts/build-site.mjs --check"

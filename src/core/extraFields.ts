@@ -47,6 +47,9 @@ export interface ExtraMeta {
 }
 
 const NOT_URL = /\b(url|link|profile)\b/;
+/** "Passport expiry", "Name as per passport": about the document, not its number. */
+const NOT_THE_NUMBER =
+  /\b(expiry|expiration|expires?|issue|issued|date|place|valid(ity)?|name|dob|birth|address|type|class|photo|copy|upload)\b/;
 
 /**
  * Everything specific to the extra field types, in one place: its name, group, example, how it is recognised and
@@ -60,8 +63,12 @@ export const EXTRA_FIELDS: Record<ExtraFieldType, ExtraMeta> = {
     example: 'MH14 20110012345',
     format: /^[A-Z]{2}\d{2}[ -]?\d{4}\d{7}$/i,
     rules: [
-      p(/\b(driving ?licen[cs]e|driver ?s? ?licen[cs]e|dl ?(no|number|num|#)|licen[cs]e ?(no|number|num|#))\b/, 0.96),
-      p(/\blicen[cs]e\b/, 0.55),
+      p(
+        /\b(driving ?licen[cs]e|driver ?s? ?licen[cs]e|dl ?(no|number|num|#)|licen[cs]e ?(no|number|num|#))\b/,
+        0.96,
+        NOT_THE_NUMBER,
+      ),
+      p(/\blicen[cs]e\b/, 0.55, NOT_THE_NUMBER),
     ],
   },
   voterId: {
@@ -69,14 +76,14 @@ export const EXTRA_FIELDS: Record<ExtraFieldType, ExtraMeta> = {
     group: 'india',
     example: 'ABC1234567',
     format: /^[A-Z]{3}\d{7}$/,
-    rules: [p(/\b(voter ?(id|card)?|epic ?(no|number)?|election (id|card)|electors? photo)\b/, 0.95)],
+    rules: [p(/\b(voter ?(id|card)?|epic ?(no|number)?|election (id|card)|electors? photo)\b/, 0.95, /\bname\b/)],
   },
   passport: {
     label: 'Passport number',
     group: 'india',
     example: 'A1234567',
     format: /^[A-Z]\d{7}$/,
-    rules: [p(/\bpassport( ?(no|number|num|#|id))?\b/, 0.94, /\b(expiry|expiration|issue|issued|date|place|valid)\b/)],
+    rules: [p(/\bpassport( ?(no|number|num|#|id))?\b/, 0.94, NOT_THE_NUMBER)],
   },
   tan: {
     label: 'TAN',
@@ -125,7 +132,11 @@ export const EXTRA_FIELDS: Record<ExtraFieldType, ExtraMeta> = {
     example: 'MH12AB1234',
     format: /^[A-Z]{2}[ -]?\d{2}[ -]?[A-Z]{1,3}[ -]?\d{4}$/,
     rules: [
-      p(/\bvehicle ?(reg(istration)?)? ?(no|number|num)?\b/, 0.9),
+      p(
+        /\bvehicle ?(reg(istration)?)? ?(no|number|num)?\b/,
+        0.9,
+        /\b(model|make|type|brand|colou?r|name|year|category|class|fuel|variant|owner|insurance|date|price)\b/,
+      ),
       p(/\b(number|license|licence) plate\b|\breg(istration)? plate\b/, 0.94),
       p(/\b(rc|car|bike|two wheeler|truck) ?(no|number|num)\b/, 0.88),
     ],
@@ -263,6 +274,7 @@ export const EXTRA_FIELDS: Record<ExtraFieldType, ExtraMeta> = {
       p(
         /\b(alt|altern(ate|ative)|secondary|second|other|emergency|guardian|additional|parent) ?(phone|mobile|mob|contact|tel|telephone|cell)( ?(no|number|num))?\b/,
         0.95,
+        /\b(name|person|relation(ship)?|address|e ?mail)\b/,
       ),
       p(/\b(phone|mobile|contact) ?(no|number|num)? ?(2|two|ii)\b/, 0.9),
     ],
@@ -383,7 +395,13 @@ export const EXTRA_FIELDS: Record<ExtraFieldType, ExtraMeta> = {
     label: 'College / university',
     group: 'work',
     example: 'Greenfield Institute of Technology',
-    rules: [p(/\b(college|university|school|alma mater|institute name)( ?name)?\b/, 0.93)],
+    rules: [
+      p(
+        /\b(college|university|school|alma mater|institute name)( ?name)?\b/,
+        0.93,
+        /\b(phone|mobile|contact|tel|e ?mail|address|city|state|code|type|website|url|id|fees?)\b/,
+      ),
+    ],
   },
   gradYear: {
     label: 'Graduation year',
@@ -410,7 +428,7 @@ export const EXTRA_FIELDS: Record<ExtraFieldType, ExtraMeta> = {
     group: 'work',
     example: '78',
     format: /^\d{1,3}(\.\d+)?$/,
-    rules: [p(/\b(marks|cgpa|gpa|aggregate|marks obtained|percentage (of )?marks)\b/, 0.93)],
+    rules: [p(/\b(marks|cgpa|gpa|aggregate|sgpa|marks obtained|percentage (of )?marks)\b/, 0.93)],
   },
   skills: {
     label: 'Skills',
@@ -436,7 +454,7 @@ export const EXTRA_FIELDS: Record<ExtraFieldType, ExtraMeta> = {
     label: 'Branch name',
     group: 'payment',
     example: 'Pune Main Branch',
-    rules: [p(/\bbranch( ?(name|location))?\b/, 0.92, /\b(code|ifsc)\b/)],
+    rules: [p(/\bbranch( ?(name|location))?\b/, 0.92, /\b(code|ifsc|phone|address|manager|contact|e ?mail)\b/)],
   },
   iban: {
     label: 'IBAN',
@@ -461,6 +479,7 @@ export const EXTRA_FIELDS: Record<ExtraFieldType, ExtraMeta> = {
       p(
         /\b(invoice ?(no|number|num|#|id)?|order ?(id|no|number|num|ref)|bill ?(no|number)|receipt ?(no|number)|purchase order|po ?(no|number))\b/,
         0.92,
+        /\b(date|amount|total|value|name|address|type|status|price|currency|due)\b/,
       ),
     ],
   },
@@ -518,6 +537,15 @@ export const EXTRA_FIELDS: Record<ExtraFieldType, ExtraMeta> = {
       p(
         /\b(future date|expected date|due date|target date|valid from|start date|effective date|joining date|travel date|journey date|from date|check ?in( date)?|delivery date|date of (joining|arrival|departure|travel|journey|event|delivery))\b/,
         0.88,
+        /\btime\b/,
+      ),
+      p(
+        /\b(passport|licen[cs]e|policy|visa|insurance|certificate|contract|warranty|permit|medicine|product|batch|document|membership|subscription|lease)\b.*\b(expiry|expiration|expires?|valid (till|until|up ?to|to|thru))\b/,
+        0.95,
+      ),
+      p(
+        /\b(expiry|expiration|expires?|valid (till|until|up ?to|to|thru))\b.*\b(passport|licen[cs]e|policy|visa|insurance|certificate|contract|warranty|permit|document)\b/,
+        0.95,
       ),
     ],
   },

@@ -1,5 +1,5 @@
 import { browser } from 'wxt/browser';
-import { chromeTabApi, type TabApi } from '../core/messaging';
+import { chromeTabApi, hasFileAccess, type TabApi } from '../core/messaging';
 import type { FloatingCommandName, WhoAmIReply } from '../floating/messages';
 import { STORE_REVIEWS_URL } from '../core/app';
 import { chromeKV, LearnedStore, SettingsStore, SitesStore } from '../core/storage';
@@ -9,6 +9,8 @@ export interface TabInfo {
   windowId?: number;
   /** Hidden by the browser until the user has clicked the extension on this tab (activeTab). */
   url?: string;
+  /** Local files may be read ("Allow access to file URLs" is on). */
+  fileAccess?: boolean;
 }
 
 /**
@@ -101,6 +103,7 @@ export function createChromeEnv(variant: Variant = 'popup'): PopupEnv {
           id: me.id,
           ...(typeof me.windowId === 'number' ? { windowId: me.windowId } : {}),
           ...(me.url ? { url: me.url } : {}),
+          ...(me.url?.startsWith('file:') ? { fileAccess: await hasFileAccess() } : {}),
         };
       }
       const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
@@ -111,6 +114,7 @@ export function createChromeEnv(variant: Variant = 'popup'): PopupEnv {
         id: tab.id,
         ...(typeof tab.windowId === 'number' ? { windowId: tab.windowId } : {}),
         ...(tab.url ? { url: tab.url } : {}),
+        ...(tab.url?.startsWith('file:') ? { fileAccess: await hasFileAccess() } : {}),
       };
     },
     tabApi: chromeTabApi,

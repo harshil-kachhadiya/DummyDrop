@@ -1,4 +1,5 @@
 import type { Detection, Risk } from '../detection';
+import type { ValuePart } from '../fieldKinds';
 import type { DateFormat, TimeFormat } from '../generators/dates';
 import type { Constraints } from '../types';
 
@@ -32,6 +33,12 @@ export interface ScannedField {
   dateFormat?: DateFormat;
   /** How this text field says it wants a time written, when the page says. */
   timeFormat?: TimeFormat;
+  /** This control holds one piece of the value: the day, month or year of a date, or a country's code. */
+  part?: ValuePart;
+  /** An expiry field that wants the year in four digits (MM/YYYY). */
+  longYear?: boolean;
+  /** A grade field's highest grade (10 for CGPA, 4 for GPA), when it is not a percentage. */
+  gradeMax?: number;
   /** A search box or captcha: never filled by Fill all or by guessing (only if you tick it yourself). */
   skipGuess?: 'search' | 'captcha';
   /** The control already contains a value / is checked. */

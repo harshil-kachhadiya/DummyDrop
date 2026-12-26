@@ -29,7 +29,7 @@ const env: OptionsEnv = {
   sites: new SitesStore(kv),
   getShortcuts: () =>
     Promise.resolve([
-      { name: '_execute_action', description: 'Open DummyDrop', shortcut: 'Alt+Shift+F' },
+      { name: '_execute_action', description: 'Open FillWink', shortcut: 'Alt+Shift+F' },
       { name: 'fill-all-active-profile', description: 'Fill', shortcut: '' },
     ]),
   openShortcutsPage: () => undefined,

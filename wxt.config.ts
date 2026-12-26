@@ -14,34 +14,38 @@ export default defineConfig({
   vite: () => ({ plugins: [tailwindcss()], define: { __DD_E2E__: JSON.stringify(e2e) } }),
   manifest: {
     // The store reads these two: keep them in step with store/listing.md.
-    name: 'DummyDrop: Form Filler & Test Data Generator',
+    name: 'FillWink: Form Filler & Test Data Generator',
     description:
       'Auto-fill forms with realistic test data. Pick which fields to fill, undo anytime. For QA and developers. Offline, no tracking.',
-    version: '1.7.0',
+    version: '1.8.0',
     // Minimal permissions. See README for the justification of each.
-    // sidePanel: lets the user keep DummyDrop open beside the page (no site access, no install warning).
-    action: { default_title: 'DummyDrop' },
+    // sidePanel: lets the user keep FillWink open beside the page (no site access, no install warning).
+    action: { default_title: 'FillWink' },
     permissions: ['activeTab', 'storage', 'scripting', 'sidePanel'],
     // Asked only when the user clicks "Allow access" for an iframe from another site.
     // One pattern covering http and https: Chrome only accepts requests (such as `*://host/*`) that sit inside it.
     optional_host_permissions: ['*://*/*'],
     ...(e2e ? { host_permissions: ['<all_urls>'] } : {}),
     // The floating window embeds floating.html in the page being filled. The URL is randomised per
-    // session (use_dynamic_url), so sites can't probe for it; only DummyDrop's own script knows it.
+    // session (use_dynamic_url), so sites can't probe for it; only FillWink's own script knows it.
     web_accessible_resources: [
-      { resources: ['floating.html'], matches: ['http://*/*', 'https://*/*'], use_dynamic_url: true },
+      { resources: ['floating.html'], matches: ['http://*/*', 'https://*/*', 'file:///*'], use_dynamic_url: true },
     ],
     commands: {
       _execute_action: {
         suggested_key: { default: 'Alt+Shift+F' },
-        description: 'Open DummyDrop',
+        description: 'Open FillWink',
       },
       'fill-all-active-profile': {
-        suggested_key: { default: 'Alt+Shift+G' },
+        suggested_key: { default: 'Alt+A' },
         description: 'Fill all fields with the active profile',
       },
+      'fill-focused-field': {
+        suggested_key: { default: 'Alt+Z' },
+        description: 'Fill only the field the cursor is in',
+      },
       'fill-next-field': {
-        suggested_key: { default: 'Alt+Shift+N' },
+        suggested_key: { default: 'Alt+N' },
         description: 'Fill the next empty field',
       },
     },

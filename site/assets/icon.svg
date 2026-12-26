@@ -1,19 +1,15 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#7676EB" />
-      <stop offset="1" stop-color="#4A4AC4" />
+    <linearGradient id="box" gradientUnits="userSpaceOnUse" x1="10" y1="16" x2="112" y2="112">
+      <stop offset="0" stop-color="#5B7CFF" />
+      <stop offset="1" stop-color="#3D45E0" />
     </linearGradient>
-    <linearGradient id="drop" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#FFFFFF" />
-      <stop offset="1" stop-color="#E4E4FF" />
+    <linearGradient id="tick" gradientUnits="userSpaceOnUse" x1="10" y1="16" x2="112" y2="112">
+      <stop offset="0" stop-color="#25D9B8" />
+      <stop offset="1" stop-color="#0FAE96" />
     </linearGradient>
   </defs>
-  <rect width="128" height="128" rx="28" fill="url(#bg)" />
-  <!-- a form field the drop is falling into -->
-  <rect x="26" y="88" width="76" height="14" rx="7" fill="#FFFFFF" fill-opacity="0.28" />
-  <rect x="32" y="92.5" width="26" height="5" rx="2.5" fill="#FFFFFF" fill-opacity="0.85" />
-  <!-- the drop -->
-  <path d="M64 20c15.5 18 26 31 26 45a26 26 0 0 1-52 0c0-14 10.500-27 26-45Z" fill="url(#drop)" />
-  <path d="M52 66a12 12 0 0 0 8 11.500" fill="none" stroke="#6C6CE0" stroke-width="4" stroke-linecap="round" stroke-opacity="0.55" />
+  <!-- a form field, filled and checked -->
+  <path d="M80 23H33a18 18 0 0 0-18 18v46a18 18 0 0 0 18 18h54a18 18 0 0 0 18-18V74" fill="none" stroke="url(#box)" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="m43 60 20 20 51-56" fill="none" stroke="url(#tick)" stroke-width="17" stroke-linecap="round" stroke-linejoin="round" />
 </svg>

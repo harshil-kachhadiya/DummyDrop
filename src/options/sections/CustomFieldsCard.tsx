@@ -20,7 +20,7 @@ function nameProblem(name: string, others: readonly CustomField[]): string | nul
   const n = name.trim();
   if (n === '') return 'Give the field a name.';
   if (n.length > L.nameLength) return `Use ${L.nameLength} characters or fewer.`;
-  if (BUILT_IN_NAMES.has(n.toLowerCase())) return 'DummyDrop already has a built-in type with that name.';
+  if (BUILT_IN_NAMES.has(n.toLowerCase())) return 'FillWink already has a built-in type with that name.';
   if (others.some((c) => c.name.toLowerCase() === n.toLowerCase())) return 'You already have a field with that name.';
   return null;
 }
@@ -158,7 +158,7 @@ function OwnValues({ field, save }: { field: CustomField; save: SaveFn }) {
       </form>
       {error && (
         <p id={errId} role="alert" className="m-0 mt-1.5 text-xs text-danger">
-          {error}
+          {t(error)}
         </p>
       )}
     </div>
@@ -166,7 +166,16 @@ function OwnValues({ field, save }: { field: CustomField; save: SaveFn }) {
 }
 
 /** Field types you make up (Employee ID, Policy number...): what identifies them, and what to fill. */
-export function CustomFieldsCard({ settings, save }: { settings: Settings; save: SaveFn }) {
+export function CustomFieldsCard({
+  settings,
+  save,
+  onDelete,
+}: {
+  settings: Settings;
+  save: SaveFn;
+  /** The field is gone: forget where it was chosen. */
+  onDelete?: (id: string) => void;
+}) {
   const fields = settings.customFields;
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
   const [name, setName] = useState('');
@@ -207,7 +216,7 @@ export function CustomFieldsCard({ settings, save }: { settings: Settings; save:
     <Card
       id="custom"
       title="Your own fields"
-      description="Add a field type of your own, such as Employee ID or Policy number. Say which words identify it (matched against a field's label and name) and give it your values. DummyDrop then fills every field that matches, and you can also pick it from the type menu of any field."
+      description="Add a field type of your own, such as Employee ID or Policy number. Say which words identify it (matched against a field's label and name) and give it your values. FillWink then fills every field that matches, and you can also pick it from the type menu of any field."
     >
       {fields.length === 0 ? (
         <p className="m-0 mb-4 text-xs text-muted">{t('No fields of your own yet. Add one below.')}</p>
@@ -348,7 +357,10 @@ export function CustomFieldsCard({ settings, save }: { settings: Settings; save:
             variant="danger"
             onClick={() => {
               const id = removing?.id;
-              if (id) save((s) => void (s.customFields = s.customFields.filter((c) => c.id !== id)));
+              if (id) {
+                save((s) => void (s.customFields = s.customFields.filter((c) => c.id !== id)));
+                onDelete?.(id);
+              }
               setRemoving(null);
             }}
           >

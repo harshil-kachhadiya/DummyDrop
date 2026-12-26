@@ -31,8 +31,11 @@ import {
   type Theme,
 } from './schema';
 
-export const EXPORT_APP = 'DummyDrop';
-export const MAX_IMPORT_BYTES = 2 * 1024 * 1024;
+export const EXPORT_APP = 'FillWink';
+/** What backups said before the extension was renamed; they can still be imported. */
+const FORMER_EXPORT_APP = 'DummyDrop';
+/** Room for the biggest backup FillWink can write: all of the browser's 10 MB of storage, laid out for reading. */
+export const MAX_IMPORT_BYTES = 16 * 1024 * 1024;
 export const MAX_VALUES_PER_TYPE = 50;
 const MAX_ERRORS = 15;
 
@@ -73,6 +76,8 @@ export interface ParsedImport {
   settings: ExportedSettings;
   sites: SiteMemory;
   summary: ImportSummary;
+  /** Things that were adjusted or left out, which don't stop the import. */
+  warnings: string[];
 }
 
 export type ImportResult = { ok: true; data: ParsedImport } | { ok: false; errors: string[] };
@@ -104,12 +109,15 @@ export function buildExport(settings: Settings, sites: SiteMemory, now: Date = n
 export const serializeExport = (file: ExportFile): string => `${JSON.stringify(file, null, 2)}\n`;
 
 export function exportFileName(now: Date = new Date()): string {
-  return `dummydrop-backup-${now.toISOString().slice(0, 10)}.json`;
+  return `fillwink-backup-${now.toISOString().slice(0, 10)}.json`;
 }
+
+/** The longest text a saved value may have. */
+const MAX_VALUE_LENGTH = 5000;
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const isFieldType = (v: string): v is FieldType => (FIELD_TYPES as readonly string[]).includes(v);
-const HOST_RE = /^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)*$/;
+const HOST_RE = /^(?=.{1,253}$)([a-z0-9_]([a-z0-9_-]{0,61}[a-z0-9_])?)(\.[a-z0-9_]([a-z0-9_-]{0,61}[a-z0-9_])?)*$/;
 const DOMAIN_RE = /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/i;
 
 export const isValidHost = (h: string): boolean => HOST_RE.test(h);
@@ -121,16 +129,16 @@ export const isValidEmailDomain = (d: string): boolean => DOMAIN_RE.test(d);
  */
 export function parseImport(text: string, now: number = Date.now()): ImportResult {
   if (text.length > MAX_IMPORT_BYTES) {
-    return { ok: false, errors: ['This file is too large to be a DummyDrop backup (limit 2 MB).'] };
+    return { ok: false, errors: ['This file is too large to be a FillWink backup (limit 2 MB).'] };
   }
   let raw: unknown;
   try {
     raw = JSON.parse(text);
   } catch {
-    return { ok: false, errors: ["This file isn't valid JSON. Choose a backup exported from DummyDrop."] };
+    return { ok: false, errors: ["This file isn't valid JSON. Choose a backup exported from FillWink."] };
   }
-  if (!isObj(raw) || raw.app !== EXPORT_APP) {
-    return { ok: false, errors: [`This isn't a DummyDrop backup (it is missing "app": "${EXPORT_APP}").`] };
+  if (!isObj(raw) || (raw.app !== EXPORT_APP && raw.app !== FORMER_EXPORT_APP)) {
+    return { ok: false, errors: [`This isn't a FillWink backup (it is missing "app": "${EXPORT_APP}").`] };
   }
   const version = raw.schemaVersion;
   if (typeof version !== 'number' || !Number.isInteger(version) || version < 1) {
@@ -140,7 +148,7 @@ export function parseImport(text: string, now: number = Date.now()): ImportResul
     return {
       ok: false,
       errors: [
-        `This backup was made by a newer version of DummyDrop (format ${version}). Update the extension, then import again.`,
+        `This backup was made by a newer version of FillWink (format ${version}). Update the extension, then import again.`,
       ],
     };
   }
@@ -152,6 +160,11 @@ export function parseImport(text: string, now: number = Date.now()): ImportResul
     else if (errors.length === MAX_ERRORS) errors.push('…and more problems. Fix these first.');
   };
   const s = raw.settings;
+  // Values saved under another country or password setting no longer pass today's rules, but they are still the
+  // person's own: they are kept, like the settings page keeps them.
+  let oddValues = 0;
+  let lostChoices = 0;
+  const warnings: string[] = [];
 
   // locale
   let locale: LocaleId = 'IN';
@@ -221,7 +234,12 @@ export function parseImport(text: string, now: number = Date.now()): ImportResul
         list.slice(0, MAX_VALUES_PER_TYPE).forEach((v, i) => {
           if (typeof v !== 'string') return err(`settings.values.${k}[${i}]: must be text.`);
           const r = validateCustomValue(k, v, ctx);
-          if (!r.valid) return err(`settings.values.${k}[${i}] "${shorten(v)}": ${r.message}`);
+          if (v.trim() === '') return;
+          if (v.length > MAX_VALUE_LENGTH) return err(`settings.values.${k}[${i}] "${shorten(v)}": too long.`);
+          if (!r.valid) {
+            if (!onceValid(k, v, ctx)) return err(`settings.values.${k}[${i}] "${shorten(v)}": ${r.message}`);
+            oddValues++;
+          }
           if (!kept.includes(v.trim())) kept.push(v.trim());
         });
         if (kept.length > 0) values[k] = kept;
@@ -244,9 +262,9 @@ export function parseImport(text: string, now: number = Date.now()): ImportResul
         if (!id) return err(`${at}.id: missing.`);
         if (ids.has(id)) return err(`${at}.id: "${id}" is used twice.`);
         if (!name || name.length > 80) return err(`${at}.name: use 1 to 80 characters.`);
-        if (names.has(name.toLowerCase())) return err(`${at}.name: "${name}" is used by another profile.`);
         ids.add(id);
-        names.add(name.toLowerCase());
+        const own = uniqueProfileName(name, names);
+        names.add(own.toLowerCase());
         const pv: Profile['values'] = {};
         if (p.values !== undefined && !isObj(p.values)) return err(`${at}.values: must be an object.`);
         for (const [k, v] of Object.entries(isObj(p.values) ? p.values : {})) {
@@ -256,8 +274,12 @@ export function parseImport(text: string, now: number = Date.now()): ImportResul
             err(`${at}.values.${k}: must be text.`);
           } else if (v.trim() !== '') {
             const r = validateCustomValue(k, v, ctx);
-            if (r.valid) pv[k] = v.trim();
-            else err(`${at} "${name}" ${k} "${shorten(v)}": ${r.message}`);
+            if (v.length > MAX_VALUE_LENGTH) err(`${at} "${name}" ${k} "${shorten(v)}": too long.`);
+            else {
+              if (r.valid || onceValid(k, v, ctx)) pv[k] = v.trim();
+              else err(`${at} "${name}" ${k} "${shorten(v)}": ${r.message}`);
+              if (!r.valid) oddValues++;
+            }
           }
         }
         if (p.recorded !== undefined && !isObj(p.recorded)) err(`${at}.recorded: must be an object.`);
@@ -265,7 +287,7 @@ export function parseImport(text: string, now: number = Date.now()): ImportResul
         if (isObj(p.recorded) && Object.keys(p.recorded).length > RECORDED_LIMITS.fields) {
           err(`${at}.recorded: at most ${RECORDED_LIMITS.fields} recorded values.`);
         }
-        profiles.push({ id, name, values: pv, recorded });
+        profiles.push({ id, name: own, values: pv, recorded });
       });
     }
   }
@@ -343,10 +365,12 @@ export function parseImport(text: string, now: number = Date.now()): ImportResul
         err('settings.emailAlias.enabled: must be true or false.');
       const address = typeof a.address === 'string' ? a.address.trim() : '';
       if (a.address !== undefined && typeof a.address !== 'string') err('settings.emailAlias.address: must be text.');
-      else if (address !== '' && !parseAliasBase(address))
-        err('settings.emailAlias.address: not a valid email address.');
-      emailAlias.enabled = a.enabled === true;
-      emailAlias.address = address;
+      else if (address !== '' && !parseAliasBase(address)) {
+        warnings.push('Your email address in the backup is not complete, so it was left out.');
+      } else {
+        emailAlias.enabled = a.enabled === true;
+        emailAlias.address = address;
+      }
     }
   }
 
@@ -382,7 +406,7 @@ export function parseImport(text: string, now: number = Date.now()): ImportResul
     else err('settings.theme: use "system", "light" or "dark".');
   }
 
-  // a field DummyDrop can't identify
+  // a field FillWink can't identify
   let unknownFieldFill: Settings['unknownFieldFill'] = 'random';
   if (s.unknownFieldFill !== undefined) {
     if (s.unknownFieldFill === 'random' || s.unknownFieldFill === 'skip') unknownFieldFill = s.unknownFieldFill;
@@ -403,6 +427,7 @@ export function parseImport(text: string, now: number = Date.now()): ImportResul
         for (const [fp, t] of Object.entries(fields)) {
           if (typeof t === 'string' && isFieldType(t)) entry[fp] = t;
           else if (isCustomChoice(t) && customFields.some((c) => c.id === customIdOf(t))) entry[fp] = t;
+          else if (isCustomChoice(t)) lostChoices++;
           else err(`sites.${host}["${fp}"]: "${String(t)}" is not a field type or one of your own fields.`);
         }
         if (Object.keys(entry).length > 0) sites[normalizeHost(host)] = entry;
@@ -411,6 +436,20 @@ export function parseImport(text: string, now: number = Date.now()): ImportResul
   }
 
   if (errors.length > 0) return { ok: false, errors };
+  if (oddValues > 0) {
+    warnings.push(
+      oddValues === 1
+        ? "1 value doesn't match the backup's country or password settings. It is kept as it is."
+        : `${oddValues} values don't match the backup's country or password settings. They are kept as they are.`,
+    );
+  }
+  if (lostChoices > 0) {
+    warnings.push(
+      lostChoices === 1
+        ? '1 type choice belongs to a field you have deleted, so it was left out.'
+        : `${lostChoices} type choices belong to fields you have deleted, so they were left out.`,
+    );
+  }
 
   const settings: ExportedSettings = {
     locale,
@@ -431,6 +470,7 @@ export function parseImport(text: string, now: number = Date.now()): ImportResul
     data: {
       settings,
       sites,
+      warnings,
       summary: {
         profiles: profiles.length,
         customFields: customFields.length,
@@ -441,6 +481,23 @@ export function parseImport(text: string, now: number = Date.now()): ImportResul
       },
     },
   };
+}
+
+/** Would this value have been accepted when it was saved: under another country, password rule or date? */
+function onceValid(type: FieldType, value: string, ctx: ValidationContext): boolean {
+  const anyPassword = { length: 4, upper: false, lower: false, digits: false, symbols: false };
+  return [ctx.now, Date.UTC(2020, 0, 1)].some((now) =>
+    LOCALE_IDS.some((locale) => validateCustomValue(type, value, { locale, password: anyPassword, now }).valid),
+  );
+}
+
+/** `name`, or the first free "name (2)", "name (3)"..., never longer than a profile name may be. */
+export function uniqueProfileName(base: string, taken: ReadonlySet<string>): string {
+  if (base.length <= 80 && !taken.has(base.toLowerCase())) return base;
+  for (let n = 2; ; n++) {
+    const name = `${base.slice(0, 80 - 7).trimEnd()} (${n})`;
+    if (!taken.has(name.toLowerCase())) return name;
+  }
 }
 
 function shorten(v: string): string {
@@ -491,8 +548,7 @@ export function applyImport(
   const usedIds = new Set(merged.profiles.map((p) => p.id));
   const usedNames = new Set(merged.profiles.map((p) => p.name.toLowerCase()));
   for (const p of imported.settings.profiles) {
-    let name = p.name;
-    for (let n = 2; usedNames.has(name.toLowerCase()); n++) name = `${p.name} (${n})`;
+    const name = uniqueProfileName(p.name, usedNames);
     const id = usedIds.has(p.id) ? newId() : p.id;
     usedIds.add(id);
     usedNames.add(name.toLowerCase());

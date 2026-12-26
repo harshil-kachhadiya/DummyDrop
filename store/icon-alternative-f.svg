@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <defs>
+    <linearGradient id="box" gradientUnits="userSpaceOnUse" x1="10" y1="16" x2="112" y2="112">
+      <stop offset="0" stop-color="#5B7CFF" />
+      <stop offset="1" stop-color="#3D45E0" />
+    </linearGradient>
+    <linearGradient id="tick" gradientUnits="userSpaceOnUse" x1="10" y1="16" x2="112" y2="112">
+      <stop offset="0" stop-color="#25D9B8" />
+      <stop offset="1" stop-color="#0FAE96" />
+    </linearGradient>
+  </defs>
+  <!-- alternative mark, not used by the extension: an F made of form fields -->
+  <path d="M30 14h76a8 8 0 0 1 7 12l-9 15a10 10 0 0 1-9 5H50v56a12 12 0 0 1-6 10l-14 8a8 8 0 0 1-12-7V26a12 12 0 0 1 12-12Z" fill="url(#box)" />
+  <path d="M62 57h34a7 7 0 0 1 6 11l-9 15a10 10 0 0 1-9 5H62a4 4 0 0 1-4-4V61a4 4 0 0 1 4-4Z" fill="url(#tick)" />
+</svg>

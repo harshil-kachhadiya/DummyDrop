@@ -1,4 +1,5 @@
-import { hashSeed, produceQaValue, produceValue, Rng } from '../generators';
+import { hashSeed, produceQaValue, produceValue, Rng, sharedPassword } from '../generators';
+import { collectRoots } from '../scanner/dom';
 import type { FieldScanner } from '../scanner/scanner';
 import type { ScannedField } from '../scanner/types';
 import {
@@ -29,6 +30,8 @@ const done = (id: string): FillResult => ({ id, status: 'filled' });
  */
 export class FillEngine {
   private undoStack: Snapshot[] = [];
+  /** The password that suits all password boxes of this frame, for the fill in progress. */
+  private password: string | undefined;
 
   constructor(private readonly scanner: FieldScanner) {}
 
@@ -38,7 +41,9 @@ export class FillEngine {
 
   fill(req: FillRequest): FillResult[] {
     // Refresh so constraints, visibility and ids reflect the page right now.
-    this.scanner.scan();
+    const fields = this.scanner.scan();
+    this.password = this.commonPassword(fields, req);
+    const active = req.keepFocus ? this.scanner.activeElement() : null;
     const unguard = this.guardSubmit();
     const snapshots: Snapshot[] = [];
     const results: FillResult[] = [];
@@ -50,6 +55,7 @@ export class FillEngine {
           results.push(skip(item.id, 'The page blocked this field from being filled'));
         }
       }
+      active?.focus({ preventScroll: true });
     } finally {
       unguard();
     }
@@ -72,6 +78,17 @@ export class FillEngine {
       }
     }
     return restored;
+  }
+
+  /** Judged over every password box of the page, so filling them one at a time gives the same password too. */
+  private commonPassword(fields: readonly ScannedField[], req: FillRequest): string | undefined {
+    const asked = new Set(req.items.filter((i) => i.type === 'password').map((i) => i.id));
+    if (asked.size === 0 || req.qa) return undefined;
+    const boxes = fields.filter((f) => asked.has(f.id) || (f.detection.type === 'password' && !f.risk));
+    return sharedPassword(
+      boxes.map((f) => f.constraints),
+      { identity: req.identity, rng: new Rng(req.seed), opts: req.opts },
+    );
   }
 
   // ---- one field ----
@@ -147,8 +164,16 @@ export class FillEngine {
       constraints: field.constraints,
       ...(field.dateFormat ? { dateFormat: field.dateFormat } : {}),
       ...(field.timeFormat ? { timeFormat: field.timeFormat } : {}),
+      ...(field.part ? { part: field.part } : {}),
+      ...(field.longYear ? { longYear: true } : {}),
+      ...(field.gradeMax ? { gradeMax: field.gradeMax } : {}),
     };
-    const ctx = { identity: req.identity, rng, opts: req.opts };
+    const ctx = {
+      identity: req.identity,
+      rng,
+      opts: req.opts,
+      ...(this.password !== undefined ? { password: this.password } : {}),
+    };
     const qa = req.qa && req.qa !== 'clear' ? req.qa : null;
     const produced = qa ? produceQaValue(spec, qa, ctx) : produceValue(spec, ctx, item.custom);
     if (!produced.ok) return skip(item.id, produced.reason);
@@ -211,6 +236,7 @@ export class FillEngine {
       req.identity,
       rng,
       item.custom,
+      field.part,
     );
     if ('reason' in pick) return skip(item.id, pick.reason);
     snaps.push(writeSelect(el, pick.index));
@@ -232,7 +258,7 @@ export class FillEngine {
       snaps.push(writeRadio(radios, lastRadio));
       return done(item.id);
     }
-    const pick = pickRadio(field.options ?? [], rng, item.custom);
+    const pick = pickRadio(field.options ?? [], rng, item.custom, req.identity);
     if ('reason' in pick) return skip(item.id, pick.reason);
     const choice = radios[pick.index];
     if (!choice) return skip(item.id, 'This option is no longer on the page');
@@ -267,10 +293,14 @@ export class FillEngine {
       e.preventDefault();
       e.stopImmediatePropagation();
     };
-    doc.addEventListener('submit', block, true);
+    // A submit inside a shadow root never reaches the document, so every root gets its own guard.
+    const roots = collectRoots(doc);
+    for (const root of roots) root.addEventListener('submit', block, true);
     return () => {
       // Async handlers reacting to our change events run on the next tick.
-      setTimeout(() => doc.removeEventListener('submit', block, true), 0);
+      setTimeout(() => {
+        for (const root of roots) root.removeEventListener('submit', block, true);
+      }, 0);
     };
   }
 }

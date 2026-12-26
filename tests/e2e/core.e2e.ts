@@ -147,7 +147,7 @@ test.describe('filling', () => {
     expect(await page.evaluate(() => (document.getElementById('main-form') as HTMLFormElement).checkValidity())).toBe(
       true,
     );
-    // A field DummyDrop cannot identify is filled with a plausible generic value (the default), not left empty.
+    // A field FillWink cannot identify is filled with a plausible generic value (the default), not left empty.
     expect((await v('mystery')).length).toBeGreaterThan(0);
     expect(await v('disabled_field')).toBe('');
     expect(await v('readonly_field')).toBe('locked');

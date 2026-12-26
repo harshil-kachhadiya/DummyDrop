@@ -44,11 +44,11 @@ export interface Profile {
   id: string;
   name: string;
   values: Partial<Record<FieldType, string>>;
-  /** Values recorded from a real fill, keyed by field fingerprint (not a fixed set of types). */
+  /** Values recorded from a real fill, keyed by the site and the field they were typed into (see recordedKey). */
   recorded: Record<string, string>;
 }
 
-export const RECORDED_LIMITS = { fields: 300, keyLength: 300, valueLength: 2000 } as const;
+export const RECORDED_LIMITS = { fields: 300, keyLength: 600, valueLength: 2000 } as const;
 
 export interface SiteRules {
   mode: SiteRuleMode;
@@ -90,7 +90,7 @@ export interface Settings {
   fillCount: number;
   /** The review prompt is shown once; after that it is done. */
   reviewState: 'idle' | 'done';
-  /** A field whose type DummyDrop couldn't detect: fill it with a plausible random value, or leave it skipped. */
+  /** A field whose type FillWink couldn't detect: fill it with a plausible random value, or leave it skipped. */
   unknownFieldFill: 'random' | 'skip';
 }
 
@@ -121,6 +121,8 @@ export const DEFAULT_SETTINGS: Settings = {
   reviewState: 'idle',
   unknownFieldFill: 'random',
 };
+
+export const MAX_EMAIL_DOMAINS = 20;
 
 export const EMAIL_DOMAIN_PRESETS = { safe: SAFE_EMAIL_DOMAINS, common: COMMON_EMAIL_DOMAINS };
 
@@ -172,7 +174,7 @@ export function normalizeSettings(raw: unknown): Settings {
     enabled: alias.enabled === true,
     address: typeof alias.address === 'string' ? alias.address.trim().slice(0, 254) : '',
   };
-  const domains = strings(raw.emailDomains, 20).filter((s) =>
+  const domains = strings(raw.emailDomains, MAX_EMAIL_DOMAINS).filter((s) =>
     /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/i.test(s),
   );
   const num = (v: unknown, fallback: number, lo: number, hi: number): number =>
@@ -223,7 +225,13 @@ export function normalizeSettings(raw: unknown): Settings {
 }
 
 /** A keyword as matched: lower case, single spaces. */
-export const cleanKeyword = (k: string): string => k.trim().toLowerCase().replace(/\s+/g, ' ');
+export const cleanKeyword = (k: string): string =>
+  k
+    .trim()
+    // "empId" is matched as the two words it stands for, the way a field's name is.
+    .replace(/([a-z])([A-Z])/g, '$1 $2')
+    .toLowerCase()
+    .replace(/\s+/g, ' ');
 
 function normalizeCustomFields(raw: unknown): CustomField[] {
   if (!Array.isArray(raw)) return [];
@@ -253,6 +261,47 @@ function normalizeCustomFields(raw: unknown): CustomField[] {
     });
   }
   return out;
+}
+
+/** Local files have no host name. */
+const LOCAL_FILE = 'file';
+const BOUND_KEY = /^([^|]+)\|([a-z-]+\|[nlpi]:[\s\S]*)$/;
+
+/** The name a site's choices and recordings are kept under. */
+export const siteKeyOf = (host: string): string => normalizeHost(host) || LOCAL_FILE;
+
+/** Where a recorded value belongs: the site it was typed on and the field's fingerprint there. */
+export const recordedKey = (host: string, fingerprint: string): string => `${siteKeyOf(host)}|${fingerprint}`;
+
+/** The site and field of a recorded value. `host` is null for one saved by a version that didn't note the site. */
+export function splitRecordedKey(key: string): { host: string | null; fingerprint: string } {
+  const m = BOUND_KEY.exec(key);
+  return m ? { host: m[1] as string, fingerprint: m[2] as string } : { host: null, fingerprint: key };
+}
+
+/** The values recorded on this site, by field. What was typed on one site is never filled into another. */
+export function recordedForSite(
+  recorded: Readonly<Record<string, string>> | undefined,
+  host: string | null,
+): Record<string, string> {
+  const out: Record<string, string> = {};
+  if (host === null) return out;
+  const site = siteKeyOf(host);
+  for (const [key, value] of Object.entries(recorded ?? {})) {
+    const k = splitRecordedKey(key);
+    if (k.host === site) out[k.fingerprint] = value;
+  }
+  return out;
+}
+
+/** Add what was just recorded on a site. The new values come first, so when there are too many the oldest go. */
+export function mergeRecorded(
+  current: Readonly<Record<string, string>>,
+  host: string,
+  values: Readonly<Record<string, string>>,
+): Record<string, string> {
+  const fresh = Object.fromEntries(Object.entries(values).map(([fp, v]) => [recordedKey(host, fp), v]));
+  return normalizeRecorded({ ...fresh, ...Object.fromEntries(Object.entries(current).filter(([k]) => !(k in fresh))) });
 }
 
 /** A profile's recorded key/value map, lenient like the rest of normalizeSettings. */

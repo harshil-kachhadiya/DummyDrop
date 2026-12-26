@@ -9,7 +9,7 @@ export type TabStatus =
   | { kind: 'loading' }
   | { kind: 'restricted'; page: Extract<PageStatus, { ok: false }> }
   | { kind: 'blocked'; host: string }
-  /** The browser hasn't given DummyDrop access to this tab (activeTab is granted by a click on the icon). */
+  /** The browser hasn't given FillWink access to this tab (activeTab is granted by a click on the icon). */
   | { kind: 'needs-grant' }
   | { kind: 'error'; message: string }
   | { kind: 'ready'; scanning: boolean };
@@ -56,7 +56,7 @@ const NO_ACCESS = /cannot access|permission|extensions gallery|error page/i;
 function friendlyError(err: unknown): string {
   const msg = err instanceof Error ? err.message : String(err);
   if (NO_ACCESS.test(msg)) {
-    return "DummyDrop couldn't access this page. Reload the page, then try again.";
+    return "FillWink couldn't access this page. Reload the page, then try again.";
   }
   if (/no tab|frame with id|closed|disconnected/i.test(msg)) {
     return 'The page changed while scanning. Try again.';
@@ -65,7 +65,7 @@ function friendlyError(err: unknown): string {
 }
 
 /**
- * Finds the active tab, decides whether DummyDrop may run there, and keeps a
+ * Finds the active tab, decides whether FillWink may run there, and keeps a
  * live TabSession (fields, undo state, page hover) for as long as the popup is open.
  */
 export function useTabSession(env: PopupEnv, rules: SiteRules | null) {
@@ -105,7 +105,7 @@ export function useTabSession(env: PopupEnv, rules: SiteRules | null) {
   }, [env, attempt]);
 
   const tabInfo = tab && tab !== 'none' ? tab : null;
-  const page = tab === null ? null : classifyUrl(tabInfo?.url);
+  const page = tab === null ? null : classifyUrl(tabInfo?.url, tabInfo?.fileAccess);
   const host = hostOf(tabInfo?.url);
   const allowed = host === null || rules === null ? null : isSiteAllowed(rules, host);
   const shouldRun = Boolean(tabInfo && page?.ok && allowed === true);

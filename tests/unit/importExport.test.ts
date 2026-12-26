@@ -50,12 +50,12 @@ const errorsOf = (t: string): string[] => {
 describe('export', () => {
   it('produces a versioned file without local-only flags', () => {
     const file = exported();
-    expect(file).toMatchObject({ app: 'DummyDrop', schemaVersion: 1, exportedAt: '2026-10-11T00:00:00.000Z' });
+    expect(file).toMatchObject({ app: 'FillWink', schemaVersion: 1, exportedAt: '2026-10-11T00:00:00.000Z' });
     expect(file.settings).not.toHaveProperty('onboarded');
     expect(file.settings).not.toHaveProperty('cardWarningAck');
     expect(file.settings.profiles).toHaveLength(2);
     expect(serializeExport(file).endsWith('\n')).toBe(true);
-    expect(exportFileName(new Date(NOW))).toBe('dummydrop-backup-2026-10-11.json');
+    expect(exportFileName(new Date(NOW))).toBe('fillwink-backup-2026-10-11.json');
   });
 
   it('round-trips through import unchanged', () => {
@@ -78,14 +78,23 @@ describe('export', () => {
 });
 
 describe('import validation', () => {
+  it('still imports a backup made when the extension was called DummyDrop', () => {
+    const old = serializeExport(buildExport(DEFAULT_SETTINGS, {}, new Date(NOW))).replace(
+      '"app": "FillWink"',
+      '"app": "DummyDrop"',
+    );
+    expect(old).toContain('"app": "DummyDrop"');
+    expect(parseImport(old, NOW).ok).toBe(true);
+  });
+
   it('rejects non-JSON, foreign files and future versions with clear messages', () => {
     expect(errorsOf('not json {')[0]).toMatch(/isn't valid JSON/);
-    expect(errorsOf('[]')[0]).toMatch(/isn't a DummyDrop backup/);
-    expect(errorsOf(text({ app: 'Other', settings: {} }))[0]).toMatch(/isn't a DummyDrop backup/);
-    expect(errorsOf(text({ app: 'DummyDrop', settings: {} }))[0]).toMatch(/schemaVersion/);
-    expect(errorsOf(text({ app: 'DummyDrop', schemaVersion: 99, settings: {} }))[0]).toMatch(/newer version/);
-    expect(errorsOf(text({ app: 'DummyDrop', schemaVersion: 1 }))[0]).toMatch(/no "settings"/);
-    expect(errorsOf('x'.repeat(2 * 1024 * 1024 + 1))[0]).toMatch(/too large/);
+    expect(errorsOf('[]')[0]).toMatch(/isn't a FillWink backup/);
+    expect(errorsOf(text({ app: 'Other', settings: {} }))[0]).toMatch(/isn't a FillWink backup/);
+    expect(errorsOf(text({ app: 'FillWink', settings: {} }))[0]).toMatch(/schemaVersion/);
+    expect(errorsOf(text({ app: 'FillWink', schemaVersion: 99, settings: {} }))[0]).toMatch(/newer version/);
+    expect(errorsOf(text({ app: 'FillWink', schemaVersion: 1 }))[0]).toMatch(/no "settings"/);
+    expect(errorsOf('x'.repeat(16 * 1024 * 1024 + 1))[0]).toMatch(/too large/);
   });
 
   it('applies the same rules as typing values in (a 9-digit phone is rejected with a fix)', () => {
@@ -99,11 +108,11 @@ describe('import validation', () => {
   it('validates profile values, names, ids and the active profile', () => {
     const f = exported();
     f.settings.profiles[0]!.values.email = 'not-an-email';
-    f.settings.profiles[1]!.name = 'test user 1';
+    f.settings.profiles[1]!.name = '';
     f.settings.activeProfileId = 'nope';
     const errors = errorsOf(text(f)).join('\n');
     expect(errors).toMatch(/Test User 1" email "not-an-email"/);
-    expect(errors).toMatch(/profiles\[1\]\.name: "test user 1" is used by another profile/);
+    expect(errors).toMatch(/profiles\[1\]\.name: use 1 to 80 characters/);
     expect(errors).toMatch(/activeProfileId: does not match any profile/);
   });
 
@@ -150,7 +159,7 @@ describe('import validation', () => {
   it('accepts a minimal valid file and fills sensible defaults', () => {
     const r = parseImport(
       text({
-        app: 'DummyDrop',
+        app: 'FillWink',
         schemaVersion: 1,
         settings: {
           locale: 'US',
@@ -169,7 +178,7 @@ describe('import validation', () => {
     }
   });
 
-  it('validates values against the imported locale, not the current one', () => {
+  it('keeps values saved under another country, and says so', () => {
     const f = exported();
     f.settings.locale = 'US';
     f.settings.values = { phone: ['2125550143'] };
@@ -177,7 +186,39 @@ describe('import validation', () => {
     f.settings.activeProfileId = null;
     expect(parseImport(text(f), NOW).ok).toBe(true);
     f.settings.locale = 'IN';
-    expect(parseImport(text(f), NOW).ok).toBe(false);
+    const other = parseImport(text(f), NOW);
+    expect(other.ok && other.data.settings.values.phone).toEqual(['2125550143']);
+    expect(other.ok && other.data.warnings.join()).toMatch(/1 value doesn't match .* kept as it is/);
+  });
+
+  it('accepts every backup FillWink itself can write', () => {
+    const long = 'P'.repeat(80);
+    const settings = normalizeSettings({
+      ...DEFAULT_SETTINGS,
+      password: { ...DEFAULT_SETTINGS.password, length: 20 },
+      values: { password: ['Sh0rt!pass12'], cardExpiry: ['01/21'], phone: ['2125550143'] },
+      profiles: [
+        { id: 'a', name: long, values: { pincode: '10001' }, recorded: {} },
+        { id: 'b', name: `${long} copy`, values: {}, recorded: {} },
+      ],
+      siteRules: { mode: 'blocklist', blocklist: ['my_app.example.com'], allowlist: [] },
+      customFields: [{ id: 'live', name: 'Kept', keywords: [], values: [], mode: 'mine' }],
+    });
+    const file = buildExport(settings, {
+      'example.com': { 'text|n:a': 'custom:deleted', 'text|n:b': 'custom:live', 'text|n:c': 'city' },
+    });
+    const r = parseImport(serializeExport(file), NOW);
+    if (!r.ok) throw new Error(r.errors.join('\n'));
+    expect(r.data.sites).toEqual({ 'example.com': { 'text|n:b': 'custom:live', 'text|n:c': 'city' } });
+    expect(r.data.warnings.join()).toMatch(/1 type choice belongs to a field you have deleted/);
+    expect(r.data.settings.siteRules.blocklist).toEqual(['my_app.example.com']);
+    const names = r.data.settings.profiles.map((p) => p.name);
+    expect(new Set(names).size).toBe(2);
+    expect(names.every((n) => n.length <= 80)).toBe(true);
+    const merged = applyImport(settings, {}, r.data, 'merge').settings.profiles.map((p) => p.name);
+    expect(merged).toHaveLength(4);
+    // The two that came in got names of their own.
+    expect(new Set(merged).size).toBe(3);
   });
 });
 

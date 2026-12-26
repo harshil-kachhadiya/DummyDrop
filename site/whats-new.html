@@ -3,21 +3,21 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>What's new in DummyDrop: release notes</title>
-    <meta name="description" content="Release notes for every DummyDrop version: new features, fixes and changes, newest first." />
+    <title>What's new in FillWink: release notes</title>
+    <meta name="description" content="Release notes for every FillWink version: new features, fixes and changes, newest first." />
     <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
     <meta name="author" content="Harshil Kachhadiya" />
-    <meta name="application-name" content="DummyDrop" />
+    <meta name="application-name" content="FillWink" />
     
     <link rel="canonical" href="https://dummydrop.extention.in/whats-new.html" />
     <link rel="sitemap" type="application/xml" href="sitemap.xml" />
     <meta name="theme-color" content="#5b5bd6" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#14151a" media="(prefers-color-scheme: dark)" />
     <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="DummyDrop" />
+    <meta property="og:site_name" content="FillWink" />
     <meta property="og:locale" content="en_US" />
-    <meta property="og:title" content="What's new in DummyDrop: release notes" />
-    <meta property="og:description" content="Release notes for every DummyDrop version: new features, fixes and changes, newest first." />
+    <meta property="og:title" content="What's new in FillWink: release notes" />
+    <meta property="og:description" content="Release notes for every FillWink version: new features, fixes and changes, newest first." />
     <meta property="og:url" content="https://dummydrop.extention.in/whats-new.html" />
     <meta property="og:image" content="https://dummydrop.extention.in/assets/og-image.png" />
     <meta property="og:image:type" content="image/png" />
@@ -25,15 +25,15 @@
     <meta property="og:image:height" content="630" />
     <meta
       property="og:image:alt"
-      content="DummyDrop: a free form filler and test data generator for Chrome, Edge and Brave."
+      content="FillWink: a free form filler and test data generator for Chrome, Edge and Brave."
     />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="What's new in DummyDrop: release notes" />
-    <meta name="twitter:description" content="Release notes for every DummyDrop version: new features, fixes and changes, newest first." />
+    <meta name="twitter:title" content="What's new in FillWink: release notes" />
+    <meta name="twitter:description" content="Release notes for every FillWink version: new features, fixes and changes, newest first." />
     <meta name="twitter:image" content="https://dummydrop.extention.in/assets/og-image.png" />
     <meta
       name="twitter:image:alt"
-      content="DummyDrop: a free form filler and test data generator for Chrome, Edge and Brave."
+      content="FillWink: a free form filler and test data generator for Chrome, Edge and Brave."
     />
     <link rel="icon" href="assets/icon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="assets/styles.css" />
@@ -51,7 +51,7 @@
       "@type": "WebSite",
       "@id": "https://dummydrop.extention.in/#website",
       "url": "https://dummydrop.extention.in/",
-      "name": "DummyDrop",
+      "name": "FillWink",
       "description": "Free browser extension that fills only the form fields you choose with realistic dummy data.",
       "inLanguage": "en",
       "publisher": {
@@ -62,13 +62,13 @@
       "@type": "WebPage",
       "@id": "https://dummydrop.extention.in/whats-new.html#webpage",
       "url": "https://dummydrop.extention.in/whats-new.html",
-      "name": "What's new in DummyDrop: release notes",
-      "description": "Release notes for every DummyDrop version: new features, fixes and changes, newest first.",
+      "name": "What's new in FillWink: release notes",
+      "description": "Release notes for every FillWink version: new features, fixes and changes, newest first.",
       "isPartOf": {
         "@id": "https://dummydrop.extention.in/#website"
       },
       "inLanguage": "en",
-      "dateModified": "2026-10-17"
+      "dateModified": "2026-12-26"
     },
     {
       "@type": "BreadcrumbList",
@@ -98,7 +98,7 @@
       <div class="wrap header-row">
         <a class="brand" href="index.html">
           <img src="assets/icon.svg" width="32" height="32" alt="" />
-          <span>DummyDrop</span>
+          <span>FillWink</span>
         </a>
         <nav aria-label="Main">
           <ul class="nav">
@@ -118,17 +118,33 @@
     <main id="main"><div class="page-head">
   <div class="wrap">
     <p class="eyebrow">Release notes</p>
-    <h1>What's new in DummyDrop</h1>
-    <p class="lead">Every version, newest first. You are looking at version 1.7.0 of the extension.</p>
+    <h1>What's new in FillWink</h1>
+    <p class="lead">Every version, newest first. You are looking at version 1.8.0 of the extension.</p>
   </div>
 </div>
 
 <div class="wrap page-body">
-  <div class="prose"><section class="release" id="v1-7-0">
+  <div class="prose"><section class="release" id="v1-8-0">
+      <h2>Version 1.8.0 <span class="muted small">26 December 2026</span></h2>
+      <p>New name, new shortcuts, and a long list of fixes.</p>
+      <ul>
+        <li>DummyDrop is now FillWink, with a new logo. Your settings, profiles and backups carry over.</li>
+        <li>New shortcuts: Alt+A fills every field on the page, and Alt+Z fills only the field the cursor is in. The fields you fill one by one belong to the same made-up person. Filling the next empty field is now Alt+N, because Chrome does not accept the old Alt+Shift+N.</li>
+        <li>Better at recognising fields: birth dates split into day, month and year, country codes, appointments, gender and title lists, and names such as email1. Hidden trap fields meant for robots are left alone.</li>
+        <li>Values fit more fields: numbers follow the field's minimum, maximum and step, age agrees with the date of birth, week pickers work, and both password boxes always get the same password.</li>
+        <li>What you record on one site is filled only on that site. Values recorded with an earlier version stay in your profile, but need recording again to be filled.</li>
+        <li>Recording saves into the profile that was active when you started, and tells you when something could not be kept.</li>
+        <li>Every backup FillWink writes can be imported again, also after you change country or delete one of your own fields.</li>
+        <li>A field set to Skip stays empty, sites with and without www both work, and you are told when a setting could not be saved.</li>
+        <li>The floating window stays usable while a page shows a dialog. Local files work once you allow file access in the browser's extension settings.</li>
+        <li>Pages with hundreds of fields are scanned and filled much faster.</li>
+      </ul>
+    </section>
+    <section class="release" id="v1-7-0">
       <h2>Version 1.7.0 <span class="muted small">13 November 2026</span></h2>
       <p>69 new field types with real, fixed formats.</p>
       <ul>
-        <li>DummyDrop now fills 100 kinds of data. New: Indian IDs (driving licence, voter ID, passport, TAN, CIN, Udyam, UPI ID, MICR, vehicle registration, UAN, ESIC, landline with STD code, DIN, ABHA, PNR), person details (middle name, salutation, gender, marital status, father's and mother's name, nationality, blood group), contact handles (alternate email and phone, WhatsApp, LinkedIn, X, Telegram), address parts (landmark, district, latitude, longitude, flat number, locality), work and study (department, employee number, salary, experience, qualification, college, graduation year, roll number, marks, skills), payment references (cardholder, bank, branch, IBAN, SWIFT, invoice number, UTR), PIN, security answer, referral codes, future, past and appointment dates, and technical values (quantity, rating, percentage, subject, UUID, IP, MAC, IMEI, ISBN, a test US SSN).</li>
+        <li>FillWink now fills 100 kinds of data. New: Indian IDs (driving licence, voter ID, passport, TAN, CIN, Udyam, UPI ID, MICR, vehicle registration, UAN, ESIC, landline with STD code, DIN, ABHA, PNR), person details (middle name, salutation, gender, marital status, father's and mother's name, nationality, blood group), contact handles (alternate email and phone, WhatsApp, LinkedIn, X, Telegram), address parts (landmark, district, latitude, longitude, flat number, locality), work and study (department, employee number, salary, experience, qualification, college, graduation year, roll number, marks, skills), payment references (cardholder, bank, branch, IBAN, SWIFT, invoice number, UTR), PIN, security answer, referral codes, future, past and appointment dates, and technical values (quantity, rating, percentage, subject, UUID, IP, MAC, IMEI, ISBN, a test US SSN).</li>
         <li>Each value has the real format, and the check digits are correct where the format has them (IBAN, IMEI, ISBN, Aadhaar, GSTIN). They are made up, so none belongs to a real person; the SSN comes from the 900 to 999 range that is never issued.</li>
         <li>Values are written the way each field wants: a licence number without its space when the field is 15 characters, a date picker gets a date inside its limits, a latitude gets as many decimals as the step allows.</li>
         <li>Types are grouped (Person, Contact, Address, Work and education, Payment and banking, Indian IDs, Account and security, Dates and times, Technical) in the type menu and in Settings, and all are available in Hindi.</li>
@@ -148,7 +164,7 @@
     </section>
     <section class="release" id="v1-5-0">
       <h2>Version 1.5.0 <span class="muted small">11 November 2026</span></h2>
-      <p>DummyDrop now speaks Hindi.</p>
+      <p>FillWink now speaks Hindi.</p>
       <ul>
         <li>Choose English or Hindi (हिन्दी) in Settings, General, Language. The default follows your browser's language.</li>
         <li>Every screen is translated: the popup, side panel and floating window, results and error messages, onboarding, and all of Settings. The words on the web page you are filling are never changed.</li>
@@ -160,7 +176,7 @@
       <h2>Version 1.4.2 <span class="muted small">11 November 2026</span></h2>
       <p>Recording now fills in the profile for you.</p>
       <ul>
-        <li>When you stop recording, each recorded value is also added to the profile's own fields (First name, Email, Phone and so on) wherever DummyDrop recognised the field and the value is valid.</li>
+        <li>When you stop recording, each recorded value is also added to the profile's own fields (First name, Email, Phone and so on) wherever FillWink recognised the field and the value is valid.</li>
         <li>The profile page lists every recorded key and value pair, and you can remove them one at a time or clear them all.</li>
       </ul>
     </section>
@@ -170,23 +186,23 @@
       <ul>
         <li>Record never reads or saves passwords, card numbers, expiry dates, security codes, one-time codes or sign-in fields, and tells you how many it left out.</li>
         <li>Checkboxes are no longer recorded (their meaning decides how they are filled, so a recorded value was only noise).</li>
-        <li>Record asks you to keep DummyDrop open (side panel or floating window), because the popup closes when you click the page.</li>
+        <li>Record asks you to keep FillWink open (side panel or floating window), because the popup closes when you click the page.</li>
         <li>Settings show how many recorded values each profile holds, with a button to clear them.</li>
       </ul>
     </section>
     <section class="release" id="v1-4-0">
       <h2>Version 1.4.0 <span class="muted small">18 October 2026</span></h2>
-      <p>New helpers for finishing real sign-up flows, and DummyDrop now learns from your choices.</p>
+      <p>New helpers for finishing real sign-up flows, and FillWink now learns from your choices.</p>
       <ul>
         <li>Fill again with a new identity: a dice button next to Undo repeats your last fill with fresh data.</li>
         <li>Fill the next empty field with one shortcut (Alt+Shift+N), so you can walk through a form with the keyboard.</li>
         <li>Use your own inbox: turn on the +alias option and generated emails become you+name123@your-domain, so verification emails reach you.</li>
-        <li>Verification code helper: paste the code you received once and DummyDrop fills one field, or one character per box.</li>
+        <li>Verification code helper: paste the code you received once and FillWink fills one field, or one character per box.</li>
         <li>Learns field wording across sites: after you set the same type for the same label on two sites, other sites with that label are recognised automatically.</li>
-        <li>This What’s new notice, and a one-time, gentle review prompt after you have used DummyDrop ten times.</li>
+        <li>This What’s new notice, and a one-time, gentle review prompt after you have used FillWink ten times.</li>
         <li>The two keyboard shortcuts now leave card fields alone until you have accepted the one-time card warning.</li>
         <li>Record mode: fill a page in yourself, press Stop recording, and your active profile saves the ordinary fields (never passwords, card details or one-time codes) to fill back next time. Use it with the side panel or floating window.</li>
-        <li>A field DummyDrop cannot identify is now filled with a plausible value that fits its limits instead of being skipped. You can switch this back to “skip” in the settings.</li>
+        <li>A field FillWink cannot identify is now filled with a plausible value that fits its limits instead of being skipped. You can switch this back to “skip” in the settings.</li>
       </ul>
     </section>
     <section class="release" id="v1-3-0">
@@ -232,7 +248,7 @@
     <footer class="site-footer">
       <div class="wrap footer-grid">
         <div>
-          <p class="footer-brand">DummyDrop <span class="muted">version 1.7.0</span></p>
+          <p class="footer-brand">FillWink <span class="muted">version 1.8.0</span></p>
           <p class="muted small">
             Fill only the form fields you choose, with realistic dummy data. Free to use. No account, no analytics, no
             network calls.
@@ -251,7 +267,7 @@
       </div>
       <div class="wrap">
         <p class="muted small legal-line">
-          &copy; 2026 Harshil Kachhadiya. All rights reserved. DummyDrop is not affiliated with, endorsed by or sponsored
+          &copy; 2026 Harshil Kachhadiya. All rights reserved. FillWink is not affiliated with, endorsed by or sponsored
           by Google, Microsoft or Brave. Product and company names belong to their owners.
         </p>
       </div>

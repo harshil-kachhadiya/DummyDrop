@@ -45,7 +45,7 @@ test.describe('side panel', () => {
 
   test('asks for a click on the icon when the tab is not readable yet', async ({ open, panelFor }) => {
     const panel = await panelFor(await open('/index.html'), { noGrant: true });
-    await expect(panel.getByText('Click the DummyDrop icon on this page')).toBeVisible();
+    await expect(panel.getByText('Click the FillWink icon on this page')).toBeVisible();
     await expect(panel.getByRole('button', { name: /Fill/ })).toHaveCount(0);
   });
 
@@ -69,7 +69,7 @@ test.describe('side panel', () => {
     const popupUrl = () => ext.worker.evaluate(() => chrome.action.getPopup({}));
     await expect.poll(popupUrl).toMatch(/popup\.html$/);
     const opts = await optionsPage();
-    const box = opts.getByRole('checkbox', { name: /Keep DummyDrop open/ });
+    const box = opts.getByRole('checkbox', { name: /Keep FillWink open/ });
     await box.check();
     await expect.poll(popupUrl).toBe(''); // no popup, so the icon click runs the side-panel handler
     await box.uncheck();
@@ -78,10 +78,10 @@ test.describe('side panel', () => {
 
   test('keep-open is a device setting: restoring a backup does not flip it', async ({ ext, optionsPage }) => {
     const opts = await optionsPage();
-    await opts.getByRole('checkbox', { name: /Keep DummyDrop open/ }).check();
+    await opts.getByRole('checkbox', { name: /Keep FillWink open/ }).check();
     await expect.poll(() => ext.worker.evaluate(() => chrome.action.getPopup({}))).toBe('');
     const backup = JSON.stringify({
-      app: 'DummyDrop',
+      app: 'FillWink',
       schemaVersion: 1,
       settings: {
         locale: 'GB',
@@ -95,7 +95,7 @@ test.describe('side panel', () => {
     await opts.getByRole('dialog').getByText('Replace my settings').click();
     await opts.getByRole('dialog').getByRole('button', { name: 'Replace and import' }).click();
     await expect(opts.getByLabel('Country / locale')).toHaveValue('GB');
-    await expect(opts.getByRole('checkbox', { name: /Keep DummyDrop open/ })).toBeChecked();
+    await expect(opts.getByRole('checkbox', { name: /Keep FillWink open/ })).toBeChecked();
   });
 
   for (const scheme of ['light', 'dark'] as const) {

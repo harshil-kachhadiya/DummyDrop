@@ -109,7 +109,7 @@ export function ValueList({
       {isDate && (
         <p className="m-0 mt-1.5 text-xs text-muted">
           {t(
-            "Type it as {example} (or 1994-07-21). DummyDrop rewrites it to match each field's own format, such as DD/MM/YYYY, MM/DD/YYYY or a date picker.",
+            "Type it as {example} (or 1994-07-21). FillWink rewrites it to match each field's own format, such as DD/MM/YYYY, MM/DD/YYYY or a date picker.",
             { example: dateExample },
           )}
         </p>

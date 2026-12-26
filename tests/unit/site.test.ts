@@ -273,7 +273,9 @@ describe('claims match the extension', () => {
     expect(FIELD_LABELS.unknown).toBe('Unknown');
 
     expect(facts.shortcutOpen).toBe('Alt+Shift+F');
-    expect(facts.shortcutFill).toBe('Alt+Shift+G');
+    expect(facts.shortcutFill).toBe('Alt+A');
+    expect(facts.shortcutField).toBe('Alt+Z');
+    expect(text('how-it-works')).toContain('Alt+Z');
     for (const slug of ['how-it-works', 'getting-started', 'permissions', 'support']) {
       expect(text(slug), slug).toContain('Alt+Shift+F');
     }

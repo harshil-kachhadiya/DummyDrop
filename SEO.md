@@ -1,4 +1,4 @@
-# SEO checklist: DummyDrop
+# SEO checklist: FillWink
 
 What is already built in, and what only the owner of the accounts can do.
 

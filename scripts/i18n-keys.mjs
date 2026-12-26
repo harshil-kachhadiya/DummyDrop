@@ -1,4 +1,4 @@
-// Lists the English strings DummyDrop's screens show, so each can be given a translation.
+// Lists the English strings FillWink's screens show, so each can be given a translation.
 //   node scripts/i18n-keys.mjs          -> keys that have no Hindi entry yet
 //   node scripts/i18n-keys.mjs --all    -> every key
 import fs from 'node:fs';
@@ -16,6 +16,7 @@ const CORE = [
   'src/core/generators/qa.ts',
   'src/core/generators/produce.ts',
   'src/core/generators/customValues.ts',
+  'src/core/messaging/tab.ts',
   'src/core/fieldTypes.ts',
   'src/core/generators/locales.ts',
   'src/popup/useTabSession.ts',
@@ -39,6 +40,9 @@ function scan(file, deep) {
   if (deep) {
     for (const m of t.matchAll(new RegExp(String.raw`\b(?:title|description|label|hint)=\{?` + STR, 'gs')))
       add(m[2], file);
+    // Reasons a field was skipped: fail('...'), skip(id, '...').
+    for (const m of t.matchAll(new RegExp(String.raw`\b(?:fail|skip)\((?:[\w.]+,\s*)?` + STR, 'g')))
+      if (!m[2].includes('${')) add(m[2], file);
     for (const m of t.matchAll(new RegExp(String.raw`label:\s*` + STR, 'g'))) add(m[2], file);
     for (const m of t.matchAll(new RegExp(String.raw`(?:return|setError\(|setClassError\(|\?|:|=)\s*` + STR, 'g'))) {
       if (/^[A-Z][^'"]{12,}$/.test(m[2]) && !/[{}<>]/.test(m[2]) && !m[2].includes('${')) add(m[2], file);
@@ -61,7 +65,11 @@ if (process.argv[1] && process.argv[1].endsWith('i18n-keys.mjs')) {
   const hiSrc = fs.readFileSync('src/i18n/hi.ts', 'utf8');
   const all = process.argv.includes('--all');
   for (const [k, f] of [...keys].sort()) {
-    const has = hiSrc.includes(JSON.stringify(k)) || hiSrc.includes("'" + k + "'");
+    const has =
+      hiSrc.includes(JSON.stringify(k)) ||
+      hiSrc.includes("'" + k + "'") ||
+      hiSrc.includes(`\n  ${k}: `) ||
+      hiSrc.includes(`\r\n  ${k}: `);
     if (all || !has) console.log(f.split(BS).join('/') + '	' + k);
   }
 }

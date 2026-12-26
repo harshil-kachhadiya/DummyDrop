@@ -38,7 +38,7 @@ export function SitesCard({ settings, save }: { settings: Settings; save: SaveFn
     <Card
       id="sites"
       title="Site rules"
-      description="Decide where DummyDrop is allowed to run. A rule for example.com also covers its subdomains, like shop.example.com."
+      description="Decide where FillWink is allowed to run. A rule for example.com also covers its subdomains, like shop.example.com."
     >
       <Segmented
         name="site-mode"
@@ -49,7 +49,7 @@ export function SitesCard({ settings, save }: { settings: Settings; save: SaveFn
       />
       {rules.mode === 'allowlist' && list.length === 0 && (
         <p className="m-0 mt-3 text-xs text-warn">
-          {t('The list is empty, so DummyDrop is turned off everywhere. Add a site to use it.')}
+          {t('The list is empty, so FillWink is turned off everywhere. Add a site to use it.')}
         </p>
       )}
       <ul
@@ -106,8 +106,10 @@ export function SitesCard({ settings, save }: { settings: Settings; save: SaveFn
 }
 
 const COMMAND_NAMES: Record<string, string> = {
-  _execute_action: 'Open DummyDrop',
+  _execute_action: 'Open FillWink',
   'fill-all-active-profile': 'Fill all fields with the active profile',
+  'fill-focused-field': 'Fill only the field the cursor is in',
+  'fill-next-field': 'Fill the next empty field',
 };
 
 export function ShortcutsCard({ env }: { env: OptionsEnv }) {
@@ -130,7 +132,7 @@ export function ShortcutsCard({ env }: { env: OptionsEnv }) {
       description="Shortcuts are managed by the browser. Change them on the extensions shortcuts page."
     >
       {shortcuts === null ? (
-        <p className="m-0 text-xs text-muted">Loading…</p>
+        <p className="m-0 text-xs text-muted">{t('Loading…')}</p>
       ) : (
         <dl className="m-0 mb-4 divide-y divide-line rounded-control border border-line">
           {shortcuts

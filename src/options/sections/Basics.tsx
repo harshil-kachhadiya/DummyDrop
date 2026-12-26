@@ -9,7 +9,7 @@ import {
   Rng,
   SAFE_EMAIL_DOMAINS,
 } from '../../core/generators';
-import { isValidEmailDomain, type OpenStyle, type Settings, type Theme } from '../../core/storage';
+import { isValidEmailDomain, MAX_EMAIL_DOMAINS, type OpenStyle, type Settings, type Theme } from '../../core/storage';
 import { LANGUAGES, t } from '../../i18n';
 import { XIcon } from '../../ui/icons';
 import { Card, Chip, Field, Segmented, SelectInput, TextInput } from '../../ui/form';
@@ -34,7 +34,7 @@ const UNKNOWN_FIELD_OPTIONS: { value: Settings['unknownFieldFill']; label: strin
 
 export function GeneralCard({ settings, save }: { settings: Settings; save: SaveFn }) {
   return (
-    <Card id="general" title="General" description="Where generated data comes from, and how DummyDrop looks.">
+    <Card id="general" title="General" description="Where generated data comes from, and how FillWink looks.">
       <div className="grid gap-5 sm:grid-cols-2">
         <Field label="Country / locale" hint="Names, phone numbers, postal codes and addresses follow this country.">
           {(p) => (
@@ -54,7 +54,7 @@ export function GeneralCard({ settings, save }: { settings: Settings; save: Save
             </SelectInput>
           )}
         </Field>
-        <Field label="Language" hint="The language of DummyDrop's own screens. Page content is never translated.">
+        <Field label="Language" hint="The language of FillWink's own screens. Page content is never translated.">
           {(p) => (
             <SelectInput
               {...p}
@@ -88,11 +88,11 @@ export function GeneralCard({ settings, save }: { settings: Settings; save: Save
       </div>
       <div className="mt-5">
         <p className="m-0 mb-1.5 text-[13px] font-medium" id="unknown-field-label">
-          {t("A field DummyDrop can't identify")}
+          {t("A field FillWink can't identify")}
         </p>
         <Segmented
           name="unknown-field-fill"
-          label="A field DummyDrop can't identify"
+          label="A field FillWink can't identify"
           value={settings.unknownFieldFill}
           options={UNKNOWN_FIELD_OPTIONS}
           onChange={(v) => save((s) => void (s.unknownFieldFill = v))}
@@ -100,9 +100,9 @@ export function GeneralCard({ settings, save }: { settings: Settings; save: Save
         <p className="m-0 mt-1.5 max-w-[520px] text-xs leading-relaxed text-muted">
           {settings.unknownFieldFill === 'random'
             ? t(
-                "Fields DummyDrop couldn't recognise still get filled, with a value sized to fit the field, instead of being left for you to choose a type.",
+                "Fields FillWink couldn't recognise still get filled, with a value sized to fit the field, instead of being left for you to choose a type.",
               )
-            : t("Fields DummyDrop couldn't recognise are left skipped until you choose a type for them.")}
+            : t("Fields FillWink couldn't recognise are left skipped until you choose a type for them.")}
         </p>
       </div>
       <label className="mt-5 flex cursor-pointer items-start gap-3">
@@ -116,7 +116,7 @@ export function GeneralCard({ settings, save }: { settings: Settings; save: Save
           }}
         />
         <span>
-          <span className="block text-[13px] font-medium">{t('Keep DummyDrop open')}</span>
+          <span className="block text-[13px] font-medium">{t('Keep FillWink open')}</span>
           <span className="block max-w-[560px] text-xs leading-relaxed text-muted">
             {t(
               'The toolbar icon and Alt+Shift+F open a window that stays open while you click around. Turn this off to use the popup, which closes when you click elsewhere.',
@@ -130,7 +130,7 @@ export function GeneralCard({ settings, save }: { settings: Settings; save: Save
         </p>
         <Segmented
           name="open-style"
-          label="Where DummyDrop opens when kept open"
+          label="Where FillWink opens when kept open"
           value={settings.openStyle}
           disabled={!settings.keepOpen}
           options={OPEN_STYLES}
@@ -248,6 +248,10 @@ export function EmailCard({ settings, save }: { settings: Settings; save: SaveFn
       setError('That domain is already in the list.');
       return;
     }
+    if (domains.length >= MAX_EMAIL_DOMAINS) {
+      setError(`You can have up to ${MAX_EMAIL_DOMAINS} domains. Remove one first.`);
+      return;
+    }
     save((s) => void s.emailDomains.push(d));
     setDraft('');
     setError(null);
@@ -354,7 +358,7 @@ export function PasswordCard({ settings, save }: { settings: Settings; save: Sav
     <Card
       id="password"
       title="Password rules"
-      description="Generated passwords are strong by default. If a field's own limits conflict, DummyDrop shortens to fit while keeping every enabled character type."
+      description="Generated passwords are strong by default. If a field's own limits conflict, FillWink shortens to fit while keeping every enabled character type."
     >
       <div className="grid gap-5 sm:grid-cols-[160px_1fr]">
         <Field label="Length" error={lengthError} hint="4 to 128 characters">

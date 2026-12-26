@@ -24,8 +24,8 @@ export function Notice({
     >
       <p className="m-0 min-w-0 flex-1 leading-snug">
         {whatsNew
-          ? t('DummyDrop was updated to {version}.', { version })
-          : t('Enjoying DummyDrop? A short review helps other testers find it.')}
+          ? t('FillWink was updated to {version}.', { version })
+          : t('Enjoying FillWink? A short review helps other testers find it.')}
       </p>
       <Button size="sm" variant="primary" onClick={onPrimary}>
         {whatsNew ? t("See what's new") : t('Leave a review')}

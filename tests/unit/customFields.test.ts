@@ -322,10 +322,11 @@ describe('import and export', () => {
       ).join(),
     ).toContain('at most 50');
     const r = parseImport(
-      JSON.stringify({ ...file, app: 'DummyDrop', schemaVersion: 1, sites: { 'a.com': { fp: 'custom:missing' } } }),
+      JSON.stringify({ ...file, app: 'FillWink', schemaVersion: 1, sites: { 'a.com': { fp: 'custom:missing' } } }),
       NOW,
     );
-    expect(r.ok).toBe(false);
+    // A choice of a field that no longer exists is dropped, not a reason to refuse the file.
+    expect(r.ok && r.data.warnings.join()).toContain('a field you have deleted');
   });
 
   it('replace swaps your fields for the file', () => {

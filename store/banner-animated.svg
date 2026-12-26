@@ -1,15 +1,14 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 200" width="720" height="200" role="img" aria-label="DummyDrop: fill only the fields you choose with realistic, valid dummy data">
-  <title>DummyDrop</title>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 200" width="720" height="200" role="img" aria-label="FillWink: fill only the fields you choose with realistic, valid dummy data">
+  <title>FillWink</title>
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#7676EB" />
-      <stop offset="1" stop-color="#4A4AC4" />
+    <linearGradient id="box" gradientUnits="userSpaceOnUse" x1="10" y1="16" x2="112" y2="112">
+      <stop offset="0" stop-color="#5B7CFF" />
+      <stop offset="1" stop-color="#3D45E0" />
     </linearGradient>
-    <linearGradient id="drop" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#FFFFFF" />
-      <stop offset="1" stop-color="#E4E4FF" />
+    <linearGradient id="tick" gradientUnits="userSpaceOnUse" x1="10" y1="16" x2="112" y2="112">
+      <stop offset="0" stop-color="#25D9B8" />
+      <stop offset="1" stop-color="#0FAE96" />
     </linearGradient>
-    <clipPath id="clip"><rect width="128" height="128" rx="28" /></clipPath>
   </defs>
   <style>
     .title { fill: #15161a; font: 700 60px -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; letter-spacing: -1.5px; }
@@ -23,34 +22,25 @@
       .chip-text { fill: #aeaefb; }
     }
 
-    .drop { transform-box: fill-box; transform-origin: 50% 100%; animation: drop 4.6s infinite both; }
-    .fill { transform-box: fill-box; transform-origin: 0% 50%; animation: fill 4.6s infinite both; }
-    .ripple { transform-box: fill-box; transform-origin: 50% 50%; opacity: 0; animation: ripple 4.6s infinite both; }
+    .tick1, .tick2 { stroke-dasharray: 1; }
+    .tick1 { animation: tick1 4.6s infinite both; }
+    .tick2 { animation: tick2 4.6s infinite both; }
     .rise { animation: rise 0.9s 0.15s both cubic-bezier(0.2, 0.7, 0.2, 1); }
     @media (prefers-reduced-motion: reduce) {
-      .drop, .fill, .ripple, .rise { animation: none !important; }
+      .tick1, .tick2, .rise { animation: none !important; }
     }
 
-    @keyframes drop {
-      0% { transform: translateY(-72px) scale(0.92, 1.08); opacity: 0; animation-timing-function: ease-out; }
-      4% { transform: translateY(-62px) scale(0.92, 1.08); opacity: 1; animation-timing-function: cubic-bezier(0.55, 0.05, 0.9, 0.45); }
-      16% { transform: translateY(0) scale(0.94, 1.06); animation-timing-function: ease-out; }
-      19% { transform: translateY(0) scale(1.1, 0.88); animation-timing-function: ease-out; }
-      24% { transform: translateY(0) scale(0.97, 1.03); animation-timing-function: ease-in-out; }
-      28%, 80% { transform: translateY(0) scale(1, 1); opacity: 1; }
-      90%, 94% { transform: translateY(4px) scale(0.9, 0.9); opacity: 0; }
-      100% { transform: translateY(-72px) scale(0.92, 1.08); opacity: 0; }
+    @keyframes tick1 {
+      0%, 3% { stroke-dashoffset: 1; opacity: 0; }
+      4% { stroke-dashoffset: 0.98; opacity: 1; animation-timing-function: cubic-bezier(0.4, 0, 0.3, 1); }
+      15%, 88% { stroke-dashoffset: 0; opacity: 1; }
+      95%, 100% { stroke-dashoffset: 0; opacity: 0; }
     }
-    @keyframes fill {
-      0%, 17% { transform: scaleX(0); opacity: 0; }
-      19% { opacity: 1; animation-timing-function: cubic-bezier(0.2, 0.7, 0.2, 1); }
-      32%, 80% { transform: scaleX(1); opacity: 1; }
-      90%, 100% { transform: scaleX(0.4); opacity: 0; }
-    }
-    @keyframes ripple {
-      0%, 15% { transform: scale(0.35); opacity: 0; }
-      16.5% { transform: scale(0.4); opacity: 0.85; animation-timing-function: ease-out; }
-      34%, 100% { transform: scale(2.7); opacity: 0; }
+    @keyframes tick2 {
+      0%, 14% { stroke-dashoffset: 1; opacity: 0; }
+      15% { stroke-dashoffset: 0.98; opacity: 1; animation-timing-function: cubic-bezier(0.3, 0, 0.2, 1); }
+      28%, 88% { stroke-dashoffset: 0; opacity: 1; }
+      95%, 100% { stroke-dashoffset: 0; opacity: 0; }
     }
     @keyframes rise {
       from { opacity: 0; transform: translateY(10px); }
@@ -59,20 +49,12 @@
   </style>
 
   <g transform="translate(36 36) scale(1.0)">
-    <g clip-path="url(#clip)">
-      <rect width="128" height="128" fill="url(#bg)" />
-      <rect x="26" y="88" width="76" height="14" rx="7" fill="#FFFFFF" fill-opacity="0.28" />
-      <rect class="fill" x="32" y="92.5" width="48" height="5" rx="2.5" fill="#FFFFFF" fill-opacity="0.9" />
-      <circle class="ripple" cx="64" cy="91" r="14" fill="none" stroke="#FFFFFF" stroke-width="2.5" />
-      <g class="drop">
-        <path d="M64 20c15.5 18 26 31 26 45a26 26 0 0 1-52 0c0-14 10.5-27 26-45Z" fill="url(#drop)" />
-        <path d="M52 66a12 12 0 0 0 8 11.5" fill="none" stroke="#6C6CE0" stroke-width="4" stroke-linecap="round" stroke-opacity="0.55" />
-      </g>
-    </g>
+    <path class="tick1" pathLength="1" d="M80 23H33a18 18 0 0 0-18 18v46a18 18 0 0 0 18 18h54a18 18 0 0 0 18-18V74" fill="none" stroke="url(#box)" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" />
+    <path class="tick2" pathLength="1" d="m43 60 20 20 51-56" fill="none" stroke="url(#tick)" stroke-width="17" stroke-linecap="round" stroke-linejoin="round" />
   </g>
 
   <g class="rise">
-    <text class="title" x="196" y="96">DummyDrop</text>
+    <text class="title" x="196" y="96">FillWink</text>
     <text class="tag" x="198" y="130">Fill only the fields you choose with realistic, valid dummy data.</text>
     <g transform="translate(198 148)">
       <rect class="chip" width="86" height="26" rx="13" /><text class="chip-text" x="43" y="18" text-anchor="middle">Offline</text>

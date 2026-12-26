@@ -1,13 +1,13 @@
 import { t } from '../../i18n';
 import { useCallback, useEffect, useState } from 'react';
-import { describeGrants, parseSiteInput, sitePattern, type GrantedSite } from '../../core/app';
+import { describeGrants, parseSiteInput, sitePatterns, type GrantedSite } from '../../core/app';
 import { XIcon } from '../../ui/icons';
 import { Card, Chip, Field, TextInput } from '../../ui/form';
 import { Button, IconButton } from '../../ui/primitives';
 import type { OptionsEnv } from '../env';
 
 /**
- * Sites where DummyDrop stays active without clicking its icon each time (optional host access,
+ * Sites where FillWink stays active without clicking its icon each time (optional host access,
  * granted per site). Nothing here is granted at install; every row was added by the user.
  */
 export function AccessCard({ env }: { env: OptionsEnv }) {
@@ -35,7 +35,7 @@ export function AccessCard({ env }: { env: OptionsEnv }) {
     }
     // Started directly from the submit (a user gesture), as the browser requires.
     void env.siteAccess
-      .request([sitePattern(parsed.host)])
+      .request(sitePatterns(parsed.host))
       .then((granted) => {
         if (granted) {
           setDraft('');
@@ -55,7 +55,7 @@ export function AccessCard({ env }: { env: OptionsEnv }) {
     <Card
       id="access"
       title="Always-on sites"
-      description="The browser lets DummyDrop into a page only after you click its icon. For sites you use a lot, you can let it stay active there, so the side panel keeps working across tabs and links without another click. You grant each site yourself and can remove it any time."
+      description="The browser lets FillWink into a page only after you click its icon. For sites you use a lot, you can let it stay active there, so the side panel keeps working across tabs and links without another click. You grant each site yourself and can remove it any time."
     >
       {grants === null ? (
         <p className="m-0 text-xs text-muted">{t('Loading…')}</p>
@@ -90,7 +90,7 @@ export function AccessCard({ env }: { env: OptionsEnv }) {
           add();
         }}
       >
-        <Field label="Keep DummyDrop active on" error={error}>
+        <Field label="Keep FillWink active on" error={error}>
           {(p) => (
             <TextInput
               {...p}

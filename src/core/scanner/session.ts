@@ -26,6 +26,8 @@ export class FrameSession {
   private readonly highlighter: Highlighter;
   private readonly engine: FillEngine;
   private ports = new Set<PortLike>();
+  /** Shared by every one-field fill on this page load, so those fields agree with each other. */
+  private readonly pageSeed = crypto.getRandomValues(new Uint32Array(1))[0] as number;
   private hoverId: string | null = null;
   private hoverRaf = 0;
   private readonly connectHandler = (port: PortLike): void => this.accept(port);
@@ -73,6 +75,9 @@ export class FrameSession {
         const restored = this.engine.undoLast();
         port.postMessage({ t: 'undo-result', requestId: msg.requestId, restored });
         port.postMessage(this.fieldsMessage());
+      } else if (msg.t === 'focused') {
+        const id = this.scanner.focusedId();
+        port.postMessage({ t: 'focused-result', requestId: msg.requestId, id, seed: this.pageSeed });
       } else if (msg.t === 'captureValues') {
         port.postMessage({ t: 'captured', requestId: msg.requestId, ...this.captureValues() });
       }

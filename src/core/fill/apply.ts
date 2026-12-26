@@ -205,6 +205,8 @@ export function restore(snap: Snapshot): boolean {
       Array.from(el.options).forEach((o, i) => {
         o.selected = snap.prev[i] ?? false;
       });
+      // Nothing was selected before: without this the browser keeps an option selected.
+      if (!el.multiple && !snap.prev.includes(true)) el.selectedIndex = -1;
       inputEvent(el, null, 'historyUndo');
       changeEvent(el);
       blurEl(el);

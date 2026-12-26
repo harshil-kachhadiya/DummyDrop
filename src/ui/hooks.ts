@@ -23,17 +23,22 @@ export function useSettings(store: SettingsStore) {
   }, [store]);
   /**
    * Apply a change. The screen updates immediately (so a checkbox never looks unresponsive while
-   * the storage write is in flight); the stored result then confirms or corrects it.
+   * the storage write is in flight); the stored result then confirms or corrects it. Resolves to what was stored, or
+   * to null when it could not be saved (the screen then goes back to what is stored).
    */
   const update = useCallback(
-    (mutate: (draft: Settings) => void) => {
+    (mutate: (draft: Settings) => void): Promise<Settings | null> => {
       setSettings((prev) => {
         if (!prev) return prev;
         const draft = structuredClone(prev);
         mutate(draft);
         return normalizeSettings(draft);
       });
-      return store.update(mutate);
+      return store.update(mutate).catch(async () => {
+        const stored = await store.load().catch(() => null);
+        if (stored) setSettings(stored);
+        return null;
+      });
     },
     [store],
   );

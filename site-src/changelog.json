@@ -1,10 +1,27 @@
 [
   {
+    "version": "1.8.0",
+    "date": "2026-12-26",
+    "summary": "New name, new shortcuts, and a long list of fixes.",
+    "items": [
+      "DummyDrop is now FillWink, with a new logo. Your settings, profiles and backups carry over.",
+      "New shortcuts: Alt+A fills every field on the page, and Alt+Z fills only the field the cursor is in. The fields you fill one by one belong to the same made-up person. Filling the next empty field is now Alt+N, because Chrome does not accept the old Alt+Shift+N.",
+      "Better at recognising fields: birth dates split into day, month and year, country codes, appointments, gender and title lists, and names such as email1. Hidden trap fields meant for robots are left alone.",
+      "Values fit more fields: numbers follow the field's minimum, maximum and step, age agrees with the date of birth, week pickers work, and both password boxes always get the same password.",
+      "What you record on one site is filled only on that site. Values recorded with an earlier version stay in your profile, but need recording again to be filled.",
+      "Recording saves into the profile that was active when you started, and tells you when something could not be kept.",
+      "Every backup FillWink writes can be imported again, also after you change country or delete one of your own fields.",
+      "A field set to Skip stays empty, sites with and without www both work, and you are told when a setting could not be saved.",
+      "The floating window stays usable while a page shows a dialog. Local files work once you allow file access in the browser's extension settings.",
+      "Pages with hundreds of fields are scanned and filled much faster."
+    ]
+  },
+  {
     "version": "1.7.0",
     "date": "2026-11-13",
     "summary": "69 new field types with real, fixed formats.",
     "items": [
-      "DummyDrop now fills 100 kinds of data. New: Indian IDs (driving licence, voter ID, passport, TAN, CIN, Udyam, UPI ID, MICR, vehicle registration, UAN, ESIC, landline with STD code, DIN, ABHA, PNR), person details (middle name, salutation, gender, marital status, father's and mother's name, nationality, blood group), contact handles (alternate email and phone, WhatsApp, LinkedIn, X, Telegram), address parts (landmark, district, latitude, longitude, flat number, locality), work and study (department, employee number, salary, experience, qualification, college, graduation year, roll number, marks, skills), payment references (cardholder, bank, branch, IBAN, SWIFT, invoice number, UTR), PIN, security answer, referral codes, future, past and appointment dates, and technical values (quantity, rating, percentage, subject, UUID, IP, MAC, IMEI, ISBN, a test US SSN).",
+      "FillWink now fills 100 kinds of data. New: Indian IDs (driving licence, voter ID, passport, TAN, CIN, Udyam, UPI ID, MICR, vehicle registration, UAN, ESIC, landline with STD code, DIN, ABHA, PNR), person details (middle name, salutation, gender, marital status, father's and mother's name, nationality, blood group), contact handles (alternate email and phone, WhatsApp, LinkedIn, X, Telegram), address parts (landmark, district, latitude, longitude, flat number, locality), work and study (department, employee number, salary, experience, qualification, college, graduation year, roll number, marks, skills), payment references (cardholder, bank, branch, IBAN, SWIFT, invoice number, UTR), PIN, security answer, referral codes, future, past and appointment dates, and technical values (quantity, rating, percentage, subject, UUID, IP, MAC, IMEI, ISBN, a test US SSN).",
       "Each value has the real format, and the check digits are correct where the format has them (IBAN, IMEI, ISBN, Aadhaar, GSTIN). They are made up, so none belongs to a real person; the SSN comes from the 900 to 999 range that is never issued.",
       "Values are written the way each field wants: a licence number without its space when the field is 15 characters, a date picker gets a date inside its limits, a latitude gets as many decimals as the step allows.",
       "Types are grouped (Person, Contact, Address, Work and education, Payment and banking, Indian IDs, Account and security, Dates and times, Technical) in the type menu and in Settings, and all are available in Hindi.",
@@ -26,7 +43,7 @@
   {
     "version": "1.5.0",
     "date": "2026-11-11",
-    "summary": "DummyDrop now speaks Hindi.",
+    "summary": "FillWink now speaks Hindi.",
     "items": [
       "Choose English or Hindi (हिन्दी) in Settings, General, Language. The default follows your browser's language.",
       "Every screen is translated: the popup, side panel and floating window, results and error messages, onboarding, and all of Settings. The words on the web page you are filling are never changed.",
@@ -39,7 +56,7 @@
     "date": "2026-11-11",
     "summary": "Recording now fills in the profile for you.",
     "items": [
-      "When you stop recording, each recorded value is also added to the profile's own fields (First name, Email, Phone and so on) wherever DummyDrop recognised the field and the value is valid.",
+      "When you stop recording, each recorded value is also added to the profile's own fields (First name, Email, Phone and so on) wherever FillWink recognised the field and the value is valid.",
       "The profile page lists every recorded key and value pair, and you can remove them one at a time or clear them all."
     ]
   },
@@ -50,24 +67,24 @@
     "items": [
       "Record never reads or saves passwords, card numbers, expiry dates, security codes, one-time codes or sign-in fields, and tells you how many it left out.",
       "Checkboxes are no longer recorded (their meaning decides how they are filled, so a recorded value was only noise).",
-      "Record asks you to keep DummyDrop open (side panel or floating window), because the popup closes when you click the page.",
+      "Record asks you to keep FillWink open (side panel or floating window), because the popup closes when you click the page.",
       "Settings show how many recorded values each profile holds, with a button to clear them."
     ]
   },
   {
     "version": "1.4.0",
     "date": "2026-10-18",
-    "summary": "New helpers for finishing real sign-up flows, and DummyDrop now learns from your choices.",
+    "summary": "New helpers for finishing real sign-up flows, and FillWink now learns from your choices.",
     "items": [
       "Fill again with a new identity: a dice button next to Undo repeats your last fill with fresh data.",
       "Fill the next empty field with one shortcut (Alt+Shift+N), so you can walk through a form with the keyboard.",
       "Use your own inbox: turn on the +alias option and generated emails become you+name123@your-domain, so verification emails reach you.",
-      "Verification code helper: paste the code you received once and DummyDrop fills one field, or one character per box.",
+      "Verification code helper: paste the code you received once and FillWink fills one field, or one character per box.",
       "Learns field wording across sites: after you set the same type for the same label on two sites, other sites with that label are recognised automatically.",
-      "This What’s new notice, and a one-time, gentle review prompt after you have used DummyDrop ten times.",
+      "This What’s new notice, and a one-time, gentle review prompt after you have used FillWink ten times.",
       "The two keyboard shortcuts now leave card fields alone until you have accepted the one-time card warning.",
       "Record mode: fill a page in yourself, press Stop recording, and your active profile saves the ordinary fields (never passwords, card details or one-time codes) to fill back next time. Use it with the side panel or floating window.",
-      "A field DummyDrop cannot identify is now filled with a plausible value that fits its limits instead of being skipped. You can switch this back to “skip” in the settings."
+      "A field FillWink cannot identify is now filled with a plausible value that fits its limits instead of being skipped. You can switch this back to “skip” in the settings."
     ]
   },
   {

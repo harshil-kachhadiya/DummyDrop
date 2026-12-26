@@ -111,7 +111,7 @@ describe('applying it', () => {
   const UNSURE = `<label for="s">Staff ref</label><input id="s" name="zzz_unknown_77">`;
   const learned: Learned = { 'staff ref': { city: ['a.com', 'b.com'] } };
 
-  it('settles a field DummyDrop was unsure about', () => {
+  it('settles a field FillWink was unsure about', () => {
     const fields = track(UNSURE);
     expect(learnedFor(fields[0]!, learned)).toBe('city');
     expect(resolveChoices(fields, undefined, [], learned)?.[fields[0]!.field.fingerprint]).toBe('city');

@@ -20,7 +20,7 @@ describe('AnimatedLogo', () => {
     }
   });
 
-  it('gives every instance its own gradient and clip ids so several can share a page', () => {
+  it('gives every instance its own gradient ids so several can share a page', () => {
     const { container } = render(
       <>
         <AnimatedLogo />
@@ -28,11 +28,11 @@ describe('AnimatedLogo', () => {
       </>,
     );
     const ids = Array.from(container.querySelectorAll('[id]')).map((e) => e.id);
-    expect(ids).toHaveLength(6);
-    expect(new Set(ids).size).toBe(6);
+    expect(ids).toHaveLength(4);
+    expect(new Set(ids).size).toBe(4);
     // Every url(#...) reference resolves to an id in the document.
-    for (const el of container.querySelectorAll('[fill^="url(#"], [clip-path^="url(#"]')) {
-      const ref = /url\(#([^)]+)\)/.exec(el.getAttribute('fill') ?? el.getAttribute('clip-path') ?? '')?.[1];
+    for (const el of container.querySelectorAll('[stroke^="url(#"]')) {
+      const ref = /url\(#([^)]+)\)/.exec(el.getAttribute('stroke') ?? '')?.[1];
       expect(container.querySelector(`#${CSS.escape(ref as string)}`)).not.toBeNull();
     }
   });

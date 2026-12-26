@@ -54,7 +54,8 @@ export function isFillable(el: Control, checkLayout: boolean): boolean {
   } else if (tag !== 'TEXTAREA' && tag !== 'SELECT') {
     if (!isContentEditableHost(el)) return false;
   }
-  if ((el as HTMLInputElement).disabled || (el as HTMLInputElement).readOnly) return false;
+  // `:disabled` also covers controls inside a disabled <fieldset>, whose own `disabled` stays false.
+  if (el.matches(':disabled') || (el as HTMLInputElement).readOnly) return false;
   if (el.getAttribute('aria-disabled') === 'true' || el.getAttribute('aria-hidden') === 'true') return false;
   return isVisible(el, checkLayout);
 }
@@ -64,8 +65,15 @@ export function isVisible(el: Element, checkLayout: boolean): boolean {
   if (!view) return false;
   // Walk up through shadow boundaries checking hidden/display/visibility.
   let node: Element | null = el;
+  // How far everything around the control is scrolled: what is scrolled out of view is still on the page.
+  let scrolledX = 0;
+  let scrolledY = 0;
   while (node) {
     if (node.hasAttribute('hidden')) return false;
+    if (checkLayout && node !== el) {
+      scrolledX += node.scrollLeft;
+      scrolledY += node.scrollTop;
+    }
     const cs = view.getComputedStyle(node);
     if (cs.display === 'none') return false;
     if (node === el && (cs.visibility === 'hidden' || cs.visibility === 'collapse')) return false;
@@ -85,7 +93,7 @@ export function isVisible(el: Element, checkLayout: boolean): boolean {
     // Custom-styled checkboxes/radios are often visually hidden; keep them if labelled.
     return (type === 'checkbox' || type === 'radio') && labelElements(el).length > 0;
   }
-  if (rect.right < 0 || rect.bottom < 0) return false;
+  if (rect.right + scrolledX < 0 || rect.bottom + scrolledY < 0) return false;
   return true;
 }
 
@@ -158,13 +166,24 @@ export function readConstraints(el: Control): Constraints {
   return c;
 }
 
-const PLACEHOLDER_OPTION = /^(select|choose|pick|please|--|—|\.\.\.|none|n\/a)/i;
+const PLACEHOLDER_OPTION = /^(select|choose|pick|please|none|n\/a)\b/i;
+/** A first option such as "Month" that only names the list below it. */
+const LIST_NAME_OPTION = /^(day|month|year|dd|mm|yy|yyyy|hour|minute|date)s?$/i;
+
+function isPlaceholderOption(o: HTMLOptionElement, i: number, label: string, next: string | undefined): boolean {
+  if (o.disabled || o.value === '') return true;
+  // "- Select -", "[Select]", "== Choose ==" and rows of dashes.
+  const words = label.replace(/^[^\p{L}\p{N}+]+/u, '');
+  if (/^[\s\-–—_=.*•]+$/.test(label)) return true;
+  if (i !== 0) return false;
+  return PLACEHOLDER_OPTION.test(words) || (LIST_NAME_OPTION.test(words) && /^(\d|jan)/i.test(next ?? ''));
+}
 
 export function readSelectOptions(select: HTMLSelectElement): FieldOption[] {
-  return Array.from(select.options).map((o, i) => {
+  const all = Array.from(select.options);
+  return all.map((o, i) => {
     const label = clean(o.textContent, 80);
-    const placeholder =
-      o.disabled || o.value === '' || (i === 0 && PLACEHOLDER_OPTION.test(label.trim())) || /^-+$/.test(label);
+    const placeholder = isPlaceholderOption(o, i, label, all[i + 1]?.textContent?.trim());
     return { value: o.value, label, ...(placeholder ? { placeholder: true } : {}) };
   });
 }

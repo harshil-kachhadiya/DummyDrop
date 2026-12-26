@@ -22,6 +22,8 @@ export interface FillRequest {
   items: FillItem[];
   /** QA testing: write test values meant to find bugs, or 'clear' to empty the fields. */
   qa?: QaMode | 'clear';
+  /** Return the cursor to the field it was in before the fill. */
+  keepFocus?: boolean;
 }
 
 export interface FillResult {

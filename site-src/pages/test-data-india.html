@@ -1,14 +1,14 @@
-<!--meta {"title": "Indian Test Data: Aadhaar-style, PAN, GSTIN, IFSC", "description": "The formats and checksums Indian form fields expect, and how DummyDrop generates valid-looking Aadhaar-style, PAN, GSTIN, IFSC, mobile and pincode test data.", "type": "article", "parent": "guides", "crumb": "Indian test data", "headline": "Indian test data for forms: Aadhaar-style, PAN-style, GSTIN, IFSC, mobile and pincode"} -->
+<!--meta {"title": "Indian Test Data: Aadhaar-style, PAN, GSTIN, IFSC", "description": "The formats and checksums Indian form fields expect, and how FillWink generates valid-looking Aadhaar-style, PAN, GSTIN, IFSC, mobile and pincode test data.", "type": "article", "parent": "guides", "crumb": "Indian test data", "headline": "Indian test data for forms: Aadhaar-style, PAN-style, GSTIN, IFSC, mobile and pincode"} -->
 <div class="page-head">
   <div class="wrap">
     <p class="eyebrow">Guide</p>
     <h1>Indian test data for forms: Aadhaar-style, PAN-style, GSTIN, IFSC, mobile and pincode</h1>
     <p class="lead">
       Forms built for India validate more than length: a 12-digit ID has a checksum, a tax number has a structure, a
-      bank code follows a pattern. Here is what each field expects, and how DummyDrop produces data that passes those
+      bank code follows a pattern. Here is what each field expects, and how FillWink produces data that passes those
       checks without belonging to anyone.
     </p>
-    <p class="updated">Updated {{updatedLong}} &middot; DummyDrop version {{version}}</p>
+    <p class="updated">Updated {{updatedLong}} &middot; FillWink version {{version}}</p>
   </div>
 </div>
 
@@ -19,7 +19,7 @@
       <li><a href="#why">Why format matters</a></li>
       <li><a href="#formats">What each field expects</a></li>
       <li><a href="#consistency">Consistent addresses</a></li>
-      <li><a href="#use">Using it in DummyDrop</a></li>
+      <li><a href="#use">Using it in FillWink</a></li>
       <li><a href="#responsible">Use it responsibly</a></li>
     </ol>
   </nav>
@@ -34,14 +34,14 @@
       generated rather than issued, it identifies no one.
     </p>
 
-    <h2 id="formats">What each field expects, and what DummyDrop generates</h2>
+    <h2 id="formats">What each field expects, and what FillWink generates</h2>
     <div class="table-wrap" role="region" aria-label="Indian field formats" tabindex="0">
       <table>
         <thead>
           <tr>
             <th scope="col">Field</th>
             <th scope="col">Rule</th>
-            <th scope="col">What DummyDrop generates</th>
+            <th scope="col">What FillWink generates</th>
           </tr>
         </thead>
         <tbody>
@@ -101,14 +101,14 @@
     <p>
       Within one fill, the city, state and pincode agree, and the state code inside a generated GSTIN follows the same
       city. The name, username, email and phone all belong to the same made-up person, so a form that cross-checks them
-      does not trip over a mismatch. India is DummyDrop's default country; the others are {{localeList}}.
+      does not trip over a mismatch. India is FillWink's default country; the others are {{localeList}}.
     </p>
 
-    <h2 id="use">Using it in DummyDrop</h2>
+    <h2 id="use">Using it in FillWink</h2>
     <ol>
       <li>Leave the country on <em>India</em> in <a href="how-it-works.html#settings">Settings</a>.</li>
       <li>
-        Open DummyDrop on the form. The ID fields are detected from labels such as Aadhaar, PAN, GSTIN, IFSC and account
+        Open FillWink on the form. The ID fields are detected from labels such as Aadhaar, PAN, GSTIN, IFSC and account
         number, including common spellings and Hinglish.
       </li>
       <li>Press <em>Fill selected</em>. Any field whose limits cannot take a valid value is skipped with a reason.</li>

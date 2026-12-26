@@ -29,7 +29,7 @@ test.describe('popup states', () => {
       }),
     );
     const popup = await popupFor(await open('/index.html'));
-    await expect(popup.getByText('DummyDrop is off for localhost')).toBeVisible();
+    await expect(popup.getByText('FillWink is off for localhost')).toBeVisible();
     await popup.getByRole('button', { name: 'Allow on this site' }).click();
     await expect(popup.getByTestId('field-row').first()).toBeVisible();
   });
@@ -116,18 +116,19 @@ test.describe('theme, motion and accessibility', () => {
     popupFor,
   }) => {
     const popup = await popupFor(await open('/index.html'));
-    const drop = popup.locator('header .dd-logo .drop');
-    await expect(drop).toHaveCount(1);
-    expect(await drop.evaluate((el) => getComputedStyle(el).animationName)).toBe('dd-drop-once');
-    // Once it has played it comes to rest fully visible (the finished logo).
-    await expect.poll(() => drop.evaluate((el) => getComputedStyle(el).opacity), { timeout: 4000 }).toBe('1');
+    const tick = popup.locator('header .dd-logo .tick2');
+    await expect(tick).toHaveCount(1);
+    expect(await tick.evaluate((el) => getComputedStyle(el).animationName)).toBe('dd-tick');
+    // Once it has played it comes to rest fully drawn (the finished logo).
+    await expect.poll(() => tick.evaluate((el) => getComputedStyle(el).opacity), { timeout: 4000 }).toBe('1');
+    await expect.poll(() => tick.evaluate((el) => parseFloat(getComputedStyle(el).strokeDashoffset))).toBe(0);
     await popup.emulateMedia({ reducedMotion: 'reduce' });
-    for (const part of ['.drop', '.fill', '.ripple']) {
+    for (const part of ['.tick1', '.tick2']) {
       expect(await popup.locator(`header .dd-logo ${part}`).evaluate((el) => getComputedStyle(el).animationName)).toBe(
         'none',
       );
     }
-    expect(await drop.evaluate((el) => getComputedStyle(el).opacity)).toBe('1');
+    expect(await tick.evaluate((el) => getComputedStyle(el).opacity)).toBe('1');
   });
 
   test('reduced motion turns animations and transitions off', async ({ open, popupFor }) => {

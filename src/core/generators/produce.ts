@@ -1,5 +1,6 @@
 import { FIELD_LABELS } from '../fieldTypes';
 import { EXTRA_FIELDS } from '../extraFields';
+import { DATE_TYPES, NUMERIC_TYPES, type ValuePart } from '../fieldKinds';
 import type { Constraints, FieldType } from '../types';
 import {
   formatDate,
@@ -22,7 +23,8 @@ import {
 } from './identity';
 import { EXTRA_VARIANTS } from './extras';
 import { LOCALES } from './locales';
-import { compilePattern, synthesizeFromPattern } from './pattern';
+import { compilePattern, isSlowPattern, synthesizeFromPattern } from './pattern';
+import { COUNTRY_CODES, stateCode } from './regions';
 import { hashSeed, Rng } from './rng';
 
 /** What the filler knows about a concrete form control. */
@@ -36,6 +38,12 @@ export interface FieldSpec {
   dateFormat?: DateFormat;
   /** The time form a text field says it wants (24-hour or 12-hour). */
   timeFormat?: TimeFormat;
+  /** The control holds one piece of the value: a day, month or year, or a country's code. */
+  part?: ValuePart;
+  /** An expiry field that wants MM/YYYY. */
+  longYear?: boolean;
+  /** The highest grade, for a CGPA or GPA field. */
+  gradeMax?: number;
 }
 
 /** A spec for one of the built-in types. */
@@ -45,6 +53,8 @@ export interface ProduceContext {
   identity: Identity;
   rng: Rng;
   opts: GeneratorOptions;
+  /** One password that suits every password box of the page, so a password and its confirmation agree. */
+  password?: string;
 }
 
 export type ProduceResult = { ok: true; value: string } | { ok: false; reason: string };
@@ -66,6 +76,9 @@ const TRUNCATABLE = new Set<FieldType>([
   'lastName',
   'unknown',
 ]);
+
+/** Two or three letters of these mean a code ("GA", "IND"), so they are never cut that short. */
+const CODED = new Set<FieldType>(['state', 'country']);
 
 /** Types that are never synthesized from a bare `pattern` (structure or checksum matters). */
 const NO_SYNTHESIS = new Set<FieldType>([
@@ -90,27 +103,6 @@ const NO_SYNTHESIS = new Set<FieldType>([
   'upi',
   'uuid',
   'ip',
-]);
-
-const NUMERIC_TYPES = new Set<FieldType>([
-  'age',
-  'pincode',
-  'phone',
-  'otp',
-  'cvv',
-  'cardNumber',
-  'aadhaar',
-  'bankAccount',
-  'pin',
-  'quantity',
-  'rating',
-  'percentage',
-  'salary',
-  'experience',
-  'gradYear',
-  'marks',
-  'latitude',
-  'longitude',
 ]);
 
 /** Dates measured from today: how many days away they are, at the nearest and the furthest. */
@@ -177,6 +169,7 @@ function candidates(
   c: Constraints,
   dateFormat?: DateFormat,
   timeFormat?: TimeFormat,
+  longYear = false,
 ): string[] {
   const { identity: id, rng, opts } = ctx;
   const locale = LOCALES[id.locale];
@@ -198,9 +191,10 @@ function candidates(
     }
     case 'cardExpiry': {
       const { month, year } = id.expiry;
+      const short = `${pad2(month)}/${pad2(year % 100)}`;
+      const long = `${pad2(month)}/${year}`;
       return [
-        `${pad2(month)}/${pad2(year % 100)}`,
-        `${pad2(month)}/${year}`,
+        ...(longYear ? [long, short] : [short, long]),
         `${pad2(month)}${pad2(year % 100)}`,
         `${pad2(month)} / ${pad2(year % 100)}`,
         `${year}-${pad2(month)}`,
@@ -244,17 +238,33 @@ function candidates(
       const min = Math.max(c.minLength ?? 0, 9);
       const max = Math.min(c.maxLength ?? 18, 18);
       if (min > max) return [];
-      const lo = Math.min(Math.max(min, 11), max);
-      return [rng.digits(rng.int(lo, Math.max(lo, Math.min(max, 16))), true)];
+      // The person's own number, so "confirm account number" gets the same one.
+      const base = v('bankAccount');
+      const len = Math.min(Math.max(base.length, min), max);
+      return [len === base.length ? base : new Rng(hashSeed(base) + len).digits(len, true)];
     }
     case 'longText': {
       const min = c.minLength ?? 0;
+      // A page with its own pattern wants something short and plain, not paragraphs with punctuation.
+      if (c.pattern !== undefined) return [generateShortText(rng, Math.max(min, 8)), generateWord(rng)];
       return [generateLorem(rng, Math.max(220, min + 20))];
     }
     case 'unknown': {
       // No detected type: a short, readable placeholder sized to the field's own limits.
       const min = c.minLength ?? 0;
-      return [generateShortText(rng, Math.max(min, 8)), generateWord(rng), generateLorem(rng, Math.max(min + 20, 40))];
+      return [
+        generateShortText(rng, Math.max(min, 8)),
+        generateWord(rng),
+        ...(c.pattern !== undefined ? [] : [generateLorem(rng, Math.max(min + 20, 40))]),
+      ];
+    }
+    case 'state': {
+      const code = stateCode(v('state'));
+      return [v('state'), ...(code ? [code] : [])];
+    }
+    case 'country': {
+      const codes = COUNTRY_CODES[id.locale];
+      return [v('country'), codes.alpha3, codes.alpha2];
     }
     default: {
       const s = v(type);
@@ -267,8 +277,52 @@ function candidates(
 function fits(value: string, c: Constraints, re: RegExp | null): boolean {
   if (c.maxLength !== undefined && c.maxLength >= 0 && value.length > c.maxLength) return false;
   if (c.minLength !== undefined && value.length < c.minLength) return false;
-  if (c.pattern !== undefined && re && !re.test(value)) return false;
+  if (c.pattern !== undefined && re) {
+    // A pattern like ([a-z]+ ?)+ can take hours to refuse a long text, and would freeze the page.
+    if (value.length > 24 && isSlowPattern(c.pattern)) return false;
+    if (!re.test(value)) return false;
+  }
   return true;
+}
+
+/** The forms of one piece of a date (or a code) to try: "07", "7", "July"... */
+function pieceForms(type: FieldType, part: ValuePart, id: Identity): string[] {
+  if (part === 'dial') return [LOCALES[id.locale].dialCode, LOCALES[id.locale].dialCode.slice(1)];
+  if (part === 'code') {
+    if (type === 'state') return [stateCode(id.values.state) ?? id.values.state.slice(0, 2).toUpperCase()];
+    return [COUNTRY_CODES[id.locale].alpha2, COUNTRY_CODES[id.locale].alpha3];
+  }
+  if (type === 'cardExpiry') return dateForms(part, { day: 1, month: id.expiry.month, year: id.expiry.year });
+  return dateForms(part, piecesOf(type === 'dob' ? id.dobISO : id.values[type as GeneratedType]));
+}
+
+interface DatePieces {
+  day: number;
+  month: number;
+  year: number;
+}
+
+const piecesOf = (iso: string): DatePieces => {
+  const [year, month, day] = iso.split('-').map(Number) as [number, number, number];
+  return { day, month, year };
+};
+
+const MONTHS = 'January February March April May June July August September October November December'.split(' ');
+
+function dateForms(part: ValuePart, d: DatePieces): string[] {
+  if (part === 'day') return [pad2(d.day), String(d.day)];
+  if (part === 'year') return [String(d.year), pad2(d.year % 100)];
+  const name = MONTHS[d.month - 1] as string;
+  return [pad2(d.month), String(d.month), name, name.slice(0, 3)];
+}
+
+/** The same piece of a date the user saved; the text as typed when it is not a date. */
+function customPieceForms(value: string, type: FieldType | 'custom', part: ValuePart, ctx: ProduceContext): string[] {
+  if (part !== 'day' && part !== 'month' && part !== 'year') return [value];
+  const iso = parseDateInput(value, ctx.opts.locale);
+  if (iso) return dateForms(part, piecesOf(iso));
+  const exp = type === 'cardExpiry' ? /^(\d{2})\s*\/?\s*(\d{2}|\d{4})$/.exec(value.trim()) : null;
+  return exp ? dateForms(part, { day: 1, month: Number(exp[1]), year: 2000 + (Number(exp[2]) % 100) }) : [value];
 }
 
 // ---------- number inputs ----------
@@ -291,36 +345,101 @@ function isAligned(n: number, step: number, base: number): boolean {
   return Math.abs(q - Math.round(q)) < 1e-9;
 }
 
+/** The usual range of a type's value, for a field whose limits the person's own value doesn't fit. */
+function usualRange(type: FieldType | 'custom', now: number): [number, number] | null {
+  const year = new Date(now).getUTCFullYear();
+  switch (type) {
+    case 'unknown':
+      return [1, 100];
+    case 'age':
+      return [21, 55];
+    case 'quantity':
+      return [1, 10];
+    case 'rating':
+      return [1, 5];
+    case 'percentage':
+      return [1, 100];
+    case 'marks':
+      return [35, 95];
+    case 'experience':
+      return [0, 30];
+    case 'salary':
+      return [200_000, 2_500_000];
+    case 'gradYear':
+      return [year - 15, year];
+    default:
+      return null;
+  }
+}
+
+/**
+ * The part of the usual range [lo, hi] a field allows. When they don't meet, a range of the same width next to the
+ * limit the field does have, so "at least 500" gets 500 or a little more.
+ */
+function allowedRange(lo: number, hi: number, min?: number, max?: number): [number, number] {
+  const a = Math.max(lo, min ?? lo);
+  const b = Math.min(hi, max ?? hi);
+  if (a <= b) return [a, b];
+  return min !== undefined && min > hi
+    ? [min, Math.min(min + (hi - lo), max ?? Number.POSITIVE_INFINITY)]
+    : [Math.max((max as number) - (hi - lo), min ?? Number.NEGATIVE_INFINITY), max as number];
+}
+
 function produceNumber(spec: FieldSpec, ctx: ProduceContext, custom?: string): ProduceResult {
   const { constraints: c, type } = spec;
   const min = parseNum(c.min);
   const max = parseNum(c.max);
-  const step = parseNum(c.step) ?? 1;
+  const stated = parseNum(c.step);
+  // A step of zero or less is ignored by the browser.
+  const step = stated !== undefined && stated > 0 ? stated : 1;
   const base = min ?? 0;
+  const decimals = Math.max(decimalsOf(step), decimalsOf(base));
   const label = type === 'custom' ? 'Your value' : FIELD_LABELS[type];
+  const inRange = (n: number): boolean =>
+    (min === undefined || n >= min) &&
+    (max === undefined || n <= max) &&
+    (c.step === 'any' || isAligned(n, step, base));
 
-  let raw: string | undefined = custom;
-  if (raw === undefined) {
+  if (custom === undefined) {
     if (type === 'unknown' && !ctx.opts.fillUnknown) {
       return fail('Field type not recognised. Choose a type to fill it');
     }
-    if (type === 'unknown' || type === 'age') {
-      const lo = min ?? (type === 'age' ? 21 : 1);
-      const hi = max ?? Math.max(lo, type === 'age' ? 55 : lo + 99);
-      if (hi < lo) return fail('The number range on this field is empty');
-      const picked = pickAligned(ctx.rng, lo, hi, step, base);
-      if (picked === null) return fail("No value fits this field's min, max and step");
-      return { ok: true, value: picked.toFixed(decimalsOf(step)) };
+    if (min !== undefined && max !== undefined && min > max) return fail('The number range on this field is empty');
+    if (spec.part && type !== 'custom' && type !== 'unknown') {
+      const hit = pieceForms(type, spec.part, ctx.identity).find((v) => /^\d+$/.test(v) && inRange(Number(v)));
+      return hit === undefined ? fail("No value fits this field's min, max and step") : { ok: true, value: hit };
     }
-    if (type === 'custom' || !NUMERIC_TYPES.has(type))
+    if (type === 'custom' || (type !== 'unknown' && !NUMERIC_TYPES.has(type)))
       return fail(`A number field can't hold a ${label.toLowerCase()}`);
-    raw = candidates(type, ctx, c)[0];
+  }
+
+  let raw: string | undefined = custom;
+  if (raw === undefined) {
+    // The person's own value first, so an age agrees with the date of birth.
+    const own = type === 'unknown' || type === 'custom' || spec.gradeMax ? [] : candidates(type, ctx, c);
+    raw = own.find((v) => /^-?\d+(\.\d+)?$/.test(v)) ?? own[0];
+    // A coordinate is rounded to as many decimals as the field's step allows.
+    if (raw !== undefined && (type === 'latitude' || type === 'longitude') && c.step !== 'any') {
+      raw = Number(raw).toFixed(decimalsOf(step));
+    }
+    const usual: [number, number] | null = spec.gradeMax
+      ? [spec.gradeMax * 0.6, spec.gradeMax * 0.95]
+      : usualRange(type, ctx.opts.now);
+    if (usual && (raw === undefined || !inRange(Number(raw)))) {
+      const fine = spec.gradeMax && c.step === 'any' ? 0.1 : step;
+      const [wide, hi] = allowedRange(usual[0], usual[1], min, max);
+      // None of these goes below nothing on its own (only a field that asks for it does), and no percentage is over 100.
+      const lo = type !== 'unknown' && min === undefined && hi > 0 ? Math.max(wide, step) : wide;
+      if (type === 'percentage' && lo > 100) return fail("No value fits this field's min, max and step");
+      const picked =
+        pickAligned(ctx.rng, lo, hi, fine, base) ??
+        // The step is wider than the usual range: anywhere the field allows.
+        pickAligned(ctx.rng, min ?? lo - 10 * fine, max ?? hi + 10 * fine, fine, base);
+      if (picked === null) return fail("No value fits this field's min, max and step");
+      return { ok: true, value: picked.toFixed(Math.max(decimals, decimalsOf(fine))) };
+    }
   }
   if (raw === undefined || !/^-?\d+(\.\d+)?$/.test(raw)) return fail(`"${raw ?? ''}" is not a number`);
-  // A coordinate is rounded to as many decimals as the field's step allows (a whole number when there is no fine step).
-  if (custom === undefined && (type === 'latitude' || type === 'longitude') && c.step !== 'any') {
-    raw = Number(raw).toFixed(decimalsOf(step));
-  }
   const n = Number(raw);
   if (min !== undefined && n < min) return fail(`${label} is below this field's minimum (${min})`);
   if (max !== undefined && n > max) return fail(`${label} is above this field's maximum (${max})`);
@@ -340,13 +459,47 @@ function parseTimeOfDay(s: string | undefined): number | undefined {
 }
 const fmtTime = (mins: number): string => `${pad2(Math.floor(mins / 60))}:${pad2(mins % 60)}`;
 
-function pickTime(rng: Rng, c: Constraints): number | null {
-  const lo = parseTimeOfDay(c.min) ?? 9 * 60;
-  const hi = parseTimeOfDay(c.max) ?? Math.max(lo, 17 * 60);
-  const stepSec = parseNum(c.step) ?? 60;
-  const stepMin = Math.max(1, Math.round(stepSec / 60));
-  const base = parseTimeOfDay(c.min) ?? 0;
-  return pickAligned(rng, lo, hi, stepMin, base);
+const MINUTES_A_DAY = 24 * 60;
+
+/** Whole minutes between the times a step in seconds allows (a 90-second step meets a whole minute every 3). */
+function stepMinutes(step: string | undefined): number {
+  const seconds = parseNum(step);
+  if (seconds === undefined || seconds <= 0) return 1;
+  let s = Math.max(1, Math.round(seconds));
+  while (s % 60 !== 0) s += Math.max(1, Math.round(seconds));
+  return s / 60;
+}
+
+/** A time of day within the limits, in minutes. `base` is where the steps are counted from. */
+function pickTime(rng: Rng, c: Constraints, base = parseTimeOfDay(c.min) ?? 0): number | null {
+  const min = parseTimeOfDay(c.min);
+  const max = parseTimeOfDay(c.max);
+  // A range such as 22:00 to 06:00 runs past midnight: use the part before it.
+  const last = min !== undefined && max !== undefined && min > max ? MINUTES_A_DAY - 1 : max;
+  const step = stepMinutes(c.step);
+  const [lo, hi] = allowedRange(9 * 60, 17 * 60, min, last);
+  const from = base % step;
+  return (
+    pickAligned(rng, lo, Math.min(hi, MINUTES_A_DAY - 1), step, from) ??
+    pickAligned(rng, min ?? 0, last ?? MINUTES_A_DAY - 1, step, from)
+  );
+}
+
+/** ISO week ("2026-W05") of a day number. */
+function weekOfDay(day: number): string {
+  // The week belongs to the year its Thursday is in.
+  const thursday = day - ((day + 3) % 7) + 3;
+  const year = new Date(thursday * MS_DAY).getUTCFullYear();
+  const first = Math.floor(Date.UTC(year, 0, 1) / MS_DAY);
+  return `${year}-W${pad2(Math.floor((thursday - first) / 7) + 1)}`;
+}
+
+/** The Monday of an ISO week, as a day number. */
+function mondayOf(week: string | undefined): number | undefined {
+  const m = week ? /^(\d{4})-W(\d{2})$/.exec(week) : null;
+  if (!m) return undefined;
+  const jan4 = Math.floor(Date.UTC(Number(m[1]), 0, 4) / MS_DAY);
+  return jan4 - ((jan4 + 3) % 7) + (Number(m[2]) - 1) * 7;
 }
 
 /** Today's date (or the current time) for a date/time input, in the user's own time zone. */
@@ -357,9 +510,11 @@ function currentTemporal(kind: string, c: Constraints, now: number): ProduceResu
       ? localTime(now)
       : kind === 'month'
         ? date.slice(0, 7)
-        : kind === 'datetime-local'
-          ? `${date}T${localTime(now)}`
-          : date;
+        : kind === 'week'
+          ? weekOfDay(dayOf(date))
+          : kind === 'datetime-local'
+            ? `${date}T${localTime(now)}`
+            : date;
   return fitsTemporal(kind, value, c)
     ? { ok: true, value }
     : fail(
@@ -393,21 +548,25 @@ function timeTemporal(
     return t === null ? fail("No time fits this field's min, max and step") : { ok: true, value: fmtTime(t) };
   }
   // datetime-local: a random time today, within the limits that apply on today's boundary.
+  const t = timeOnDay(rng, c, date);
+  if (t === null) return fail("No time fits this field's min, max and step");
+  const value = `${date}T${fmtTime(t)}`;
+  return fitsTemporal(kind, value, c) ? { ok: true, value } : fail("Today is outside this field's allowed range");
+}
+
+/** A time for a datetime-local input on a given day: the field's limits only bind on their own day. */
+function timeOnDay(rng: Rng, c: Constraints, date: string): number | null {
   const tc: Constraints = {};
   if (c.min && c.min.slice(0, 10) === date) tc.min = c.min.slice(11);
   if (c.max && c.max.slice(0, 10) === date) tc.max = c.max.slice(11);
   if (c.step) tc.step = c.step;
-  const t = pickTime(rng, tc);
-  if (t === null) return fail("No time fits this field's min, max and step");
-  const value = `${date}T${fmtTime(t)}`;
-  return fitsTemporal(kind, value, c) ? { ok: true, value } : fail("Today is outside this field's allowed range");
+  return pickTime(rng, tc, parseTimeOfDay(c.min?.slice(11)) ?? 0);
 }
 
 function produceTemporal(spec: BuiltinSpec, ctx: ProduceContext): ProduceResult {
   const { inputType, type, constraints: c } = spec;
   const { rng, identity: id, opts } = ctx;
   const today = Math.floor(opts.now / MS_DAY);
-  const wantsDob = type === 'dob';
   if (type === 'currentTime' || type === 'randomTime') return timeTemporal(type, inputType, c, ctx);
   const relative = RELATIVE_DATES[type];
   if (type !== 'unknown' && type !== 'dob' && type !== 'cardExpiry' && type !== 'currentDate' && !relative) {
@@ -421,53 +580,82 @@ function produceTemporal(spec: BuiltinSpec, ctx: ProduceContext): ProduceResult 
     return t === null ? fail("No time fits this field's min, max and step") : { ok: true, value: fmtTime(t) };
   }
 
+  // The day this person's value falls on, and how far around it is still sensible.
+  const own = type === 'dob' ? dayOf(id.dobISO) : relative ? dayOf(id.values[type as GeneratedType]) : null;
+  const [near, far] =
+    type === 'dob' && own !== null
+      ? [own - 3650, Math.min(own + 3650, today - 1)]
+      : relative
+        ? [today + relative[0], today + relative[1]]
+        : [today + 7, today + 60];
+
   if (inputType === 'month') {
     const mk = (y: number, m: number): number => y * 12 + (m - 1);
     const parse = (s?: string): number | undefined => {
       const m = s ? /^(\d{4})-(\d{2})$/.exec(s) : null;
       return m ? mk(Number(m[1]), Number(m[2])) : undefined;
     };
-    const nowD = new Date(opts.now);
-    const lo = parse(c.min) ?? mk(nowD.getUTCFullYear(), nowD.getUTCMonth() + 2);
-    const hi = parse(c.max) ?? lo + 60;
-    const preferred = mk(id.expiry.year, id.expiry.month);
-    const idx = preferred >= lo && preferred <= hi ? preferred : lo <= hi ? rng.int(lo, hi) : null;
-    if (idx === null) return fail('The month range on this field is empty');
+    const monthOfDay = (day: number): number => {
+      const d = new Date(day * MS_DAY);
+      return mk(d.getUTCFullYear(), d.getUTCMonth() + 1);
+    };
+    const min = parse(c.min);
+    const max = parse(c.max);
+    if (min !== undefined && max !== undefined && min > max) return fail('The month range on this field is empty');
+    const preferred = own !== null ? monthOfDay(own) : mk(id.expiry.year, id.expiry.month);
+    const usual: [number, number] =
+      own !== null ? [monthOfDay(near), monthOfDay(far)] : [monthOfDay(today) + 1, monthOfDay(today) + 61];
+    const step = Math.max(1, Math.round(parseNum(c.step) ?? 1));
+    // Months are counted from the field's minimum, or from January 1970.
+    const base = min ?? mk(1970, 1);
+    const fitsHere = (m: number): boolean =>
+      (min === undefined || m >= min) && (max === undefined || m <= max) && isAligned(m, step, base);
+    const [lo, hi] = allowedRange(usual[0], usual[1], min, max);
+    const idx = fitsHere(preferred) ? preferred : (pickAligned(rng, lo, hi, step, base) ?? min ?? null);
+    if (idx === null) return fail("No date fits this field's min, max and step");
     return { ok: true, value: `${Math.floor(idx / 12)}-${pad2((idx % 12) + 1)}` };
   }
 
+  const isWeek = inputType === 'week';
   const isDateTime = inputType === 'datetime-local';
-  const minDay = c.min ? dayOf(c.min.slice(0, 10)) : undefined;
-  const maxDay = c.max ? dayOf(c.max.slice(0, 10)) : undefined;
+  const minMonday = mondayOf(c.min);
+  const maxMonday = mondayOf(c.max);
+  const minDay = isWeek ? minMonday : c.min ? dayOf(c.min.slice(0, 10)) : undefined;
+  const latest = isWeek
+    ? maxMonday === undefined
+      ? undefined
+      : maxMonday + 6
+    : c.max
+      ? dayOf(c.max.slice(0, 10))
+      : undefined;
+  // Nobody is born tomorrow, whatever the field allows.
+  const maxDay =
+    type === 'dob' && (minDay === undefined || minDay < today) ? Math.min(latest ?? today - 1, today - 1) : latest;
   if ((minDay !== undefined && Number.isNaN(minDay)) || (maxDay !== undefined && Number.isNaN(maxDay))) {
     return fail('This field has an unreadable min/max date');
   }
-  let day: number;
-  if (wantsDob) {
-    const dob = dayOf(id.dobISO);
-    const lo = minDay ?? dob - 3650;
-    const hi = maxDay ?? dob + 3650;
-    day = dob >= lo && dob <= hi ? dob : lo <= hi ? rng.int(lo, hi) : Number.NaN;
-  } else if (relative) {
-    const preferred = dayOf(id.values[type as keyof typeof id.values]);
-    const lo = minDay ?? today + relative[0];
-    const hi = maxDay ?? today + relative[1];
-    day = preferred >= lo && preferred <= hi ? preferred : lo <= hi ? rng.int(lo, hi) : Number.NaN;
-  } else {
-    const lo = minDay ?? today + 7;
-    const hi = maxDay ?? Math.max(lo, lo + 53);
-    day = lo <= hi ? rng.int(lo, hi) : Number.NaN;
+  if (minDay !== undefined && maxDay !== undefined && minDay > maxDay) {
+    return fail('The date range on this field is empty');
   }
-  if (Number.isNaN(day)) return fail('The date range on this field is empty');
+  const stated = parseNum(c.step);
+  const perDay = isDateTime ? 86_400 : 1;
+  // Whole days between the dates the step allows (a week input counts in weeks).
+  const step = stated !== undefined && stated >= perDay ? Math.round(stated / perDay) * (isWeek ? 7 : 1) : 1;
+  const base = minDay ?? (isWeek ? -3 : 0);
+  const fitsHere = (d: number): boolean =>
+    (minDay === undefined || d >= minDay) && (maxDay === undefined || d <= maxDay) && isAligned(d, step, base);
+  const [lo, hi] = allowedRange(near, far, minDay, maxDay);
+  const day =
+    own !== null && fitsHere(own)
+      ? own
+      : (pickAligned(rng, lo, hi, step, base) ??
+        pickAligned(rng, minDay ?? lo - step, maxDay ?? hi + step, step, base));
+  if (day === null) return fail("No date fits this field's min, max and step");
+  if (isWeek) return { ok: true, value: weekOfDay(day) };
   const datePart = isoOfDay(day);
   if (!isDateTime) return { ok: true, value: datePart };
 
-  // datetime-local: respect min/max time on the boundary days.
-  const tc: Constraints = {};
-  if (c.min && day === minDay) tc.min = c.min.slice(11);
-  if (c.max && day === maxDay) tc.max = c.max.slice(11);
-  if (c.step) tc.step = c.step;
-  const t = pickTime(rng, tc);
+  const t = timeOnDay(rng, c, datePart);
   return t === null
     ? fail("No time fits this field's min, max and step")
     : { ok: true, value: `${datePart}T${fmtTime(t)}` };
@@ -511,34 +699,47 @@ function produceText(spec: BuiltinSpec, ctx: ProduceContext, customValues?: stri
   const label = FIELD_LABELS[type];
   const re = c.pattern !== undefined ? compilePattern(c.pattern) : null;
 
-  const isDate =
-    type === 'dob' ||
-    type === 'currentDate' ||
-    type === 'futureDate' ||
-    type === 'pastDate' ||
-    type === 'appointmentDate';
+  const isDate = DATE_TYPES.has(type);
   const isTime = type === 'currentTime' || type === 'randomTime';
   const isCustom = customValues !== undefined && customValues.length > 0;
   // A saved date is written the way this field wants it (DD/MM/YYYY, MM/DD/YYYY, YYYY-MM-DD...).
   const customPool =
-    isCustom && isDate
-      ? customValues.flatMap((v) => customDateForms(v, ctx, spec.dateFormat))
-      : isCustom && isTime
-        ? customValues.flatMap((v) => customTimeForms(v, spec.timeFormat))
-        : customValues;
-  const pool = isCustom ? (customPool as string[]) : candidates(type, ctx, c, spec.dateFormat, spec.timeFormat);
+    isCustom && spec.part
+      ? customValues.flatMap((v) => customPieceForms(v, type, spec.part as ValuePart, ctx))
+      : isCustom && isDate
+        ? customValues.flatMap((v) => customDateForms(v, ctx, spec.dateFormat))
+        : isCustom && isTime
+          ? customValues.flatMap((v) => customTimeForms(v, spec.timeFormat))
+          : customValues;
+  const pool = isCustom
+    ? (customPool as string[])
+    : candidates(type, ctx, c, spec.dateFormat, spec.timeFormat, spec.longYear);
+  if (!isCustom && spec.part && type !== 'unknown') {
+    const piece = pieceForms(type, spec.part, ctx.identity).find((v) => fits(v, c, re));
+    return piece !== undefined ? { ok: true, value: piece } : fail(describeFailure(undefined, label, c));
+  }
+  if (!isCustom && type === 'marks' && spec.gradeMax) {
+    const grade = (ctx.rng.int(60, 95) * spec.gradeMax) / 100;
+    const hit = [grade.toFixed(1), grade.toFixed(2), String(Math.round(grade))].find((v) => fits(v, c, re));
+    if (hit !== undefined) return { ok: true, value: hit };
+  }
+  if (!isCustom && type === 'password' && ctx.password !== undefined && fits(ctx.password, c, re)) {
+    return { ok: true, value: ctx.password };
+  }
   const tried: string[] = [];
   for (const cand of pool) {
     tried.push(cand);
     if (fits(cand, c, re)) return { ok: true, value: cand };
-    if (!isCustom && TRUNCATABLE.has(type) && c.maxLength !== undefined) {
+    if (!isCustom && TRUNCATABLE.has(type) && c.maxLength !== undefined && !(CODED.has(type) && c.maxLength <= 3)) {
       const short = truncateWords(cand, c.maxLength);
       if (short.length > 0 && fits(short, c, re)) return { ok: true, value: short };
     }
   }
 
   if (!isCustom && c.pattern !== undefined && !NO_SYNTHESIS.has(type)) {
-    const synth = synthesizeFromPattern(c.pattern, ctx.rng, c);
+    // Made from the person's own value, so two fields with the same pattern (password and confirmation) agree.
+    const own = type === 'unknown' || type === 'otp' ? null : ctx.identity.values[type];
+    const synth = synthesizeFromPattern(c.pattern, own === null ? ctx.rng : new Rng(hashSeed(own + c.pattern)), c);
     if (synth !== null) return { ok: true, value: synth };
   }
   if (isCustom) {
@@ -548,6 +749,32 @@ function produceText(spec: BuiltinSpec, ctx: ProduceContext, customValues?: stri
     return fail("This field doesn't accept an address with a + alias");
   }
   return fail(describeFailure(tried[0], label, c));
+}
+
+// ---------- passwords that must agree ----------
+
+/**
+ * One password that every password box of a page accepts, or null when none does. A page often puts its rules on the
+ * first box only, and the confirmation must still get the same text.
+ */
+export function sharedPassword(boxes: readonly Constraints[], ctx: ProduceContext): string | undefined {
+  const min = Math.max(0, ...boxes.map((c) => c.minLength ?? 0));
+  const max = Math.min(Number.POSITIVE_INFINITY, ...boxes.map((c) => c.maxLength ?? Number.POSITIVE_INFINITY));
+  if (min > max) return undefined;
+  const lengths: Constraints = {
+    ...(min > 0 ? { minLength: min } : {}),
+    ...(Number.isFinite(max) ? { maxLength: max } : {}),
+  };
+  const patterns = [...new Set(boxes.map((c) => c.pattern).filter((x): x is string => x !== undefined))];
+  const compiled = patterns.map((p) => [p, compilePattern(p)] as const);
+  const good = (v: string): boolean => compiled.every(([p, re]) => fits(v, { ...lengths, pattern: p }, re));
+  const plain = candidates('password', ctx, lengths)[0];
+  if (plain !== undefined && fits(plain, lengths, null) && good(plain)) return plain;
+  for (const p of patterns) {
+    const made = synthesizeFromPattern(p, new Rng(hashSeed(ctx.identity.values.password + p)), lengths);
+    if (made !== null && good(made)) return made;
+  }
+  return undefined;
 }
 
 // ---------- public entry ----------
@@ -566,14 +793,16 @@ export function produceValue(spec: FieldSpec, ctx: ProduceContext, customValues?
     if (customValues && customValues.length > 0) {
       let last: ProduceResult = fail('No saved value fits this field');
       for (const cv of customValues) {
-        last = produceNumber(spec, ctx, cv);
-        if (last.ok) return last;
+        for (const form of spec.part ? customPieceForms(cv, spec.type, spec.part, ctx) : [cv]) {
+          last = produceNumber(spec, ctx, form);
+          if (last.ok) return last;
+        }
       }
       return last;
     }
     return produceNumber(spec, ctx);
   }
-  if (kind === 'date' || kind === 'time' || kind === 'datetime-local' || kind === 'month') {
+  if (kind === 'date' || kind === 'time' || kind === 'datetime-local' || kind === 'month' || kind === 'week') {
     if (customValues && customValues.length > 0) {
       const forms = customValues.map((v) => customTemporalForm(kind, v, ctx));
       const ok = forms.find((v) => fitsTemporal(kind, v, spec.constraints));
@@ -591,6 +820,7 @@ function customTemporalForm(kind: string, v: string, ctx: ProduceContext): strin
   if (kind === 'time') return parseTimeInput(v) ?? v;
   const iso = parseDateInput(v, ctx.opts.locale);
   if (iso === null) return v;
+  if (kind === 'week') return weekOfDay(dayOf(iso));
   return kind === 'month' ? iso.slice(0, 7) : kind === 'datetime-local' ? `${iso}T09:00` : iso;
 }
 
@@ -606,7 +836,7 @@ function produceOwn(spec: FieldSpec, ctx: ProduceContext, values: string[]): Pro
     }
     return last;
   }
-  if (kind === 'date' || kind === 'time' || kind === 'datetime-local' || kind === 'month') {
+  if (kind === 'date' || kind === 'time' || kind === 'datetime-local' || kind === 'month' || kind === 'week') {
     const ok = values.map((v) => customTemporalForm(kind, v, ctx)).find((v) => fitsTemporal(kind, v, spec.constraints));
     return ok !== undefined
       ? { ok: true, value: ok }
@@ -622,10 +852,12 @@ function fitsTemporal(kind: string, v: string, c: Constraints): boolean {
     date: /^\d{4}-\d{2}-\d{2}$/,
     time: /^\d{2}:\d{2}$/,
     month: /^\d{4}-\d{2}$/,
+    week: /^\d{4}-W\d{2}$/,
     'datetime-local': /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/,
   };
   if (!(shape[kind] as RegExp).test(v)) return false;
-  if (kind !== 'time' && Number.isNaN(Date.parse(kind === 'month' ? `${v}-01` : v))) return false;
+  if (kind === 'time' && c.min !== undefined && c.max !== undefined && c.min > c.max) return v >= c.min || v <= c.max;
+  if (kind !== 'time' && kind !== 'week' && Number.isNaN(Date.parse(kind === 'month' ? `${v}-01` : v))) return false;
   if (c.min !== undefined && v < c.min) return false;
   if (c.max !== undefined && v > c.max) return false;
   return true;

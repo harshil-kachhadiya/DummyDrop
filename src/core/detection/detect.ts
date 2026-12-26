@@ -1,3 +1,4 @@
+import { inputCanHold } from '../fieldKinds';
 import type { FieldType } from '../types';
 import { AUTOCOMPLETE, INPUT_TYPE_HINTS, OPTION_HINTS, PATTERN_SHAPES, PLACEHOLDER_SHAPES, RULES } from './rules';
 import { normalize, type Candidate, type Detection, type Signals } from './signals';
@@ -13,6 +14,15 @@ const SOURCE_WEIGHT = {
 } as const;
 
 type TextSource = keyof typeof SOURCE_WEIGHT;
+
+/** "email1" is written like "email 1" too, so a counter glued to a word doesn't hide the word. */
+function searchable(text: string | undefined): string {
+  const words = normalize(text);
+  const spaced = words.replace(/([a-z]{3,})(\d{1,2})\b/g, '$1 $2');
+  return spaced === words ? words : `${words} | ${spaced}`;
+}
+
+const PASSWORD_WORDS = /\b(pass ?words?|passwd|pwd|passcode|pass)\b/;
 
 /** Below this score the type is reported as 'unknown'. */
 const MIN_SCORE = 0.42;
@@ -39,28 +49,32 @@ function autocompleteType(value: string | undefined): FieldType | null {
 export function detectFieldType(sig: Signals): Detection {
   const evidence = new Map<FieldType, number[]>();
   const add = (type: FieldType, weight: number): void => {
+    // A picker or number box can only hold its own kind of value, whatever the label says ("Invoice date").
+    if (!inputCanHold(sig.inputType, type)) return;
     const list = evidence.get(type);
     if (list) list.push(weight);
     else evidence.set(type, [weight]);
   };
 
-  const ac = autocompleteType(sig.autocomplete);
-  if (ac) add(ac, 1);
-
-  const hint = INPUT_TYPE_HINTS[sig.inputType];
-  if (hint) add(hint[0], hint[1]);
-
   const texts: [TextSource, string][] = [
-    ['name', normalize(sig.name)],
-    ['id', normalize(sig.id)],
-    ['label', normalize(sig.label)],
-    ['ariaLabel', normalize(sig.ariaLabel)],
-    ['placeholder', normalize(sig.placeholder)],
-    ['nearby', normalize(sig.nearby)],
+    ['name', searchable(sig.name)],
+    ['id', searchable(sig.id)],
+    ['label', searchable(sig.label)],
+    ['ariaLabel', searchable(sig.ariaLabel)],
+    ['placeholder', searchable(sig.placeholder)],
+    ['nearby', searchable(sig.nearby)],
   ];
+
+  const ac = autocompleteType(sig.autocomplete);
+  // Pages put autocomplete="new-password" on any field to switch the browser's autofill off.
+  const realPassword = sig.inputType === 'password' || texts.some(([, text]) => PASSWORD_WORDS.test(text));
+  if (ac && (ac !== 'password' || realPassword)) add(ac, 1);
+
   // With no <label>/aria-label at all, adjacent text (e.g. the table cell to the
   // left) is often the only description, so trust it more (still flagged for review).
   const unlabeled = !sig.label && !sig.ariaLabel;
+  // `name` and `id` are usually the same word, so together they count once (the stronger of the two).
+  const attribute = new Map<FieldType, number>();
   for (const [source, text] of texts) {
     if (!text) continue;
     const sourceWeight = source === 'nearby' && unlabeled ? 0.5 : SOURCE_WEIGHT[source];
@@ -69,9 +83,21 @@ export function detectFieldType(sig: Signals): Detection {
       for (const pat of RULES[type] ?? []) {
         if (pat.s > best && pat.re.test(text) && !(pat.unless && pat.unless.test(text))) best = pat.s;
       }
-      if (best > 0) add(type, best * sourceWeight);
+      if (best <= 0) continue;
+      const weight = best * sourceWeight;
+      if (source === 'name' || source === 'id') attribute.set(type, Math.max(attribute.get(type) ?? 0, weight));
+      else add(type, weight);
     }
   }
+  for (const [type, weight] of attribute) add(type, weight);
+
+  const hint = INPUT_TYPE_HINTS[sig.inputType];
+  // type="tel" is used for its number keypad as well ("ZIP", "CVV", "Age"): the field's own words win over it.
+  const keypadOnly =
+    sig.inputType === 'tel' &&
+    !evidence.has('phone') &&
+    [...evidence.values()].some((weights) => Math.max(...weights) >= 0.6);
+  if (hint && !keypadOnly) add(hint[0], hint[1]);
 
   if (sig.placeholder) {
     for (const [re, type, s] of PLACEHOLDER_SHAPES) if (re.test(sig.placeholder.trim())) add(type, s);

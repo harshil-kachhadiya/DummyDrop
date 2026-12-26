@@ -1,10 +1,10 @@
-<!--meta {"title": "DummyDrop permissions, and why each one is needed", "description": "Every permission DummyDrop asks for, exactly why it needs it, what it cannot do with it, and the many permissions it deliberately does not ask for.", "type": "page"} -->
+<!--meta {"title": "FillWink permissions, and why each one is needed", "description": "Every permission FillWink asks for, exactly why it needs it, what it cannot do with it, and the many permissions it deliberately does not ask for.", "type": "page"} -->
 <div class="page-head">
   <div class="wrap">
     <p class="eyebrow">Transparency</p>
     <h1>Permissions, and why</h1>
     <p class="lead">
-      DummyDrop asks for as little as it can. This page lists every permission in version {{version}}, why it is needed,
+      FillWink asks for as little as it can. This page lists every permission in version {{version}}, why it is needed,
       and what it does not allow.
     </p>
   </div>
@@ -12,7 +12,7 @@
 
 <div class="wrap page-body">
   <div class="prose">
-    <h2 id="requested">Permissions DummyDrop asks for</h2>
+    <h2 id="requested">Permissions FillWink asks for</h2>
     <div class="table-wrap" role="region" aria-label="Permissions" tabindex="0">
       <table>
         <thead>
@@ -26,7 +26,7 @@
           <tr>
             <td><code>activeTab</code></td>
             <td>
-              Gives DummyDrop temporary access to the tab you are on, but only after you click its toolbar icon or use
+              Gives FillWink temporary access to the tab you are on, but only after you click its toolbar icon or use
               its keyboard shortcut there. This is what lets it read the form fields on that page and fill the ones you
               ticked.
             </td>
@@ -38,10 +38,10 @@
           <tr>
             <td><code>scripting</code></td>
             <td>
-              Runs DummyDrop's scanner and filler inside the tab (and its frames) that <code>activeTab</code> gave it.
-              DummyDrop declares no always-on content scripts.
+              Runs FillWink's scanner and filler inside the tab (and its frames) that <code>activeTab</code> gave it.
+              FillWink declares no always-on content scripts.
             </td>
-            <td>Running anything on a page you have not opened DummyDrop on.</td>
+            <td>Running anything on a page you have not opened FillWink on.</td>
           </tr>
           <tr>
             <td><code>storage</code></td>
@@ -53,14 +53,14 @@
           </tr>
           <tr>
             <td><code>sidePanel</code></td>
-            <td>Lets you keep DummyDrop open in the browser's docked side panel, an option you turn on yourself.</td>
+            <td>Lets you keep FillWink open in the browser's docked side panel, an option you turn on yourself.</td>
             <td>It gives no access to any website.</td>
           </tr>
           <tr>
             <td>Optional site access (<code>*://*/*</code>: http and https pages only)</td>
             <td>
               <strong>Not granted when you install.</strong> Asked for one site at a time, only when you press a button
-              for it: <em>Keep DummyDrop active on this site</em> (the shield button), or <em>Allow access</em> for an
+              for it: <em>Keep FillWink active on this site</em> (the shield button), or <em>Allow access</em> for an
               iframe served by another site, such as an embedded payment form.
             </td>
             <td>
@@ -74,27 +74,27 @@
 
     <h2 id="not-a-permission">One more thing that is not a permission</h2>
     <p>
-      The optional floating window shows DummyDrop's own page inside a frame on the page you opened it on. To allow
-      that, the extension declares that one page (<code>floating.html</code>) as a web-accessible resource for web
-      pages. It uses a per-session dynamic address, so websites cannot detect DummyDrop by probing for it, and it
-      exposes no data. It adds no permission and no install warning.
+      The optional floating window shows FillWink's own page inside a frame on the page you opened it on. To allow that,
+      the extension declares that one page (<code>floating.html</code>) as a web-accessible resource for web pages. It
+      uses a per-session dynamic address, so websites cannot detect FillWink by probing for it, and it exposes no data.
+      It adds no permission and no install warning.
     </p>
 
-    <h2 id="not-asked">Permissions DummyDrop does not ask for</h2>
+    <h2 id="not-asked">Permissions FillWink does not ask for</h2>
     <ul>
       <li>
         <strong>Access to all websites at install.</strong> There is no host permission in the install list, only the
         optional per-site access above.
       </li>
       <li>
-        <code>tabs</code> and <code>webNavigation</code>: DummyDrop cannot list your tabs or follow your browsing. It
+        <code>tabs</code> and <code>webNavigation</code>: FillWink cannot list your tabs or follow your browsing. It
         only sees the tab you clicked it on.
       </li>
       <li><code>history</code>, <code>bookmarks</code>, <code>cookies</code> and <code>downloads</code>.</li>
       <li><code>webRequest</code>: it cannot see or change your network traffic.</li>
       <li><code>clipboardRead</code>, <code>geolocation</code>, <code>notifications</code>, <code>identity</code>.</li>
       <li>
-        Network access of its own. DummyDrop's code makes no network requests, has no server and loads no remote code.
+        Network access of its own. FillWink's code makes no network requests, has no server and loads no remote code.
         Its extension pages run under a strict Content-Security-Policy:
         <code>script-src 'self'; object-src 'self'</code>.
       </li>
@@ -102,15 +102,16 @@
 
     <h2 id="keyboard">Keyboard shortcuts are not permissions</h2>
     <p>
-      The keyboard shortcuts ({{shortcutOpen}}, {{shortcutFill}} and {{shortcutNext}}) are suggestions you can change at
-      any time on the browser's extension shortcuts page. Using either one on a page is what grants
+      The keyboard shortcuts ({{shortcutOpen}}, {{shortcutFill}}, {{shortcutField}} and {{shortcutNext}}) are
+      suggestions you can change at any time on the browser's extension shortcuts page. Using any of them on a page is
+      what grants
       <code>activeTab</code> access to that page.
     </p>
 
     <div class="callout">
       <strong>See how it is used</strong>
       <p>
-        The <a href="privacy.html">Privacy Policy</a> explains what DummyDrop does with the information it handles, and
+        The <a href="privacy.html">Privacy Policy</a> explains what FillWink does with the information it handles, and
         <a href="how-it-works.html">How it works</a> shows these permissions in action.
       </p>
     </div>

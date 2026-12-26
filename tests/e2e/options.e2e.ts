@@ -91,8 +91,8 @@ test.describe('options page', () => {
       app: string;
       settings: { locale: string; profiles: unknown[] };
     };
-    expect(download.suggestedFilename()).toMatch(/^dummydrop-backup-\d{4}-\d{2}-\d{2}\.json$/);
-    expect(data.app).toBe('DummyDrop');
+    expect(download.suggestedFilename()).toMatch(/^fillwink-backup-\d{4}-\d{2}-\d{2}\.json$/);
+    expect(data.app).toBe('FillWink');
     expect(data.settings.locale).toBe('GB');
     expect(data.settings.profiles).toHaveLength(1);
 
@@ -120,8 +120,9 @@ test.describe('options page', () => {
   test('lists the keyboard shortcuts', async ({ optionsPage }) => {
     const opts = await optionsPage();
     const card = opts.getByRole('region', { name: 'Keyboard shortcuts' });
-    await expect(card.getByText('Open DummyDrop')).toBeVisible();
+    await expect(card.getByText('Open FillWink')).toBeVisible();
     await expect(card.getByText('Fill all fields with the active profile')).toBeVisible();
+    await expect(card.getByText('Fill only the field the cursor is in')).toBeVisible();
   });
 
   for (const scheme of ['light', 'dark'] as const) {

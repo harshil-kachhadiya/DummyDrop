@@ -113,16 +113,16 @@ describe('stored and exported', () => {
     expect(normalizeSettings({ emailAlias: { address: `${'a'.repeat(300)}` } }).emailAlias.address).toHaveLength(254);
   });
 
-  it('round-trips through export and import, and rejects a bad address with a clear message', () => {
+  it('round-trips through export and import, and leaves out an unfinished address, saying so', () => {
     const text = serializeExport(buildExport(withAlias, {}, new Date(NOW)));
     const ok = parseImport(text, NOW);
     expect(ok.ok && ok.data.settings.emailAlias).toEqual({ enabled: true, address: 'me@gmail.com' });
 
     const file = JSON.parse(text) as { settings: { emailAlias: { address: string } } };
     file.settings.emailAlias.address = 'nope';
-    const bad = parseImport(JSON.stringify(file), NOW);
-    expect(bad.ok).toBe(false);
-    if (!bad.ok) expect(bad.errors.join()).toContain('settings.emailAlias.address');
+    const half = parseImport(JSON.stringify(file), NOW);
+    expect(half.ok && half.data.settings.emailAlias.enabled).toBe(false);
+    expect(half.ok && half.data.warnings.join()).toMatch(/email address in the backup is not complete/);
   });
 
   it('merge keeps your own address when you have one, and fills it in when you do not', () => {

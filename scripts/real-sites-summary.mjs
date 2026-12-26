@@ -1,6 +1,6 @@
 /**
  * Reads test-results/real-sites-report.json (from tests/e2e/real-sites.manual.ts) and prints what needs a look:
- * sites that could not be scanned, fields DummyDrop could not place, fields whose wording says one thing and whose
+ * sites that could not be scanned, fields FillWink could not place, fields whose wording says one thing and whose
  * detected type says another, values the browser rejected, and skipped fields.
  *
  *   node scripts/real-sites-summary.mjs [path-to-report.json]
@@ -10,7 +10,7 @@ import fs from 'node:fs';
 const file = process.argv[2] ?? 'test-results/real-sites-report.json';
 const report = JSON.parse(fs.readFileSync(file, 'utf8'));
 
-/** wording -> the type name DummyDrop shows for it */
+/** wording -> the type name FillWink shows for it */
 const EXPECT = [
   [/\be-?mail\b/i, 'Email'],
   [/\b(first|given|fore)\s*name\b|\bfname\b/i, 'First name'],

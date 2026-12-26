@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
 import { planFill, type TrackedField, fieldKey } from '../../src/core/fill';
@@ -8,10 +8,14 @@ import { FieldScanner } from '../../src/core/scanner';
 import {
   applyImport,
   buildExport,
+  mergeRecorded,
   normalizeRecorded,
   normalizeSettings,
   parseImport,
   RECORDED_LIMITS,
+  recordedForSite,
+  recordedKey,
+  splitRecordedKey,
   serializeExport,
   type Settings,
 } from '../../src/core/storage';
@@ -41,6 +45,7 @@ const SENSITIVE_FORM = `
   <label for="o">One-time code</label><input id="o" name="otp">
   <label for="u">Username</label><input id="u" name="username" autocomplete="username">`;
 
+const HOST = 'shop.example.com';
 const PROFILE = { id: 'p1', name: 'Test User 1', values: {} };
 const withProfile = { ...ONBOARDED, cardWarningAck: true, profiles: [PROFILE], activeProfileId: 'p1' };
 const stored = async (t: TestEnv): Promise<Settings> => normalizeSettings(await t.kv.get('dd:settings'));
@@ -169,6 +174,81 @@ describe('recording in the popup', () => {
     // Fields with nothing recorded still get generated data.
     expect(p('c').value).not.toBe('');
   });
+
+  const recordedOn = (host: string): Record<string, unknown> => ({
+    ...withProfile,
+    profiles: [{ ...PROFILE, recorded: { [recordedKey(host, 'text|n:city')]: 'Recorded City' } }],
+  });
+  const fillAll = async (t: TestEnv, source?: string): Promise<string> => {
+    await screen.findAllByTestId('field-row');
+    if (source) await userEvent.selectOptions(screen.getByLabelText('Data source for this fill'), source);
+    await userEvent.click(screen.getByRole('button', { name: 'Fill all' }));
+    await screen.findAllByText(/Filled \d+ of \d+/);
+    return page(t)('c').value;
+  };
+
+  it('fills a recorded value only on the site it was recorded on', async () => {
+    const elsewhere = open(recordedOn('other-site.example'), true);
+    expect(await fillAll(elsewhere)).not.toBe('Recorded City');
+    cleanup();
+    elsewhere.destroy();
+    const here = open(recordedOn(HOST), true);
+    expect(await fillAll(here)).toBe('Recorded City');
+  });
+
+  it('uses none of them when you ask for dummy data', async () => {
+    expect(await fillAll(open(recordedOn(HOST), true), 'Dummy data')).not.toBe('Recorded City');
+  });
+
+  it('records into the profile that was active at the start, which cannot be changed meanwhile', async () => {
+    open(withProfile, true);
+    await screen.findAllByTestId('field-row');
+    await userEvent.click(screen.getByRole('button', { name: 'Record' }));
+    expect(screen.getByLabelText('Active profile')).toBeDisabled();
+    await userEvent.click(screen.getByRole('button', { name: 'Stop recording' }));
+    expect(screen.getByLabelText('Active profile')).toBeEnabled();
+  });
+
+  it('counts only the values that were really kept', async () => {
+    const t = open(withProfile, true);
+    await screen.findAllByTestId('field-row');
+    await userEvent.click(screen.getByRole('button', { name: 'Record' }));
+    page(t)('n').value = 'Aarav';
+    page(t)('c').value = 'x'.repeat(RECORDED_LIMITS.valueLength + 1);
+    await userEvent.click(screen.getByRole('button', { name: 'Stop recording' }));
+    expect((await screen.findAllByText('Saved 1 value')).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/1 value was too long or too many to keep/).length).toBeGreaterThan(0);
+  });
+
+  it('says so when the browser could not save', async () => {
+    const t = open(withProfile, true);
+    await screen.findAllByTestId('field-row');
+    await userEvent.click(screen.getByRole('button', { name: 'Record' }));
+    page(t)('n').value = 'Aarav';
+    t.kv.set = () => Promise.reject(new Error('QUOTA_BYTES quota exceeded'));
+    await userEvent.click(screen.getByRole('button', { name: 'Stop recording' }));
+    expect((await screen.findAllByText("Couldn't save what you typed")).length).toBeGreaterThan(0);
+  });
+});
+
+describe('where a recorded value belongs', () => {
+  it('is its site and field; older ones without a site are kept but never filled', () => {
+    const key = recordedKey('www.Example.com', 'text|n:a|b');
+    expect(splitRecordedKey(key)).toEqual({ host: 'example.com', fingerprint: 'text|n:a|b' });
+    expect(splitRecordedKey('text|n:email')).toEqual({ host: null, fingerprint: 'text|n:email' });
+    const all = { [key]: '1', 'text|n:email': '2', [recordedKey('', 'text|l:city')]: '3' };
+    expect(recordedForSite(all, 'example.com')).toEqual({ 'text|n:a|b': '1' });
+    expect(recordedForSite(all, '')).toEqual({ 'text|l:city': '3' });
+    expect(recordedForSite(all, null)).toEqual({});
+    expect(recordedKeyLabel(recordedKey('example.com', 'text|n:first_name'))).toBe('first name');
+  });
+
+  it('keeps the newest when there are too many', () => {
+    const old = Object.fromEntries(Array.from({ length: 300 }, (_, i) => [`text|n:f${i}`, 'v']));
+    const next = mergeRecorded(old, 'example.com', { 'text|n:new': 'fresh' });
+    expect(Object.keys(next)).toHaveLength(RECORDED_LIMITS.fields);
+    expect(next[recordedKey('example.com', 'text|n:new')]).toBe('fresh');
+  });
 });
 
 describe('recorded values in settings', () => {
@@ -235,7 +315,7 @@ describe('storage, export and import', () => {
     });
 
   it('cleans damaged recorded values and keeps them bounded', () => {
-    expect(normalizeRecorded({ a: 'x', b: 5, c: '', ['k'.repeat(400)]: 'long key', d: 'y'.repeat(2500) })).toEqual({
+    expect(normalizeRecorded({ a: 'x', b: 5, c: '', ['k'.repeat(700)]: 'long key', d: 'y'.repeat(2500) })).toEqual({
       a: 'x',
     });
     expect(normalizeRecorded(null)).toEqual({});

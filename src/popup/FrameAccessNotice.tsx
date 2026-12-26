@@ -12,7 +12,7 @@ const host = (origin: string): string => {
 
 /**
  * Some fields live in iframes served by other sites (payment widgets, embedded
- * forms). Chrome only lets DummyDrop into those frames with the user's say-so,
+ * forms). Chrome only lets FillWink into those frames with the user's say-so,
  * granted per site and only when this button is clicked.
  */
 export function FrameAccessNotice({
@@ -42,7 +42,7 @@ export function FrameAccessNotice({
       <div className="min-w-0 flex-1">
         <p className="m-0 text-xs font-semibold text-ink">{t('Some fields are inside frames from other sites')}</p>
         <p className="m-0 mt-0.5 text-xs leading-snug text-muted">
-          {shown}. {t('Chrome only lets DummyDrop look inside with your permission, for these sites only.')}
+          {shown}. {t('Chrome only lets FillWink look inside with your permission, for these sites only.')}
         </p>
         {denied && (
           <p role="alert" className="m-0 mt-1 text-xs text-warn">

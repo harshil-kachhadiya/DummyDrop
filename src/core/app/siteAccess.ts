@@ -7,6 +7,19 @@ import { normalizeHost } from '../storage/schema';
  */
 export const sitePattern = (host: string): string => `*://${host.trim().toLowerCase()}/*`;
 
+/**
+ * The patterns for a site typed into settings. "example.com" and "www.example.com" are the same site to the person
+ * typing it, but two hosts to the browser.
+ */
+export function sitePatterns(host: string): string[] {
+  const base = host
+    .trim()
+    .toLowerCase()
+    .replace(/^www\./, '');
+  const named = base.includes('.') && !/^[\d.]+$/.test(base);
+  return named ? [sitePattern(base), sitePattern(`www.${base}`)] : [sitePattern(base)];
+}
+
 /** http(s) pages are the only ones an extension can ever work on. */
 export function isScannableUrl(url: string | undefined): boolean {
   if (!url) return false;
@@ -45,7 +58,7 @@ export function describeGrants(patterns: readonly string[]): GrantedSite[] {
     const m = /^(\*|https?):\/\/([^/*]+)\/\*$/.exec(pattern);
     if (!m) continue;
     const [, scheme, host] = m as unknown as [string, string, string];
-    if (!isValidHost(host)) continue;
+    if (!isValidHost(host.replace(/:\d{1,5}$/, ''))) continue;
     out.push(
       scheme === '*'
         ? { pattern, label: host, kind: 'site' }

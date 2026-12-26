@@ -1,5 +1,5 @@
 /**
- * Builds the DummyDrop website (site-src/ -> site/): plain HTML and CSS, no JavaScript, no third-party requests.
+ * Builds the FillWink website (site-src/ -> site/): plain HTML and CSS, no JavaScript, no third-party requests.
  *
  *   node scripts/build-site.mjs           write site/
  *   node scripts/build-site.mjs --check   exit 1 if site/ is out of date
@@ -85,6 +85,10 @@ export function readFacts() {
     wxt.match(/'fill-all-active-profile': \{\s*suggested_key: \{ default: '([^']+)'/),
     'fill-all shortcut',
   )[1];
+  const shortcutField = must(
+    wxt.match(/'fill-focused-field': \{\s*suggested_key: \{ default: '([^']+)'/),
+    'fill-one-field shortcut',
+  )[1];
 
   const shortcutNext = must(
     wxt.match(/'fill-next-field': \{\s*suggested_key: \{ default: '([^']+)'/),
@@ -128,6 +132,7 @@ export function readFacts() {
     optionalHosts,
     shortcutOpen,
     shortcutFill,
+    shortcutField,
     shortcutNext,
     types,
     locales,
@@ -203,6 +208,7 @@ function variables(config, facts) {
     passwordLength: facts.passwordLength,
     shortcutOpen: `<kbd>${facts.shortcutOpen}</kbd>`,
     shortcutFill: `<kbd>${facts.shortcutFill}</kbd>`,
+    shortcutField: `<kbd>${facts.shortcutField}</kbd>`,
     shortcutNext: `<kbd>${facts.shortcutNext}</kbd>`,
     installAction,
     installNote,

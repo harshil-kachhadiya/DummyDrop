@@ -3,8 +3,7 @@ import { useId, useState } from 'react';
 type Mode = 'once' | 'loop' | 'static';
 
 /**
- * The DummyDrop mark with a short story: a drop falls into a form field, squashes on impact,
- * sends out a ripple, and the field fills. Decorative (hidden from assistive tech).
+ * The FillWink mark: a form field is drawn, then ticked. Decorative (hidden from assistive tech).
  *
  * - `once`: plays a single time when it appears (popup header, settings header)
  * - `loop`: repeats with a pause (welcome screen)
@@ -37,35 +36,35 @@ export function AnimatedLogo({
       onMouseEnter={replayOnHover && mode !== 'static' ? () => setPlays((n) => n + 1) : undefined}
     >
       <defs>
-        <linearGradient id={`${uid}-bg`} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#7676EB" />
-          <stop offset="1" stopColor="#4A4AC4" />
+        <linearGradient id={`${uid}-box`} gradientUnits="userSpaceOnUse" x1="10" y1="16" x2="112" y2="112">
+          <stop offset="0" stopColor="#5B7CFF" />
+          <stop offset="1" stopColor="#3D45E0" />
         </linearGradient>
-        <linearGradient id={`${uid}-drop`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#FFFFFF" />
-          <stop offset="1" stopColor="#E4E4FF" />
+        <linearGradient id={`${uid}-tick`} gradientUnits="userSpaceOnUse" x1="10" y1="16" x2="112" y2="112">
+          <stop offset="0" stopColor="#25D9B8" />
+          <stop offset="1" stopColor="#0FAE96" />
         </linearGradient>
-        <clipPath id={`${uid}-clip`}>
-          <rect width="128" height="128" rx="28" />
-        </clipPath>
       </defs>
-      <g clipPath={`url(#${uid}-clip)`}>
-        <rect width="128" height="128" fill={`url(#${uid}-bg)`} />
-        <rect x="26" y="88" width="76" height="14" rx="7" fill="#FFFFFF" fillOpacity="0.28" />
-        <rect className="fill" x="32" y="92.5" width="48" height="5" rx="2.5" fill="#FFFFFF" fillOpacity="0.9" />
-        <circle className="ripple" cx="64" cy="91" r="14" fill="none" stroke="#FFFFFF" strokeWidth="2.5" />
-        <g className="drop">
-          <path d="M64 20c15.5 18 26 31 26 45a26 26 0 0 1-52 0c0-14 10.500-27 26-45Z" fill={`url(#${uid}-drop)`} />
-          <path
-            d="M52 66a12 12 0 0 0 8 11.500"
-            fill="none"
-            stroke="#6C6CE0"
-            strokeWidth="4"
-            strokeLinecap="round"
-            strokeOpacity="0.55"
-          />
-        </g>
-      </g>
+      <path
+        className="tick1"
+        pathLength={1}
+        d="M80 23H33a18 18 0 0 0-18 18v46a18 18 0 0 0 18 18h54a18 18 0 0 0 18-18V74"
+        fill="none"
+        stroke={`url(#${uid}-box)`}
+        strokeWidth="16"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        className="tick2"
+        pathLength={1}
+        d="m43 60 20 20 51-56"
+        fill="none"
+        stroke={`url(#${uid}-tick)`}
+        strokeWidth="17"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
     </svg>
   );
 }

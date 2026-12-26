@@ -1,11 +1,15 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#7676EB" />
-      <stop offset="1" stop-color="#4A4AC4" />
+    <linearGradient id="box" gradientUnits="userSpaceOnUse" x1="10" y1="16" x2="112" y2="112">
+      <stop offset="0" stop-color="#5B7CFF" />
+      <stop offset="1" stop-color="#3D45E0" />
+    </linearGradient>
+    <linearGradient id="tick" gradientUnits="userSpaceOnUse" x1="10" y1="16" x2="112" y2="112">
+      <stop offset="0" stop-color="#25D9B8" />
+      <stop offset="1" stop-color="#0FAE96" />
     </linearGradient>
   </defs>
-  <rect width="128" height="128" rx="30" fill="url(#bg)" />
-  <!-- simplified for 16 and 32 px: a larger drop, no field -->
-  <path d="M64 14c19 22 32 38 32 55a32 32 0 0 1-64 0c0-17 13-33 32-55Z" fill="#FFFFFF" />
+  <!-- for 16 and 32 px: larger and heavier -->
+  <path d="M74 20H30a18 18 0 0 0-18 18v56a18 18 0 0 0 18 18h58a18 18 0 0 0 18-18V80" fill="none" stroke="url(#box)" stroke-width="20" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="m44 58 20 21 50-57" fill="none" stroke="url(#tick)" stroke-width="22" stroke-linecap="round" stroke-linejoin="round" />
 </svg>

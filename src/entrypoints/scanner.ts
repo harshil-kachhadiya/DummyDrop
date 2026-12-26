@@ -33,6 +33,8 @@ export default defineUnlistedScript(() => {
       /* orphaned context */
     }
   }
+  // An outline left behind by an earlier version of the extension would never go away.
+  document.querySelectorAll('dummydrop-highlight').forEach((el) => el.remove());
   const session = new FrameSession(document, chrome.runtime as unknown as ConnectSource);
   g[KEY] = { destroy: () => session.destroy(), isAlive: runtimeAlive };
 });

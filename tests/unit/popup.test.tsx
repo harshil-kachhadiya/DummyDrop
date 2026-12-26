@@ -70,7 +70,7 @@ describe('first run and special states', () => {
     open(FORM, { url: 'chrome://extensions' });
     expect(await screen.findByText("Browsers don't allow extensions here")).toBeInTheDocument();
     expect(screen.queryByTestId('field-row')).not.toBeInTheDocument();
-    // No dead action buttons on a page DummyDrop can't touch.
+    // No dead action buttons on a page FillWink can't touch.
     expect(screen.queryByRole('button', { name: /Fill selected/ })).not.toBeInTheDocument();
   });
 
@@ -83,7 +83,7 @@ describe('first run and special states', () => {
     open(FORM, {
       settings: { ...ONBOARDED, siteRules: { mode: 'blocklist', blocklist: ['example.com'], allowlist: [] } },
     });
-    expect(await screen.findByText('DummyDrop is off for shop.example.com')).toBeInTheDocument();
+    expect(await screen.findByText('FillWink is off for shop.example.com')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Allow on this site' }));
     expect(await screen.findAllByTestId('field-row')).toHaveLength(3);
   });

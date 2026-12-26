@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="store/banner-animated.svg" alt="DummyDrop: fill only the fields you choose with realistic, valid dummy data" width="720" />
+  <img src="store/banner-animated.svg" alt="FillWink: fill only the fields you choose with realistic, valid dummy data" width="720" />
 </p>
 
-# DummyDrop
+# FillWink
 
 Scan any web page for form fields, tick the ones you want, and fill **only those** with realistic, validation-safe dummy data. Works on Chrome, Edge and Brave (one Manifest V3 build). Everything runs locally: no backend, no account, no analytics, no network calls.
 
@@ -12,8 +12,8 @@ Scan any web page for form fields, tick the ones you want, and fill **only those
 - Respects `maxlength`, `minlength`, `pattern`, `min`, `max`, `step` and `required`; when no valid value exists it **skips the field and says why**
 - Undo restores the exact previous values; a fill never submits a form
 - **Always-on sites** (optional): grant access per site so the panel keeps working across tabs and links without clicking the icon each time
-- Optional **side panel**: pin DummyDrop open beside the page so it stays put while you click around (and never covers the field you are looking at)
-- Optional **floating window**: a small icon you can drag anywhere on the page that opens DummyDrop as a movable window, which fades while you point at a field so the field behind it stays visible
+- Optional **side panel**: pin FillWink open beside the page so it stays put while you click around (and never covers the field you are looking at)
+- Optional **floating window**: a small icon you can drag anywhere on the page that opens FillWink as a movable window, which fades while you point at a field so the field behind it stays visible
 - Your own values, named profiles, per-site rules, import/export, light/dark themes
 
 ## Setup
@@ -32,7 +32,7 @@ npm run zip        # store-ready zip
 1. `npm run build`
 2. Open `chrome://extensions` (or `edge://extensions`, `brave://extensions`), turn on **Developer mode**.
 3. **Load unpacked** and choose `.output/chrome-mv3`.
-4. Pin the extension and click its icon, or press **Alt+Shift+F**. **Alt+Shift+G** fills every detected field using the active profile without opening the popup. Both shortcuts can be changed at `chrome://extensions/shortcuts`.
+4. Pin the extension and click its icon, or press **Alt+Shift+F**. **Alt+A** fills every detected field using the active profile and **Alt+Z** fills only the field the cursor is in, without opening the popup. The shortcuts can be changed at `chrome://extensions/shortcuts`.
 
 ## Scripts
 
@@ -82,7 +82,7 @@ How a fill works: the popup injects `scanner.js` into every frame of the active 
 | `activeTab`                             | Temporary access to the current tab only after you click the icon or use the shortcut. This is what lets the scanner run on the page and its same-origin frames, with no always-on access to any site.                                                                                                                                                                                                                                        |
 | `scripting`                             | Injects the scanner/filler into that tab's frames.                                                                                                                                                                                                                                                                                                                                                                                            |
 | `storage`                               | Saves settings, profiles and remembered field types in `chrome.storage.local`.                                                                                                                                                                                                                                                                                                                                                                |
-| `sidePanel`                             | Lets you keep DummyDrop open in the browser's docked side panel (an opt-in setting). It gives no access to any site and shows no install warning.                                                                                                                                                                                                                                                                                             |
+| `sidePanel`                             | Lets you keep FillWink open in the browser's docked side panel (an opt-in setting). It gives no access to any site and shows no install warning.                                                                                                                                                                                                                                                                                              |
 | `optional_host_permissions` (`*://*/*`) | **Not granted at install.** Asked per site, only when you click for it: **Keep active on this site** (the shield button, or _Always-on sites_ in settings) so you don't need to click the icon on sites you use a lot, and **Allow access** for iframes served by other sites (payment widgets, embedded forms), which `activeTab` cannot reach. Declining only leaves those pages or frames unscanned. You can remove any grant in settings. |
 
 The floating window is the extension's own page (`floating.html`) shown in a frame on the page you opened it on. It is declared in `web_accessible_resources` with a per-session dynamic URL, so sites cannot detect the extension by probing for it, and it adds no permission and no install warning. There are no host permissions, no `tabs`, no `webNavigation`, no network access and no remote code. A Content-Security-Policy of `script-src 'self'` applies to extension pages. See [PRIVACY.md](PRIVACY.md). The store listing text, permission justifications and screenshot checklist are in [`store/`](store/); the final report is [REPORT.md](REPORT.md).
@@ -97,7 +97,7 @@ The floating window is the extension's own page (`floating.html`) shown in a fra
 
 - **Always-on sites:** the permission prompt is Chrome's own and can't be answered by automation, so granting, then using a site without clicking the icon, is covered by unit tests but not by an automated real-browser run. Check it by hand: turn on the shield on a site, open another tab on that site, and the panel should scan it with no click.
 - **Floating window:** it is an element added to the page, so it sits above the page's own content but not above browser UI, full-screen video or browser-blocked pages (`chrome://`, the web store, PDFs). It was verified in Chrome with the real shortcut and `activeTab` only, and on pages with a strict Content-Security-Policy (`frame-src 'none'`) and `X-Frame-Options: DENY`. Clicking the toolbar icon (rather than the shortcut) takes the same code path but was not separately automated; Edge and Brave were not run for it.
-- **Side panel and access:** the browser grants DummyDrop a page only when you click its icon (or press Alt+Shift+F) on that page. That access follows same-site navigation and is dropped when the tab moves to a different site, or when you switch to another tab you haven't clicked on; the panel then says "Click the DummyDrop icon on this page". It is verified in Chrome with a real shortcut; on Edge the API is present and the panel UI is tested, but opening it with the real shortcut was not reliably confirmed in automation, so please check it by hand.
+- **Side panel and access:** the browser grants FillWink a page only when you click its icon (or press Alt+Shift+F) on that page. That access follows same-site navigation and is dropped when the tab moves to a different site, or when you switch to another tab you haven't clicked on; the panel then says "Click the FillWink icon on this page". It is verified in Chrome with a real shortcut; on Edge the API is present and the panel UI is tested, but opening it with the real shortcut was not reliably confirmed in automation, so please check it by hand.
 - Cross-origin iframes need the per-site **Allow access** step (see Permissions).
 - A page that submits a form from a `change` handler via `form.submit()` can't be stopped by an extension; `submit` events are blocked during a fill.
 - Closed shadow roots can't be read by any extension.

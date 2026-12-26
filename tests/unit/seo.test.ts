@@ -44,7 +44,7 @@ describe('titles, descriptions and canonical addresses', () => {
       const title = d.title;
       expect(title.length, `${slug}: ${title}`).toBeGreaterThanOrEqual(20);
       expect(title.length, `${slug}: ${title}`).toBeLessThanOrEqual(65);
-      expect(title, slug).toContain('DummyDrop');
+      expect(title, slug).toContain('FillWink');
       const desc = meta(d, 'meta[name=description]');
       expect(desc.length, `${slug} description`).toBeGreaterThanOrEqual(70);
       expect(desc.length, `${slug} description`).toBeLessThanOrEqual(160);
@@ -104,7 +104,7 @@ describe('structured data (JSON-LD)', () => {
   it('describes the app on the home page, as free software, with no invented ratings or reviews', () => {
     const app = ofType(graph('index'), 'SoftwareApplication')[0]!;
     expect(app).toMatchObject({
-      name: 'DummyDrop',
+      name: 'FillWink',
       applicationCategory: 'DeveloperApplication',
       softwareVersion: facts.version,
       isAccessibleForFree: true,

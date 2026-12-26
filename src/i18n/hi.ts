@@ -75,8 +75,8 @@ export const hi: Record<string, string> = {
     'रिकॉर्डिंग रोकें और जो आपने टाइप किया उसे प्रोफ़ाइल में सहेजें',
   'Record what you fill in by hand into “{name}”': 'आप हाथ से जो भरते हैं उसे “{name}” में रिकॉर्ड करें',
   'Create a profile': 'प्रोफ़ाइल बनाएँ',
-  'Keep DummyDrop active on {host}': 'DummyDrop को {host} पर हमेशा सक्रिय रखें',
-  'Stop keeping DummyDrop active on {host}': 'DummyDrop को {host} पर हमेशा सक्रिय रखना बंद करें',
+  'Keep FillWink active on {host}': 'FillWink को {host} पर हमेशा सक्रिय रखें',
+  'Stop keeping FillWink active on {host}': 'FillWink को {host} पर हमेशा सक्रिय रखना बंद करें',
   'Keep open in floating window': 'तैरती विंडो में खुला रखें',
   'Unpin from floating window': 'तैरती विंडो से हटाएँ',
   'Keep open in side panel': 'साइड पैनल में खुला रखें',
@@ -140,11 +140,11 @@ export const hi: Record<string, string> = {
   Skipped: 'छोड़ा गया',
 
   // ---- popup: states and notices
-  'Click the DummyDrop icon on this page': 'इस पेज पर DummyDrop के आइकन पर क्लिक करें',
-  "The browser gives DummyDrop access to a page only when you click its toolbar icon (or press Alt+Shift+F) on that page. On sites you use often, turn on the shield button once to skip this. Chrome's own pages and the web store can't be scanned.":
-    'ब्राउज़र DummyDrop को किसी पेज तक तभी पहुँचने देता है जब आप उस पेज पर इसके टूलबार आइकन पर क्लिक करें (या Alt+Shift+F दबाएँ)। जिन साइटों का आप अक्सर इस्तेमाल करते हैं, वहाँ एक बार शील्ड बटन चालू कर लें, फिर यह नहीं करना पड़ेगा। Chrome के अपने पेज और वेब स्टोर स्कैन नहीं हो सकते।',
+  'Click the FillWink icon on this page': 'इस पेज पर FillWink के आइकन पर क्लिक करें',
+  "The browser gives FillWink access to a page only when you click its toolbar icon (or press Alt+Shift+F) on that page. On sites you use often, turn on the shield button once to skip this. Chrome's own pages and the web store can't be scanned.":
+    'ब्राउज़र FillWink को किसी पेज तक तभी पहुँचने देता है जब आप उस पेज पर इसके टूलबार आइकन पर क्लिक करें (या Alt+Shift+F दबाएँ)। जिन साइटों का आप अक्सर इस्तेमाल करते हैं, वहाँ एक बार शील्ड बटन चालू कर लें, फिर यह नहीं करना पड़ेगा। Chrome के अपने पेज और वेब स्टोर स्कैन नहीं हो सकते।',
   'Always-on sites': 'हमेशा सक्रिय साइटें',
-  'DummyDrop is off for {host}': '{host} के लिए DummyDrop बंद है',
+  'FillWink is off for {host}': '{host} के लिए FillWink बंद है',
   'This site is excluded in your site rules. You can turn it back on any time in settings.':
     'यह साइट आपके साइट नियमों में बाहर रखी गई है। आप कभी भी सेटिंग्स में इसे फिर से चालू कर सकते हैं।',
   'Allow on this site': 'इस साइट पर चलने दें',
@@ -152,33 +152,33 @@ export const hi: Record<string, string> = {
   "Couldn't scan this page": 'इस पेज को स्कैन नहीं कर सके',
   'Try again': 'फिर कोशिश करें',
   'No form fields found': 'कोई फ़ॉर्म फ़ील्ड नहीं मिला',
-  'DummyDrop also looks inside iframes and shadow DOM, and picks up forms that appear after the page loads.':
-    'DummyDrop iframe और shadow DOM के अंदर भी देखता है, और पेज लोड होने के बाद दिखने वाले फ़ॉर्म भी पकड़ लेता है।',
+  'FillWink also looks inside iframes and shadow DOM, and picks up forms that appear after the page loads.':
+    'FillWink iframe और shadow DOM के अंदर भी देखता है, और पेज लोड होने के बाद दिखने वाले फ़ॉर्म भी पकड़ लेता है।',
   'Some fields are inside frames from other sites': 'कुछ फ़ील्ड दूसरी साइटों के फ़्रेम के अंदर हैं',
   '{sites} +{n} more': '{sites} +{n} और',
-  'Chrome only lets DummyDrop look inside with your permission, for these sites only.':
-    'Chrome DummyDrop को अंदर देखने देता है, पर सिर्फ़ आपकी अनुमति से और सिर्फ़ इन्हीं साइटों के लिए।',
+  'Chrome only lets FillWink look inside with your permission, for these sites only.':
+    'Chrome FillWink को अंदर देखने देता है, पर सिर्फ़ आपकी अनुमति से और सिर्फ़ इन्हीं साइटों के लिए।',
   "Access wasn't granted, so those fields stay hidden.": 'अनुमति नहीं मिली, इसलिए वे फ़ील्ड छिपे रहेंगे।',
   'Allow access': 'अनुमति दें',
   'What is new': 'क्या नया है',
   'Leave a review': 'समीक्षा लिखें',
-  'DummyDrop was updated to {version}.': 'DummyDrop {version} पर अपडेट हो गया।',
-  'Enjoying DummyDrop? A short review helps other testers find it.':
-    'DummyDrop पसंद आ रहा है? एक छोटी समीक्षा से दूसरे टेस्टर इसे ढूँढ पाते हैं।',
+  'FillWink was updated to {version}.': 'FillWink {version} पर अपडेट हो गया।',
+  'Enjoying FillWink? A short review helps other testers find it.':
+    'FillWink पसंद आ रहा है? एक छोटी समीक्षा से दूसरे टेस्टर इसे ढूँढ पाते हैं।',
   "See what's new": 'नया क्या है देखें',
   Dismiss: 'बंद करें',
   'Not now': 'अभी नहीं',
   'Scanning page for fields': 'पेज में फ़ील्ड स्कैन हो रहे हैं',
   'Scanning page for fields…': 'पेज में फ़ील्ड स्कैन हो रहे हैं…',
-  'Welcome to DummyDrop': 'DummyDrop में आपका स्वागत है',
+  'Welcome to FillWink': 'FillWink में आपका स्वागत है',
   Skip: 'छोड़ें',
   Back: 'पीछे',
   Next: 'आगे',
   'Get started': 'शुरू करें',
   'Step {n} of {total}': '{total} में से चरण {n}',
   'Find every field': 'हर फ़ील्ड ढूँढे',
-  'Open DummyDrop on any page. It scans forms, iframes and shadow DOM, and keeps watching for forms that appear later.':
-    'किसी भी पेज पर DummyDrop खोलें। यह फ़ॉर्म, iframe और shadow DOM स्कैन करता है, और बाद में दिखने वाले फ़ॉर्म पर भी नज़र रखता है।',
+  'Open FillWink on any page. It scans forms, iframes and shadow DOM, and keeps watching for forms that appear later.':
+    'किसी भी पेज पर FillWink खोलें। यह फ़ॉर्म, iframe और shadow DOM स्कैन करता है, और बाद में दिखने वाले फ़ॉर्म पर भी नज़र रखता है।',
   'You choose what gets filled': 'क्या भरा जाए, यह आप तय करते हैं',
   'Tick the fields you want. Hover a row to see the field on the page. Only ticked fields are touched, and Undo restores everything.':
     'जो फ़ील्ड चाहिए उन्हें चुनें। किसी पंक्ति पर माउस ले जाकर पेज पर वह फ़ील्ड देखें। सिर्फ़ चुने हुए फ़ील्ड छुए जाते हैं, और “वापस करें” सब कुछ पहले जैसा कर देता है।',
@@ -204,8 +204,8 @@ export const hi: Record<string, string> = {
   'Nothing to undo': 'वापस करने के लिए कुछ नहीं',
   'Recording saves into the active profile.': 'रिकॉर्डिंग सक्रिय प्रोफ़ाइल में सहेजी जाती है।',
   'Recording started': 'रिकॉर्डिंग शुरू हुई',
-  'The popup closes when you click the page. Keep DummyDrop open (pin it) to record.':
-    'पेज पर क्लिक करते ही पॉपअप बंद हो जाता है। रिकॉर्ड करने के लिए DummyDrop को खुला रखें (पिन करें)।',
+  'The popup closes when you click the page. Keep FillWink open (pin it) to record.':
+    'पेज पर क्लिक करते ही पॉपअप बंद हो जाता है। रिकॉर्ड करने के लिए FillWink को खुला रखें (पिन करें)।',
   'Fill in the page yourself, then press Stop recording. Passwords and card details are never saved.':
     'पेज खुद भरें, फिर “रिकॉर्डिंग रोकें” दबाएँ। पासवर्ड और कार्ड की जानकारी कभी सहेजी नहीं जाती।',
   '1 sensitive field was not saved.': '1 संवेदनशील फ़ील्ड सहेजा नहीं गया।',
@@ -221,16 +221,16 @@ export const hi: Record<string, string> = {
   'Active on {host}': '{host} पर सक्रिय',
   'No need to click the icon again on this site.': 'इस साइट पर आइकन दोबारा क्लिक करने की ज़रूरत नहीं।',
   'Access was not granted': 'अनुमति नहीं मिली',
-  'DummyDrop still works when you click its icon on a page.':
-    'पेज पर इसके आइकन पर क्लिक करने से DummyDrop अब भी काम करता है।',
+  'FillWink still works when you click its icon on a page.':
+    'पेज पर इसके आइकन पर क्लिक करने से FillWink अब भी काम करता है।',
   "Couldn't add this site": 'इस साइट को जोड़ नहीं सके',
   "Couldn't open {where}": '{where} नहीं खोल सके',
-  'Your browser may not support it. DummyDrop will keep using the popup.':
-    'हो सकता है आपका ब्राउज़र इसे सपोर्ट न करे। DummyDrop पॉपअप का ही इस्तेमाल करता रहेगा।',
+  'Your browser may not support it. FillWink will keep using the popup.':
+    'हो सकता है आपका ब्राउज़र इसे सपोर्ट न करे। FillWink पॉपअप का ही इस्तेमाल करता रहेगा।',
   'The icon opens the popup again': 'आइकन अब फिर से पॉपअप खोलेगा',
   'Close this panel with the ✕ at the top of the side panel.': 'इस पैनल को साइड पैनल के ऊपर ✕ से बंद करें।',
   'Test card numbers only': 'सिर्फ़ टेस्ट कार्ड नंबर',
-  'DummyDrop fills card fields with well-known': 'DummyDrop कार्ड फ़ील्ड में जाने-पहचाने',
+  'FillWink fills card fields with well-known': 'FillWink कार्ड फ़ील्ड में जाने-पहचाने',
   test: 'टेस्ट',
   "numbers such as 4111 1111 1111 1111. They are meant for sandbox and staging checkouts and will not work for real payments. Don't use them on a live store.":
     'नंबर भरता है, जैसे 4111 1111 1111 1111। ये सैंडबॉक्स और स्टेजिंग चेकआउट के लिए हैं और असली भुगतान में काम नहीं करेंगे। इन्हें किसी लाइव स्टोर पर इस्तेमाल न करें।',
@@ -244,17 +244,17 @@ export const hi: Record<string, string> = {
   "Can't scan this page": 'इस पेज को स्कैन नहीं कर सकते',
   'This address is not a regular web page.': 'यह पता कोई सामान्य वेब पेज नहीं है।',
   'Local files need extra access': 'स्थानीय फ़ाइलों के लिए अतिरिक्त अनुमति चाहिए',
-  'To use DummyDrop on a local file, turn on "Allow access to file URLs" in the extension\'s details page.':
-    'किसी स्थानीय फ़ाइल पर DummyDrop इस्तेमाल करने के लिए, एक्सटेंशन के विवरण पेज में “Allow access to file URLs” चालू करें।',
+  'To use FillWink on a local file, turn on "Allow access to file URLs" in the extension\'s details page.':
+    'किसी स्थानीय फ़ाइल पर FillWink इस्तेमाल करने के लिए, एक्सटेंशन के विवरण पेज में “Allow access to file URLs” चालू करें।',
   "Browsers don't allow extensions here": 'ब्राउज़र यहाँ एक्सटेंशन की अनुमति नहीं देते',
-  'Chrome blocks extensions on its own pages and the web store. Open a normal website to use DummyDrop.':
-    'Chrome अपने पेजों और वेब स्टोर पर एक्सटेंशन रोक देता है। DummyDrop इस्तेमाल करने के लिए कोई सामान्य वेबसाइट खोलें।',
-  'DummyDrop works on http and https pages.': 'DummyDrop http और https पेजों पर काम करता है।',
+  'Chrome blocks extensions on its own pages and the web store. Open a normal website to use FillWink.':
+    'Chrome अपने पेजों और वेब स्टोर पर एक्सटेंशन रोक देता है। FillWink इस्तेमाल करने के लिए कोई सामान्य वेबसाइट खोलें।',
+  'FillWink works on http and https pages.': 'FillWink http और https पेजों पर काम करता है।',
   "PDFs can't be filled": 'PDF नहीं भरे जा सकते',
   "The browser's PDF viewer doesn't let extensions interact with its form fields. Open a web form instead.":
     'ब्राउज़र का PDF व्यूअर एक्सटेंशन को अपने फ़ॉर्म फ़ील्ड से जुड़ने नहीं देता। इसके बजाय कोई वेब फ़ॉर्म खोलें।',
-  "DummyDrop couldn't access this page. Reload the page, then try again.":
-    'DummyDrop इस पेज तक नहीं पहुँच सका। पेज दोबारा लोड करके फिर कोशिश करें।',
+  "FillWink couldn't access this page. Reload the page, then try again.":
+    'FillWink इस पेज तक नहीं पहुँच सका। पेज दोबारा लोड करके फिर कोशिश करें।',
   'The page changed while scanning. Try again.': 'स्कैन के दौरान पेज बदल गया। फिर कोशिश करें।',
   'Something went wrong while scanning this page. Try again.':
     'इस पेज को स्कैन करते समय कुछ गड़बड़ हुई। फिर कोशिश करें।',
@@ -299,7 +299,7 @@ export const hi: Record<string, string> = {
     'इस पेज पर {boxes} बॉक्स हैं, लेकिन कोड में {chars} अक्षर हैं।',
 
   // ---- settings: page
-  'DummyDrop settings': 'DummyDrop सेटिंग्स',
+  'FillWink settings': 'FillWink सेटिंग्स',
   'Everything is stored on this device. Changes apply instantly.':
     'सब कुछ इसी डिवाइस पर रखा जाता है। बदलाव तुरंत लागू होते हैं।',
   'All changes saved': 'सारे बदलाव सहेज लिए गए',
@@ -323,31 +323,31 @@ export const hi: Record<string, string> = {
   Active: 'सक्रिय',
 
   // ---- settings: general
-  'Where generated data comes from, and how DummyDrop looks.':
-    'बनाया गया डेटा कहाँ से आता है, और DummyDrop कैसा दिखता है।',
+  'Where generated data comes from, and how FillWink looks.':
+    'बनाया गया डेटा कहाँ से आता है, और FillWink कैसा दिखता है।',
   'Country / locale': 'देश / क्षेत्र',
   'Names, phone numbers, postal codes and addresses follow this country.':
     'नाम, फ़ोन नंबर, डाक कोड और पते इसी देश के अनुसार बनते हैं।',
   Language: 'भाषा',
-  "The language of DummyDrop's own screens. Page content is never translated.":
-    'DummyDrop की अपनी स्क्रीन की भाषा। पेज की सामग्री का कभी अनुवाद नहीं होता।',
+  "The language of FillWink's own screens. Page content is never translated.":
+    'FillWink की अपनी स्क्रीन की भाषा। पेज की सामग्री का कभी अनुवाद नहीं होता।',
   'Automatic (browser language)': 'अपने-आप (ब्राउज़र की भाषा)',
   Theme: 'थीम',
   System: 'सिस्टम',
   Light: 'हल्की',
   Dark: 'गहरी',
-  "A field DummyDrop can't identify": 'वह फ़ील्ड जिसे DummyDrop पहचान नहीं पाता',
+  "A field FillWink can't identify": 'वह फ़ील्ड जिसे FillWink पहचान नहीं पाता',
   'Fill with a random value': 'कोई भी मान भरें',
   'Skip it': 'छोड़ दें',
-  "Fields DummyDrop couldn't recognise still get filled, with a value sized to fit the field, instead of being left for you to choose a type.":
-    'जिन फ़ील्ड को DummyDrop पहचान नहीं पाता, उन्हें भी फ़ील्ड के आकार के हिसाब से किसी मान से भर दिया जाता है, ताकि आपको प्रकार चुनना न पड़े।',
-  "Fields DummyDrop couldn't recognise are left skipped until you choose a type for them.":
-    'जिन फ़ील्ड को DummyDrop पहचान नहीं पाता, उन्हें तब तक छोड़ दिया जाता है जब तक आप उनका प्रकार न चुनें।',
-  'Keep DummyDrop open': 'DummyDrop को खुला रखें',
+  "Fields FillWink couldn't recognise still get filled, with a value sized to fit the field, instead of being left for you to choose a type.":
+    'जिन फ़ील्ड को FillWink पहचान नहीं पाता, उन्हें भी फ़ील्ड के आकार के हिसाब से किसी मान से भर दिया जाता है, ताकि आपको प्रकार चुनना न पड़े।',
+  "Fields FillWink couldn't recognise are left skipped until you choose a type for them.":
+    'जिन फ़ील्ड को FillWink पहचान नहीं पाता, उन्हें तब तक छोड़ दिया जाता है जब तक आप उनका प्रकार न चुनें।',
+  'Keep FillWink open': 'FillWink को खुला रखें',
   'The toolbar icon and Alt+Shift+F open a window that stays open while you click around. Turn this off to use the popup, which closes when you click elsewhere.':
     'टूलबार आइकन और Alt+Shift+F ऐसी विंडो खोलते हैं जो आपके इधर-उधर क्लिक करने पर भी खुली रहती है। पॉपअप इस्तेमाल करने के लिए इसे बंद करें; पॉपअप कहीं और क्लिक करने पर बंद हो जाता है।',
   'Where it opens': 'यह कहाँ खुलता है',
-  'Where DummyDrop opens when kept open': 'खुला रखने पर DummyDrop कहाँ खुले',
+  'Where FillWink opens when kept open': 'खुला रखने पर FillWink कहाँ खुले',
   'Side panel': 'साइड पैनल',
   'Floating window': 'तैरती विंडो',
   'A small icon appears on the page. Drag it anywhere; click it to open a window you can also drag.':
@@ -383,8 +383,8 @@ export const hi: Record<string, string> = {
 
   // ---- settings: passwords
   'Password rules': 'पासवर्ड के नियम',
-  "Generated passwords are strong by default. If a field's own limits conflict, DummyDrop shortens to fit while keeping every enabled character type.":
-    'बनाए गए पासवर्ड डिफ़ॉल्ट रूप से मज़बूत होते हैं। अगर किसी फ़ील्ड की अपनी सीमाएँ टकराएँ, तो DummyDrop हर चालू अक्षर-प्रकार रखते हुए पासवर्ड छोटा कर देता है।',
+  "Generated passwords are strong by default. If a field's own limits conflict, FillWink shortens to fit while keeping every enabled character type.":
+    'बनाए गए पासवर्ड डिफ़ॉल्ट रूप से मज़बूत होते हैं। अगर किसी फ़ील्ड की अपनी सीमाएँ टकराएँ, तो FillWink हर चालू अक्षर-प्रकार रखते हुए पासवर्ड छोटा कर देता है।',
   Length: 'लंबाई',
   '4 to 128 characters': '4 से 128 अक्षर',
   'Use a whole number from 4 to 128.': '4 से 128 के बीच कोई पूर्ण संख्या डालें।',
@@ -416,8 +416,8 @@ export const hi: Record<string, string> = {
   'No longer valid': 'अब मान्य नहीं',
   'saved password': 'सहेजा हुआ पासवर्ड',
   'e.g. {example}': 'जैसे {example}',
-  "Type it as {example} (or 1994-07-21). DummyDrop rewrites it to match each field's own format, such as DD/MM/YYYY, MM/DD/YYYY or a date picker.":
-    'इसे {example} की तरह लिखें (या 1994-07-21)। DummyDrop इसे हर फ़ील्ड के अपने रूप में बदल देता है, जैसे DD/MM/YYYY, MM/DD/YYYY या डेट पिकर।',
+  "Type it as {example} (or 1994-07-21). FillWink rewrites it to match each field's own format, such as DD/MM/YYYY, MM/DD/YYYY or a date picker.":
+    'इसे {example} की तरह लिखें (या 1994-07-21)। FillWink इसे हर फ़ील्ड के अपने रूप में बदल देता है, जैसे DD/MM/YYYY, MM/DD/YYYY या डेट पिकर।',
 
   // ---- settings: validation of saved values
   'Enter a {label} value.': 'कोई {label} मान डालें।',
@@ -474,8 +474,8 @@ export const hi: Record<string, string> = {
   'Keep this under 5,000 characters.': 'इसे 5,000 अक्षरों से कम रखें।',
 
   // ---- settings: your own fields
-  "Add a field type of your own, such as Employee ID or Policy number. Say which words identify it (matched against a field's label and name) and give it your values. DummyDrop then fills every field that matches, and you can also pick it from the type menu of any field.":
-    'अपना खुद का फ़ील्ड-प्रकार जोड़ें, जैसे कर्मचारी ID या पॉलिसी नंबर। बताएँ कि कौन से शब्द उसे पहचानते हैं (फ़ील्ड के लेबल और नाम से मिलाए जाते हैं) और उसे अपने मान दें। फिर DummyDrop हर मेल खाने वाला फ़ील्ड भर देता है, और आप इसे किसी भी फ़ील्ड के प्रकार-मेन्यू से भी चुन सकते हैं।',
+  "Add a field type of your own, such as Employee ID or Policy number. Say which words identify it (matched against a field's label and name) and give it your values. FillWink then fills every field that matches, and you can also pick it from the type menu of any field.":
+    'अपना खुद का फ़ील्ड-प्रकार जोड़ें, जैसे कर्मचारी ID या पॉलिसी नंबर। बताएँ कि कौन से शब्द उसे पहचानते हैं (फ़ील्ड के लेबल और नाम से मिलाए जाते हैं) और उसे अपने मान दें। फिर FillWink हर मेल खाने वाला फ़ील्ड भर देता है, और आप इसे किसी भी फ़ील्ड के प्रकार-मेन्यू से भी चुन सकते हैं।',
   'No fields of your own yet. Add one below.': 'अभी आपका कोई अपना फ़ील्ड नहीं है। नीचे एक जोड़ें।',
   '1 keyword': '1 कीवर्ड',
   '{n} keywords': '{n} कीवर्ड',
@@ -499,7 +499,7 @@ export const hi: Record<string, string> = {
   'Add field': 'फ़ील्ड जोड़ें',
   'Give the field a name.': 'फ़ील्ड को कोई नाम दें।',
   'Use {n} characters or fewer.': '{n} या उससे कम अक्षर इस्तेमाल करें।',
-  'DummyDrop already has a built-in type with that name.': 'DummyDrop में इस नाम का पहले से एक अंतर्निहित प्रकार है।',
+  'FillWink already has a built-in type with that name.': 'FillWink में इस नाम का पहले से एक अंतर्निहित प्रकार है।',
   'You already have a field with that name.': 'इस नाम का फ़ील्ड आपके पास पहले से है।',
   '"{k}" is too short. Use at least {n} letters.': '“{k}” बहुत छोटा है। कम से कम {n} अक्षर इस्तेमाल करें।',
   'Keep each keyword under {n} characters.': 'हर कीवर्ड {n} अक्षरों से कम रखें।',
@@ -520,8 +520,6 @@ export const hi: Record<string, string> = {
   'Fill empty fields with a sample identity': 'खाली फ़ील्ड को नमूने की पहचान से भरें',
   'recorded value': 'रिकॉर्ड किया हुआ मान',
   'recorded values': 'रिकॉर्ड किए हुए मान',
-  'Saved with Record in the side panel or floating window, and filled back into the same fields. Passwords and card details are never recorded.':
-    'साइड पैनल या तैरती विंडो में “रिकॉर्ड करें” से सहेजे जाते हैं, और उन्हीं फ़ील्ड में वापस भरे जाते हैं। पासवर्ड और कार्ड की जानकारी कभी रिकॉर्ड नहीं होती।',
   'Clear recorded values': 'रिकॉर्ड किए मान साफ़ करें',
   'Show the recorded key and value pairs': 'रिकॉर्ड की गई कुंजी और मान की जोड़ियाँ दिखाएँ',
   'Recorded values': 'रिकॉर्ड किए हुए मान',
@@ -537,13 +535,13 @@ export const hi: Record<string, string> = {
   'Another profile already has this name.': 'किसी दूसरी प्रोफ़ाइल का यही नाम है।',
 
   // ---- settings: site rules, always-on sites, shortcuts
-  'Decide where DummyDrop is allowed to run. A rule for example.com also covers its subdomains, like shop.example.com.':
-    'तय करें कि DummyDrop कहाँ चल सकता है। example.com का नियम उसके सबडोमेन, जैसे shop.example.com, पर भी लागू होता है।',
+  'Decide where FillWink is allowed to run. A rule for example.com also covers its subdomains, like shop.example.com.':
+    'तय करें कि FillWink कहाँ चल सकता है। example.com का नियम उसके सबडोमेन, जैसे shop.example.com, पर भी लागू होता है।',
   'Site rule mode': 'साइट नियम का तरीका',
   'Block these sites': 'इन साइटों को रोकें',
   'Only allow these sites': 'सिर्फ़ इन साइटों को चलने दें',
-  'The list is empty, so DummyDrop is turned off everywhere. Add a site to use it.':
-    'सूची खाली है, इसलिए DummyDrop हर जगह बंद है। इस्तेमाल के लिए कोई साइट जोड़ें।',
+  'The list is empty, so FillWink is turned off everywhere. Add a site to use it.':
+    'सूची खाली है, इसलिए FillWink हर जगह बंद है। इस्तेमाल के लिए कोई साइट जोड़ें।',
   'Allowed sites': 'अनुमत साइटें',
   'Blocked sites': 'रोकी गई साइटें',
   'No blocked sites.': 'कोई साइट रोकी नहीं गई है।',
@@ -551,11 +549,11 @@ export const hi: Record<string, string> = {
   'Block a site': 'कोई साइट रोकें',
   'Enter a site like example.com (no spaces or paths).': 'example.com जैसी साइट डालें (बिना स्पेस या पाथ के)।',
   'That site is already in the list.': 'यह साइट पहले से सूची में है।',
-  'The browser lets DummyDrop into a page only after you click its icon. For sites you use a lot, you can let it stay active there, so the side panel keeps working across tabs and links without another click. You grant each site yourself and can remove it any time.':
-    'ब्राउज़र DummyDrop को पेज में तभी जाने देता है जब आप इसके आइकन पर क्लिक करें। जिन साइटों का आप ज़्यादा इस्तेमाल करते हैं, वहाँ इसे सक्रिय रखा जा सकता है, ताकि साइड पैनल टैब और लिंक बदलने पर भी बिना दोबारा क्लिक किए चलता रहे। हर साइट की अनुमति आप खुद देते हैं और कभी भी हटा सकते हैं।',
+  'The browser lets FillWink into a page only after you click its icon. For sites you use a lot, you can let it stay active there, so the side panel keeps working across tabs and links without another click. You grant each site yourself and can remove it any time.':
+    'ब्राउज़र FillWink को पेज में तभी जाने देता है जब आप इसके आइकन पर क्लिक करें। जिन साइटों का आप ज़्यादा इस्तेमाल करते हैं, वहाँ इसे सक्रिय रखा जा सकता है, ताकि साइड पैनल टैब और लिंक बदलने पर भी बिना दोबारा क्लिक किए चलता रहे। हर साइट की अनुमति आप खुद देते हैं और कभी भी हटा सकते हैं।',
   'No sites yet. Add one below, or use the shield button in the popup on a page.':
     'अभी कोई साइट नहीं। नीचे एक जोड़ें, या किसी पेज पर पॉपअप के शील्ड बटन का इस्तेमाल करें।',
-  'Keep DummyDrop active on': 'DummyDrop को यहाँ सक्रिय रखें',
+  'Keep FillWink active on': 'FillWink को यहाँ सक्रिय रखें',
   'Allowed for embedded frames': 'एम्बेडेड फ़्रेम के लिए अनुमत',
   'Sites allowed for embedded frames': 'एम्बेडेड फ़्रेम के लिए अनुमत साइटें',
   "Access wasn't granted. You can try again whenever you like.": 'अनुमति नहीं मिली। आप जब चाहें फिर कोशिश कर सकते हैं।',
@@ -567,9 +565,11 @@ export const hi: Record<string, string> = {
   'Keyboard shortcuts': 'कीबोर्ड शॉर्टकट',
   'Shortcuts are managed by the browser. Change them on the extensions shortcuts page.':
     'शॉर्टकट ब्राउज़र संभालता है। इन्हें एक्सटेंशन के शॉर्टकट पेज पर बदलें।',
-  'Open DummyDrop': 'DummyDrop खोलें',
+  'Open FillWink': 'FillWink खोलें',
   'Fill all fields with the active profile': 'सक्रिय प्रोफ़ाइल से सभी फ़ील्ड भरें',
   'Not set': 'तय नहीं',
+  'Fill only the field the cursor is in': 'सिर्फ़ वही फ़ील्ड भरें जिसमें कर्सर है',
+  'Fill the next empty field': 'अगला खाली फ़ील्ड भरें',
   'Change shortcuts': 'शॉर्टकट बदलें',
 
   // ---- settings: backup and reset
@@ -745,9 +745,53 @@ export const hi: Record<string, string> = {
   'This field has no maximum length to go past': 'इस फ़ील्ड में पार करने के लिए कोई अधिकतम लंबाई नहीं है',
 
   // ---- the floating window
-  'DummyDrop. Click to open, drag to move': 'DummyDrop। खोलने के लिए क्लिक करें, हिलाने के लिए खींचें',
-  'Move DummyDrop. Drag, or use the arrow keys (hold Shift for bigger steps)':
-    'DummyDrop को हिलाएँ। खींचें, या तीर वाली कुंजियाँ इस्तेमाल करें (बड़े कदमों के लिए Shift दबाए रखें)',
+  'FillWink. Click to open, drag to move': 'FillWink। खोलने के लिए क्लिक करें, हिलाने के लिए खींचें',
+  'Move FillWink. Drag, or use the arrow keys (hold Shift for bigger steps)':
+    'FillWink को हिलाएँ। खींचें, या तीर वाली कुंजियाँ इस्तेमाल करें (बड़े कदमों के लिए Shift दबाए रखें)',
   'Collapse to icon': 'आइकन में समेटें',
-  'Close DummyDrop': 'DummyDrop बंद करें',
+  'Close FillWink': 'FillWink बंद करें',
+  'Saved with Record in the side panel or floating window, and filled back into the same fields on the same site. Passwords and card details are never recorded.':
+    'साइड पैनल या तैरती विंडो में “रिकॉर्ड करें” से सहेजे जाते हैं, और उसी साइट के उन्हीं फ़ील्ड में वापस भरे जाते हैं। पासवर्ड और कार्ड की जानकारी कभी रिकॉर्ड नहीं होती।',
+  'site not known, record again': 'साइट पता नहीं, फिर से रिकॉर्ड करें',
+  '1 value was too long or too many to keep.': '1 मान बहुत लंबा था या जगह नहीं थी, इसलिए नहीं रखा गया।',
+  '{n} values were too long or too many to keep.': '{n} मान बहुत लंबे थे या जगह नहीं थी, इसलिए नहीं रखे गए।',
+  "Couldn't reset everything. Try again.": 'सब कुछ रीसेट नहीं हो सका। फिर कोशिश करें।',
+  "Couldn't save what you typed": 'आपने जो लिखा वह सहेजा नहीं जा सका',
+  "Couldn't save. Your last change was not kept.": 'सहेजा नहीं जा सका। आपका आख़िरी बदलाव नहीं रखा गया।',
+  'Recording stopped': 'रिकॉर्डिंग रुक गई',
+  'Try recording again.': 'फिर से रिकॉर्ड करके देखें।',
+  'You moved to another tab, so nothing was saved. Record one page at a time.':
+    'आप दूसरे टैब पर चले गए, इसलिए कुछ नहीं सहेजा गया। एक बार में एक ही पेज रिकॉर्ड करें।',
+  "The browser couldn't save it. There may be too little storage space left.":
+    'ब्राउज़र इसे सहेज नहीं सका। हो सकता है जगह कम बची हो।',
+  'The profile you were recording into is gone.': 'जिस प्रोफ़ाइल में रिकॉर्ड हो रहा था वह अब नहीं है।',
+  "FillWink couldn't read the page. Reload it and record again.":
+    'FillWink पेज नहीं पढ़ सका। उसे रीलोड करके फिर से रिकॉर्ड करें।',
+  'You can have up to {n} domains. Remove one first.': 'आप ज़्यादा से ज़्यादा {n} डोमेन रख सकते हैं। पहले एक हटाएँ।',
+  'Your email address in the backup is not complete, so it was left out.':
+    'बैकअप में आपका ईमेल पता अधूरा है, इसलिए उसे छोड़ दिया गया।',
+  "1 value doesn't match the backup's country or password settings. It is kept as it is.":
+    '1 मान बैकअप की देश या पासवर्ड सेटिंग से मेल नहीं खाता। उसे वैसे ही रखा गया है।',
+  "{n} values don't match the backup's country or password settings. They are kept as they are.":
+    '{n} मान बैकअप की देश या पासवर्ड सेटिंग से मेल नहीं खाते। उन्हें वैसे ही रखा गया है।',
+  '1 type choice belongs to a field you have deleted, so it was left out.':
+    '1 प्रकार का चुनाव ऐसे फ़ील्ड का है जिसे आप हटा चुके हैं, इसलिए उसे छोड़ दिया गया।',
+  '{n} type choices belong to fields you have deleted, so they were left out.':
+    '{n} प्रकार के चुनाव ऐसे फ़ील्ड के हैं जिन्हें आप हटा चुके हैं, इसलिए उन्हें छोड़ दिया गया।',
+  "No date fits this field's min, max and step": 'इस फ़ील्ड की न्यूनतम, अधिकतम और स्टेप सीमा में कोई तारीख़ नहीं आती',
+  "None of your saved values fit this field's limits": 'आपका कोई भी सहेजा मान इस फ़ील्ड की सीमाओं में नहीं आता',
+  "None of your saved values fit this field's date or time format or range":
+    'आपका कोई भी सहेजा मान इस फ़ील्ड के तारीख़ या समय के रूप या सीमा में नहीं आता',
+  'The page blocked this field from being filled': 'पेज ने इस फ़ील्ड को भरने से रोक दिया',
+  'This field is no longer on the page': 'यह फ़ील्ड अब पेज पर नहीं है',
+  'The page cleared the value, so it was left as it was': 'पेज ने मान मिटा दिया, इसलिए फ़ील्ड पहले जैसा छोड़ दिया गया',
+  'This option is no longer on the page': 'यह विकल्प अब पेज पर नहीं है',
+  'This frame is no longer available': 'पेज का यह हिस्सा अब उपलब्ध नहीं है',
+  'The page did not respond': 'पेज ने जवाब नहीं दिया',
+  'The browser rejected the value ({reason})': 'ब्राउज़र ने मान स्वीकार नहीं किया ({reason})',
+  'Enter 6 digits, not starting with 0.': '6 अंक लिखें, 0 से शुरू न हों।',
+  'Enter 5 digits.': '5 अंक लिखें।',
+  'Enter 4 digits.': '4 अंक लिखें।',
+  'Enter format A1A 1A1.': 'A1A 1A1 रूप में लिखें।',
+  'Enter a UK postcode such as SW1A 1AA.': 'SW1A 1AA जैसा UK पोस्टकोड लिखें।',
 };

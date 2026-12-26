@@ -1,7 +1,7 @@
 import { FIELD_TYPES, type FieldType } from '../types';
 
 /**
- * Field wording the user has taught DummyDrop, across sites: wording -> type -> the hosts where the user chose it.
+ * Field wording the user has taught FillWink, across sites: wording -> type -> the hosts where the user chose it.
  * A type is only trusted once it has been chosen for the same wording on two different sites.
  */
 export type Learned = Record<string, Partial<Record<FieldType, string[]>>>;

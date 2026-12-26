@@ -209,7 +209,7 @@ test.describe('website', () => {
     await page.goto(url('privacy'));
     await page
       .getByRole('navigation', { name: 'On this page' })
-      .getByRole('link', { name: '3. What DummyDrop handles' })
+      .getByRole('link', { name: '3. What FillWink handles' })
       .click();
     await expect(page.locator('#handled')).toBeInViewport();
   });
@@ -219,7 +219,7 @@ test.describe('website', () => {
   }) => {
     await page.setViewportSize({ width: 320, height: 700 });
     await page.goto(url('privacy'));
-    const wrap = page.getByRole('region', { name: 'Information DummyDrop handles' });
+    const wrap = page.getByRole('region', { name: 'Information FillWink handles' });
     await wrap.focus();
     await expect(wrap).toBeFocused();
     const scrolls = await wrap.evaluate((e) => e.scrollWidth > e.clientWidth);

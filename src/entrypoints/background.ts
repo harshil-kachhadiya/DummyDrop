@@ -1,38 +1,50 @@
 import { browser } from 'wxt/browser';
-import {
-  activeProfile,
-  executeFill,
-  fillAllKeys,
-  isSiteAllowed,
-  nextFieldKey,
-  resolveChoices,
-  withoutCardFields,
-} from '../core/app';
-import { chromeTabApi, classifyUrl, TabSession } from '../core/messaging';
+import { fillFromKeyboard, isSiteAllowed, type ShortcutMode } from '../core/app';
+import { chromeTabApi, classifyUrl, hasFileAccess, TabSession } from '../core/messaging';
 import { isWhoAmI, type WhoAmIReply } from '../floating/messages';
-import { chromeKV, normalizeHost, SettingsStore, SitesStore, type OpenStyle, type Settings } from '../core/storage';
+import {
+  chromeKV,
+  LearnedStore,
+  SettingsStore,
+  siteKeyOf,
+  SitesStore,
+  type OpenStyle,
+  type Settings,
+} from '../core/storage';
 
-const FILL_COMMAND = 'fill-all-active-profile';
-const NEXT_COMMAND = 'fill-next-field';
+const COMMANDS: Readonly<Record<string, ShortcutMode>> = {
+  'fill-all-active-profile': 'all',
+  'fill-focused-field': 'field',
+  'fill-next-field': 'next',
+};
 const BADGE_CLEAR_MS = 3000;
 const FIRST_FIELDS_TIMEOUT_MS = 2000;
+
+/** One timer per tab, so an earlier result's timer can't clear a later one. */
+const badgeTimers = new Map<number, ReturnType<typeof setTimeout>>();
 
 async function flash(tabId: number, text: string, color: string): Promise<void> {
   await browser.action.setBadgeBackgroundColor({ tabId, color });
   await browser.action.setBadgeText({ tabId, text });
-  setTimeout(() => void browser.action.setBadgeText({ tabId, text: '' }).catch(() => undefined), BADGE_CLEAR_MS);
+  clearTimeout(badgeTimers.get(tabId));
+  badgeTimers.set(
+    tabId,
+    setTimeout(() => {
+      badgeTimers.delete(tabId);
+      void browser.action.setBadgeText({ tabId, text: '' }).catch(() => undefined);
+    }, BADGE_CLEAR_MS),
+  );
 }
 
 /**
- * Shortcuts that act on the page without opening the popup. `all` fills every detected field with the active
- * profile; `next` fills just the next empty field, so a form can be walked through with the keyboard.
- * Card fields are left alone until the one-time card warning has been accepted in the popup.
+ * Shortcuts that act on the page without opening the popup: fill every field, the one the cursor is in, or the next
+ * empty one. The result shows on the toolbar icon.
  */
-async function fillFromShortcut(tab: { id?: number; url?: string }, mode: 'all' | 'next'): Promise<void> {
+async function fillFromShortcut(tab: { id?: number; url?: string }, mode: ShortcutMode): Promise<void> {
   const tabId = tab.id;
   if (tabId === undefined) return;
   const bad = '#b42318';
-  const page = classifyUrl(tab.url);
+  const page = classifyUrl(tab.url, await hasFileAccess());
   if (!page.ok) return void (await flash(tabId, '!', bad));
 
   const settingsStore = new SettingsStore(chromeKV);
@@ -41,42 +53,38 @@ async function fillFromShortcut(tab: { id?: number; url?: string }, mode: 'all' 
   if (!isSiteAllowed(settings.siteRules, host)) return void (await flash(tabId, 'off', bad));
 
   const sites = await new SitesStore(chromeKV).load();
-  const remembered = sites[normalizeHost(host)];
+  const remembered = sites[siteKeyOf(host)];
+  const learned = await new LearnedStore(chromeKV).load();
 
-  let gotFields!: () => void;
-  const firstFields = new Promise<void>((resolve) => (gotFields = resolve));
   const session = new TabSession(chromeTabApi, tabId, {
-    onFields: (fields) => fields.length > 0 && gotFields(),
+    onFields: () => undefined,
     onHover: () => undefined,
   });
   try {
     await session.start();
-    await Promise.race([firstFields, new Promise((r) => setTimeout(r, FIRST_FIELDS_TIMEOUT_MS))]);
-    const choices = resolveChoices(session.fields, remembered, settings.customFields);
-    const profile = activeProfile(settings);
-    let keys: Set<string>;
-    if (mode === 'next') {
-      const next = nextFieldKey(session.fields, choices, settings.unknownFieldFill !== 'skip', profile?.recorded);
-      keys = new Set(next ? [next] : []);
-    } else {
-      keys = fillAllKeys(session.fields, choices, settings.unknownFieldFill !== 'skip', profile?.recorded);
-    }
-    if (!settings.cardWarningAck) keys = withoutCardFields(session.fields, keys, choices);
-    if (keys.size === 0) return void (await flash(tabId, mode === 'next' ? 'done' : '0', bad));
-    const { summary } = await executeFill(session, {
-      keys,
-      explicit: false,
-      settings,
-      choices,
-      useProfile: profile !== null,
-    });
-    if (summary.filled > 0) await settingsStore.update((s) => void (s.fillCount += 1));
-    await flash(tabId, String(summary.filled), summary.filled > 0 ? '#12703d' : bad);
+    await session.whenReported(FIRST_FIELDS_TIMEOUT_MS);
+    const filled = await fillFromKeyboard(session, mode, { host, settings, remembered, learned });
+    if (filled === null) return void (await flash(tabId, mode === 'next' ? 'done' : '0', bad));
+    if (filled > 0) await settingsStore.update((s) => void (s.fillCount += 1));
+    await flash(tabId, String(filled), filled > 0 ? '#12703d' : bad);
   } catch {
     await flash(tabId, '!', bad);
   } finally {
     session.stop();
   }
+}
+
+/** Shortcuts pressed quickly on one tab run one after the other, so each sees what the last one filled. */
+const queues = new Map<number, Promise<void>>();
+
+function enqueue(tab: { id?: number; url?: string }, mode: ShortcutMode): void {
+  if (tab.id === undefined) return;
+  const id = tab.id;
+  const run = (queues.get(id) ?? Promise.resolve()).then(() => fillFromShortcut(tab, mode)).catch(() => undefined);
+  queues.set(id, run);
+  void run.then(() => {
+    if (queues.get(id) === run) queues.delete(id);
+  });
 }
 
 declare const __DD_E2E__: boolean;
@@ -177,7 +185,7 @@ export default defineBackground(() => {
   });
 
   browser.commands.onCommand.addListener((command, tab) => {
-    if (command === FILL_COMMAND && tab) void fillFromShortcut(tab, 'all');
-    if (command === NEXT_COMMAND && tab) void fillFromShortcut(tab, 'next');
+    const mode = COMMANDS[command];
+    if (mode && tab) enqueue(tab, mode);
   });
 });

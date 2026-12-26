@@ -74,7 +74,7 @@ afterEach(() => {
 describe('layout and general settings', () => {
   it('shows every section with in-page navigation', async () => {
     setup();
-    await screen.findByRole('heading', { name: 'DummyDrop settings' });
+    await screen.findByRole('heading', { name: 'FillWink settings' });
     for (const name of [
       'General',
       'Email domains',
@@ -106,7 +106,7 @@ describe('layout and general settings', () => {
   it('turns the side panel on and off with one checkbox', async () => {
     const h = setup();
     const user = userEvent.setup();
-    const box = await screen.findByRole('checkbox', { name: /Keep DummyDrop open/ });
+    const box = await screen.findByRole('checkbox', { name: /Keep FillWink open/ });
     expect(box).not.toBeChecked();
     await user.click(box);
     await waitFor(async () => expect((await h.stored()).keepOpen).toBe(true));
@@ -125,7 +125,7 @@ describe('layout and general settings', () => {
     expect(fade).toBeDisabled();
     expect(within(general).getByText(/docked beside the page/)).toBeInTheDocument();
 
-    await user.click(within(general).getByRole('checkbox', { name: /^Keep DummyDrop open/ }));
+    await user.click(within(general).getByRole('checkbox', { name: /^Keep FillWink open/ }));
     expect(floating).toBeEnabled();
     expect(fade).toBeDisabled(); // only meaningful for the floating style
     await user.click(within(general).getByText('Floating window'));
@@ -377,7 +377,7 @@ describe('site rules and shortcuts', () => {
 describe('import, export and reset', () => {
   const backup = (over: Record<string, unknown> = {}) =>
     JSON.stringify({
-      app: 'DummyDrop',
+      app: 'FillWink',
       schemaVersion: 1,
       settings: {
         locale: 'US',
@@ -397,9 +397,9 @@ describe('import, export and reset', () => {
     await userEvent.click(await within(await card('Import & export')).findByRole('button', { name: 'Export backup' }));
     expect(h.download).toHaveBeenCalledTimes(1);
     const [name, text] = h.download.mock.calls[0] as [string, string];
-    expect(name).toBe('dummydrop-backup-2026-10-11.json');
+    expect(name).toBe('fillwink-backup-2026-10-11.json');
     const parsed = JSON.parse(text) as { app: string; settings: { values: { phone: string[] } } };
-    expect(parsed.app).toBe('DummyDrop');
+    expect(parsed.app).toBe('FillWink');
     expect(parsed.settings.values.phone).toEqual(['9876543210']);
   });
 
@@ -495,13 +495,13 @@ describe('always-on sites', () => {
     expect(within(card).queryByText('<all_urls>')).not.toBeInTheDocument();
   });
 
-  it('adds a site (pasted URLs are fine), asking the browser for exactly that host', async () => {
+  it('adds a site (pasted URLs are fine), with and without www, and nothing wider', async () => {
     const h = setup();
     const user = userEvent.setup();
     const card = await screen.findByRole('region', { name: 'Always-on sites' });
     expect(within(card).getByText(/No sites yet/)).toBeInTheDocument();
-    await user.type(within(card).getByLabelText('Keep DummyDrop active on'), 'https://www.Example.org/signup{enter}');
-    await waitFor(() => expect([...h.grants]).toEqual(['*://example.org/*']));
+    await user.type(within(card).getByLabelText('Keep FillWink active on'), 'https://www.Example.org/signup{enter}');
+    await waitFor(() => expect([...h.grants]).toEqual(['*://example.org/*', '*://www.example.org/*']));
     expect(await within(card).findByText('example.org')).toBeInTheDocument();
   });
 
@@ -509,7 +509,7 @@ describe('always-on sites', () => {
     const h = setup({}, {}, { deny: true });
     const user = userEvent.setup();
     const card = await screen.findByRole('region', { name: 'Always-on sites' });
-    const input = within(card).getByLabelText('Keep DummyDrop active on');
+    const input = within(card).getByLabelText('Keep FillWink active on');
     await user.type(input, '*.example.com{enter}');
     expect(within(card).getByRole('alert')).toHaveTextContent('Enter a site like example.com');
     await user.clear(input);
@@ -522,7 +522,7 @@ describe('always-on sites', () => {
     const h = setup({}, {}, { reject: true });
     const user = userEvent.setup();
     const card = await screen.findByRole('region', { name: 'Always-on sites' });
-    await user.type(within(card).getByLabelText('Keep DummyDrop active on'), 'example.com{enter}');
+    await user.type(within(card).getByLabelText('Keep FillWink active on'), 'example.com{enter}');
     expect(await within(card).findByText(/couldn't add this site/)).toBeInTheDocument();
     expect(h.grants.size).toBe(0);
   });
@@ -642,5 +642,37 @@ describe('email +alias', () => {
     await user.tab();
     await waitFor(async () => expect((await h.stored()).emailAlias.address).toBe('me@gmail.com'));
     expect(await within(c).findByText('me+aarav482@gmail.com')).toBeInTheDocument();
+  });
+});
+
+describe('saving that goes wrong, and cleaning up', () => {
+  it('says when a change could not be saved, and shows what is really stored', async () => {
+    const h = setup({ locale: 'IN' });
+    const country = await screen.findByLabelText('Country / locale');
+    h.kv.set = () => Promise.reject(new Error('QUOTA_BYTES quota exceeded'));
+    await userEvent.selectOptions(country, 'US');
+    expect(await screen.findByText(/Couldn't save. Your last change was not kept/)).toBeInTheDocument();
+    await waitFor(() => expect(country).toHaveValue('IN'));
+    expect(screen.queryByText('All changes saved')).not.toBeInTheDocument();
+  });
+
+  it('forgets where a field of your own was chosen once you delete it', async () => {
+    const h = setup(
+      { customFields: [{ id: 'emp', name: 'Employee ID', keywords: [], values: ['E1'], mode: 'mine' }] },
+      { 'example.com': { 'text|n:a': 'custom:emp', 'text|n:b': 'city' } },
+    );
+    const own = await card('Your own fields');
+    await userEvent.click(within(own).getByRole('button', { name: /Employee ID/ }));
+    await userEvent.click(within(own).getByRole('button', { name: /Delete this field/ }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Delete field' }));
+    await waitFor(async () => expect(await h.env.sites.load()).toEqual({ 'example.com': { 'text|n:b': 'city' } }));
+  });
+
+  it('explains the limit instead of losing the 21st email domain', async () => {
+    const domains = Array.from({ length: 20 }, (_, i) => `mail${i}.example.com`);
+    const h = setup({ emailDomains: domains });
+    await userEvent.type(await screen.findByLabelText('Add a domain'), 'one-more.example.com{enter}');
+    expect(await screen.findByText(/You can have up to 20 domains/)).toBeInTheDocument();
+    expect((await h.stored()).emailDomains).toEqual(domains);
   });
 });

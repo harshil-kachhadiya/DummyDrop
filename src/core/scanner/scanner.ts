@@ -1,5 +1,7 @@
 import { assessRisk, detectFieldType, normalize } from '../detection';
+import { DATE_TYPES, NUMERIC_TYPES } from '../fieldKinds';
 import { detectDateFormat, detectTimeFormat } from '../generators/dates';
+import { assignPart, joinParts } from './parts';
 import {
   blockedFrameOrigins,
   collectControls,
@@ -31,6 +33,9 @@ interface Entry {
  * Scans one document (not descending into iframes: each frame runs its own
  * scanner) including open shadow roots, and keeps watching for new fields.
  */
+const TRAP =
+  /\bhoney ?pot\b|\b(leave|keep) (this|it)( field| box| input)? (blank|empty)\b|\bif you('re| are) (a )?human\b|\bprove your humanity\b|\b(do not|don't) (fill|enter anything)( in| out)?( this| in this)?( field)?\b/;
+
 /** Search boxes and captchas are never worth guessing a value for. */
 function neverGuess(
   el: Element,
@@ -42,6 +47,8 @@ function neverGuess(
     .join(' ')
     .toLowerCase();
   if (/captcha/.test(text)) return 'captcha';
+  // A trap for robots: a person is told to leave it empty.
+  if (TRAP.test(text.replace(/\s+/g, ' '))) return 'captcha';
   if (
     inputType === 'search' ||
     el.closest('[role="search"]') !== null ||
@@ -78,6 +85,11 @@ export class FieldScanner {
   /** Makes ids unique per scanner (per page load), so keys can't collide across pages or tabs. */
   private readonly idPrefix = Math.random().toString(36).slice(2, 7);
   private readonly ignoredHosts = new Set<Element>();
+  /** Inputs that have been password boxes: still secret after the page's "show password" turns them into text. */
+  private readonly secret = new WeakSet<Element>();
+  /** Numbers for forms and shadow roots, to tell radio groups with the same name apart. */
+  private readonly groupIds = new WeakMap<object, number>();
+  private groupCounter = 0;
 
   constructor(doc: Document, opts: ScannerOptions = {}) {
     this.doc = doc;
@@ -123,16 +135,21 @@ export class FieldScanner {
   }
 
   /**
-   * Fields whose value must never be recorded: passwords, anything that looks like a sign-in, card number, expiry
+   * Fields whose value must never be recorded: passwords and PINs, anything that looks like a sign-in, card number, expiry
    * or security code, and one-time codes. Recording is for ordinary form details.
    */
   isSensitive(id: string): boolean {
-    const field = this.entries.get(id)?.field;
-    if (!field) return false;
+    const entry = this.entries.get(id);
+    if (!entry) return false;
+    const { field, elements } = entry;
+    const { type } = field.detection;
+    const words = normalize(`${field.label} ${field.name ?? ''}`);
     return (
       field.inputType === 'password' ||
+      elements.some((e) => this.secret.has(e)) ||
       field.risk !== null ||
-      ['cardNumber', 'cardExpiry', 'cvv', 'otp'].includes(field.detection.type)
+      ['password', 'pin', 'securityAnswer', 'cardNumber', 'cardExpiry', 'cvv', 'otp'].includes(type) ||
+      (type !== 'pincode' && /\b(pin|[mt]pin|pass ?words?|pass ?codes?)\b/.test(words))
     );
   }
 
@@ -160,6 +177,23 @@ export class FieldScanner {
       default:
         return (elements[0] as HTMLInputElement | HTMLTextAreaElement).value || null;
     }
+  }
+
+  /** The element with the cursor, looking inside open shadow roots. Null when the focus is in another frame. */
+  activeElement(): HTMLElement | null {
+    // A frame remembers its last focused element after the focus moves to another frame.
+    if (!this.doc.hasFocus()) return null;
+    let el = this.doc.activeElement;
+    while (el?.shadowRoot?.activeElement) el = el.shadowRoot.activeElement;
+    return el as HTMLElement | null;
+  }
+
+  /** Id of the field the cursor is in, if it is a field FillWink can fill. */
+  focusedId(): string | null {
+    const el = this.activeElement();
+    if (!el) return null;
+    for (const [id, e] of this.entries) if (e.elements.some((x) => x.contains(el))) return id;
+    return null;
   }
 
   /** Field id for an element inside (or the label of) a known control. */
@@ -203,7 +237,9 @@ export class FieldScanner {
 
     this.entries = next;
     this.startObserving();
-    return this.orderByDocument([...next.values()]).map((e) => e.field);
+    const fields = this.orderByDocument([...next.values()]).map((e) => e.field);
+    joinParts(fields);
+    return fields;
   }
 
   // ---- description -------------------------------------------------------
@@ -218,10 +254,16 @@ export class FieldScanner {
   }
 
   private radioKey(input: HTMLInputElement): string {
-    const form = input.form ? Array.from(this.doc.forms).indexOf(input.form) : -1;
-    const root = input.getRootNode() as Node;
-    const rootIdx = collectRoots(this.doc).indexOf(root as Document | ShadowRoot);
-    return `${rootIdx}|${form}|${input.name || this.idFor(input)}`;
+    return `${this.groupId(input.form ?? input.getRootNode())}|${input.name || this.idFor(input)}`;
+  }
+
+  private groupId(owner: object): number {
+    let id = this.groupIds.get(owner);
+    if (id === undefined) {
+      id = ++this.groupCounter;
+      this.groupIds.set(owner, id);
+    }
+    return id;
   }
 
   private kindOf(el: Control): ControlKind {
@@ -289,6 +331,7 @@ export class FieldScanner {
   private describe(el: Control): ScannedField {
     const inputType = this.inputTypeOf(el);
     const kind = this.kindOf(el);
+    if (inputType === 'password') this.secret.add(el);
     const signals = readSignals(el, inputType);
     let detection = detectFieldType(signals);
     const isChoice = kind === 'checkbox';
@@ -310,6 +353,17 @@ export class FieldScanner {
         : null;
     if (dateFormat && detection.type === 'unknown') {
       detection = { type: 'currentDate', confidence: 0.5, needsReview: true, alternatives: detection.alternatives };
+    }
+    // A full date (DD/MM/YYYY) is not a card's MM/YY: something else that expires.
+    const ownFormat =
+      dateFormat !== null && detectDateFormat([signals.placeholder, signals.label, signals.ariaLabel]) !== null;
+    const fullDate = ownFormat || inputType === 'date' || inputType === 'datetime-local';
+    if (fullDate && detection.type === 'cardExpiry') detection = { ...detection, type: 'futureDate' };
+    // A field that spells out a full date wants a date, whatever else its label mentions ("Invoice date").
+    if (ownFormat && !DATE_TYPES.has(detection.type)) {
+      const other = detection.alternatives.find((a) => DATE_TYPES.has(a.type));
+      const type = other?.type ?? 'currentDate';
+      detection = { type, confidence: 0.5, needsReview: true, alternatives: detection.alternatives };
     }
     // Likewise a text field that says HH:MM wants a time.
     const timeFormat =
@@ -337,11 +391,25 @@ export class FieldScanner {
       hasValue: this.hasValue(el, kind),
     };
     if (dateFormat) field.dateFormat = dateFormat;
+    const words = normalize([signals.label, signals.ariaLabel, signals.placeholder, signals.name].join(' '));
+    if (field.detection.type === 'cardExpiry' && /\bmm ?yyyy\b/.test(words)) field.longYear = true;
+    if (field.detection.type === 'marks' && /\b([cs]?gpa)\b/.test(words))
+      field.gradeMax = /\bgpa\b/.test(words) ? 4 : 10;
     const skip = neverGuess(el, inputType, signals);
     if (skip) field.skipGuess = skip;
     if (timeFormat) field.timeFormat = timeFormat;
     if (signals.name) field.name = signals.name;
     if (kind === 'select') field.options = readSelectOptions(el as HTMLSelectElement);
+    if (!dateFormat) assignPart(field, signals);
+    // A number box can't hold a whole date, only a piece of one.
+    if (inputType === 'number' && !field.part && !NUMERIC_TYPES.has(field.detection.type)) {
+      field.detection = {
+        type: 'unknown',
+        confidence: 0,
+        needsReview: true,
+        alternatives: field.detection.alternatives,
+      };
+    }
     return field;
   }
 

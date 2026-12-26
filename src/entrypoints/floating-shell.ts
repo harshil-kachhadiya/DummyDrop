@@ -1,4 +1,4 @@
-import { FloatingShell } from '../floating/shell';
+import { FloatingShell, HOST_TAG } from '../floating/shell';
 import { resolveLanguage, setLanguage, t } from '../i18n';
 import { isPoint } from '../floating/geometry';
 import { FLOATING_POSITION_KEY, isFloatingCommand } from '../floating/messages';
@@ -9,6 +9,8 @@ interface Installed {
   toggle(): void;
   destroy(): void;
   isAlive(): boolean;
+  /** The page has removed the window from the document. */
+  isGone(): boolean;
 }
 const KEY = '__ddFloating__';
 
@@ -26,7 +28,7 @@ export default defineUnlistedScript(() => {
   const g = globalThis as unknown as Record<string, Installed | undefined>;
   const existing = g[KEY];
   if (existing) {
-    if (existing.isAlive()) {
+    if (existing.isAlive() && !existing.isGone()) {
       existing.toggle();
       return;
     }
@@ -69,6 +71,13 @@ export default defineUnlistedScript(() => {
   };
   chrome.runtime.onMessage.addListener(onMessage);
 
-  g[KEY] = { toggle: () => shell.toggle(), destroy: () => shell.destroy(), isAlive: runtimeAlive };
+  g[KEY] = {
+    toggle: () => shell.toggle(),
+    destroy: () => shell.destroy(),
+    isAlive: runtimeAlive,
+    isGone: () => shell.isGone,
+  };
+  // A window left behind by an earlier version of the extension (updated while the page was open) is dead.
+  document.querySelectorAll(HOST_TAG).forEach((el) => el.remove());
   void shell.mount(true);
 });

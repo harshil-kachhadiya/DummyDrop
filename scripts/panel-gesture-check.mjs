@@ -242,7 +242,7 @@ try {
     await describe('   panel');
     const panelTarget = (await targets()).find((x) => x.url.includes('sidepanel.html'));
     const panel = await cdpClient(panelTarget);
-    log(`2) shield button: ${await clickButton(panel, 'Keep DummyDrop active on')}`);
+    log(`2) shield button: ${await clickButton(panel, 'Keep FillWink active on')}`);
     await sleep(2500);
     log(`   granted? ${await worker.evaluate(() => chrome.permissions.contains({ origins: ['*://localhost/*'] }))}`);
     log(`   panel: ${(await panel.eval('document.body.innerText')).replace(/\s+/g, ' ').slice(0, 170)}`);
@@ -264,7 +264,7 @@ try {
     log(`5) hop back to the granted site, no click -> ${await probe(worker, 'DD-PAGE-B')}`);
     log(`   panel: ${(await panel.eval('document.body.innerText')).replace(/\s+/g, ' ').slice(0, 170)}`);
 
-    log(`6) switch the shield off: ${await clickButton(panel, 'Stop keeping DummyDrop active on')}`);
+    log(`6) switch the shield off: ${await clickButton(panel, 'Stop keeping FillWink active on')}`);
     await sleep(2000);
     log(`   granted? ${await worker.evaluate(() => chrome.permissions.contains({ origins: ['*://localhost/*'] }))}`);
     panel.close();

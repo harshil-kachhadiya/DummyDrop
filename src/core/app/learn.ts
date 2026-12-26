@@ -52,7 +52,7 @@ export function learnedType(learned: Learned, wording: string): FieldType | null
   return second && second.n >= top.n ? null : top.type;
 }
 
-/** Fields DummyDrop was unsure about, which a learned wording can settle. */
+/** Fields FillWink was unsure about, which a learned wording can settle. */
 export function unsure(tf: TrackedField): boolean {
   const { field } = tf;
   if (field.kind === 'checkbox' || field.kind === 'radio') return false;

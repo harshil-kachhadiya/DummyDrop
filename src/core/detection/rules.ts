@@ -20,6 +20,14 @@ const NOT_PERSON_NAME =
 const NOT_CARD =
   /\b(aadhaar|aadhar|adhar|pan|identity|gift|health|ration|voter|library|loyalty|membership|sim|license|licence|insurance)\b/;
 
+/** "Name as per Aadhaar", "GST rate", "PAN issue date": about the ID, not the ID. */
+const NOT_THE_ID_ITSELF =
+  /\b(name|dob|birth|address|date|rate|amount|percent(age)?|type|state|photo|image|copy|upload|status|registered)\b/;
+
+/** Things other than a payment card that expire. */
+const OTHER_EXPIRY =
+  /\b(passport|licen[cs]e|policy|visa|insurance|certificate|contract|warranty|permit|medicine|product|batch|coupon|offer|document|membership|subscription|lease)\b/;
+
 const NOT_COMPANY_FIELD =
   /\b(website|web ?site|site|url|email|e mail|mail|phone|mobile|address|size|type|logo|id|number|no)\b/;
 
@@ -64,13 +72,22 @@ export const RULES: Rules = {
   ],
   password: [p(/\b(pass ?words?|passwd|pwd|passcode|pass)\b/, 0.92), p(/\bsecret\b/, 0.4)],
   phone: [
-    p(/\b(phone|telephone|tel|mobile|mobil|cell(phone)?|contact ?(no|number|num|nos))\b/, 0.92),
+    p(
+      /\b(phone|telephone|tel|mobile|mobil|cell(phone)?|contact ?(no|number|num|nos))\b/,
+      0.92,
+      /\b(country|dial(ling)?|isd|calling) ?code\b/,
+    ),
     p(/\b(mob|ph|mno|phno|mobno|ph ?(no|num|number)|mob ?(no|num|number)|mobile ?(no|num|number))\b/, 0.88),
-    p(/\bcontact\b/, 0.5),
+    p(
+      /\bcontact\b/,
+      0.5,
+      /\b(name|person|relation(ship)?|address|e ?mail|reason|method|mode|time|date|preference|type|us|form|subject)\b/,
+    ),
     p(/\bsampark\b/, 0.6),
   ],
   pincode: [
-    p(/\b(pin ?code|pincode|zip ?(code)?|zipcode|postal ?(code)?|post ?code|postcode|postalcode)\b/, 0.93),
+    p(/\b(pin ?code|pincode|zip ?(code)?|zipcode|postal ?code|post ?code|postcode|postalcode)\b/, 0.93),
+    p(/\bpostal\b/, 0.85, /\b(address|addr|office)\b/),
     p(
       /\bpin\b/,
       0.7,
@@ -92,11 +109,14 @@ export const RULES: Rules = {
     p(
       /\b(address ?(line)? ?(2|two|ii)|addr ?(line)? ?2|address2|addr2|apt|suite|unit|apartment|near ?by|nearby|area)\b/,
       0.9,
-      /\b(colony|locality|sector|society|ward|mohalla|landmark)\b/,
+      /\b(colony|locality|sector|society|ward|mohalla|landmark|text area|area ?(code|pin)|(carpet|built ?up|plot|land|total) area|area (in|of|sq)|price|rate|cost|per unit|amount|measure(ment)?|business unit|units? (of|sold))\b/,
     ),
     p(/\b(address ?line ?3|address3)\b/, 0.6),
   ],
-  city: [p(/\b(city|town|shehar|sheher|village|municipality|suburb)\b/, 0.93)],
+  city: [
+    p(/\b(city|town|shehar|sheher|village|municipality|suburb)\b/, 0.93),
+    p(/\b(place of birth|birth ?place)\b/, 0.88),
+  ],
   state: [p(/\b(state|province|rajya|prefecture|county|state ?(province|region))\b/, 0.93), p(/\bregion\b/, 0.6)],
   country: [p(/\b(country|nation|desh|country ?name)\b/, 0.93)],
   company: [
@@ -106,6 +126,7 @@ export const RULES: Rules = {
       NOT_COMPANY_FIELD,
     ),
     p(/\b(business|org)\b/, 0.6),
+    p(/\b(gst (registered|holder)|registered|trade|firm) name\b/, 0.93),
   ],
   jobTitle: [
     p(
@@ -118,7 +139,7 @@ export const RULES: Rules = {
   ],
   dob: [
     p(/\b(dob|d o b|date of birth|birth ?date|birthday|bday|born on|janm ?(tithi|din)?|date ?birth|birthdate)\b/, 0.95),
-    p(/\bbirth\b/, 0.8),
+    p(/\bbirth\b/, 0.8, /\b(place|city|town|country|state|district|time|certificate|name|weight|order|mark)\b/),
   ],
   currentDate: [
     p(/\b(current|system|todays?|today s|present) date\b|\bdate today\b|\bdate (of )?today\b/, 0.92),
@@ -148,6 +169,7 @@ export const RULES: Rules = {
     p(
       /\b(expiry|expiration|expire|expires|exp ?(date)?|valid (thru|through|till|until)|mm ?yy|exp ?(mm|yy|month|year)|expiry date|cc exp)\b/,
       0.93,
+      OTHER_EXPIRY,
     ),
     // "dd mm yyyy" is a full date, not a card expiry.
     p(/\bmm\s?\/?\s?yy(yy)?\b/, 0.85, /\bdd\b/),
@@ -165,9 +187,9 @@ export const RULES: Rules = {
     ),
     p(/\bcode\b/, 0.38),
   ],
-  aadhaar: [p(/\b(aadhaar|aadhar|adhar|adhaar|uidai|uid|aadhaar ?(no|number|card))\b/, 0.95)],
-  pan: [p(/\b(pan|pan ?(no|number|card)|permanent account number|pancard)\b/, 0.92)],
-  gstin: [p(/\b(gstin|gst ?(no|number|id|in)?|gst|gstn)\b/, 0.95)],
+  aadhaar: [p(/\b(aadhaar|aadhar|adhar|adhaar|uidai|uid|aadhaar ?(no|number|card))\b/, 0.95, NOT_THE_ID_ITSELF)],
+  pan: [p(/\b(pan|pan ?(no|number|card)|permanent account number|pancard)\b/, 0.92, NOT_THE_ID_ITSELF)],
+  gstin: [p(/\b(gstin|gst ?(no|number|id|in)?|gst|gstn)\b/, 0.95, NOT_THE_ID_ITSELF)],
   ifsc: [p(/\b(ifsc|ifs code|ifsc ?code|bank ifsc|ifscode)\b/, 0.96)],
   bankAccount: [
     p(
@@ -178,9 +200,10 @@ export const RULES: Rules = {
   ],
   longText: [
     p(
-      /\b(message|comments?|description|bio|about( you| me)?|notes?|remarks?|feedback|details|cover letter|summary|queries|query|enquiry|inquiry|suggestions?|reason|additional info(rmation)?|tell us|how can we help|experience|objective|special requests?|instructions?|your story|biography)\b/,
+      /\b(message|comments?|description|bio|about( you| me)?|notes?|remarks?|feedback|details|cover letter|summary|queries|query|enquiry|inquiry|suggestions?|reason|additional info(rmation)?|tell us|how can we help|objective|special requests?|instructions?|your story|biography)\b/,
       0.82,
     ),
+    p(/\bexperience\b/, 0.82, /\b(years?|yrs?|total)\b/),
   ],
 };
 
@@ -189,7 +212,7 @@ export const AUTOCOMPLETE: Record<string, FieldType> = {
   name: 'fullName',
   'cc-name': 'fullName',
   'given-name': 'firstName',
-  'additional-name': 'unknown',
+  'additional-name': 'middleName',
   'family-name': 'lastName',
   username: 'username',
   email: 'email',
@@ -211,9 +234,18 @@ export const AUTOCOMPLETE: Record<string, FieldType> = {
   organization: 'company',
   'organization-title': 'jobTitle',
   bday: 'dob',
+  'bday-day': 'dob',
+  'bday-month': 'dob',
+  'bday-year': 'dob',
+  sex: 'gender',
+  'honorific-prefix': 'salutation',
+  nickname: 'nickname',
+  'tel-country-code': 'country',
   url: 'website',
   'cc-number': 'cardNumber',
   'cc-exp': 'cardExpiry',
+  'cc-exp-month': 'cardExpiry',
+  'cc-exp-year': 'cardExpiry',
   'cc-csc': 'cvv',
 };
 
@@ -249,4 +281,6 @@ export const OPTION_HINTS: [RegExp, FieldType, number][] = [
   ],
   [/\b(maharashtra|karnataka|tamil nadu|gujarat)\b/, 'state', 0.8],
   [/\b(california|texas|new york|florida)\b/, 'state', 0.7],
+  [/\bmr\b.*\b(mrs|ms|miss)\b|\b(mrs|ms|miss)\b.*\bmr\b/s, 'salutation', 0.9],
+  [/\bmale\b.*\bfemale\b|\bfemale\b.*\bmale\b/s, 'gender', 0.85],
 ];

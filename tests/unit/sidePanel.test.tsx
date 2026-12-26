@@ -94,13 +94,13 @@ describe('the side panel', () => {
 
   it('asks for a click on the icon when the tab is not readable yet, and shows no fill buttons', async () => {
     open('panel', { noGrant: true });
-    expect(await screen.findByText('Click the DummyDrop icon on this page')).toBeInTheDocument();
+    expect(await screen.findByText('Click the FillWink icon on this page')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Fill selected/ })).not.toBeInTheDocument();
   });
 
   it('scans as soon as the icon is clicked on that tab (granted signal)', async () => {
     const t = open('panel', { noGrant: true });
-    await screen.findByText('Click the DummyDrop icon on this page');
+    await screen.findByText('Click the FillWink icon on this page');
     t.setActiveTab({ id: 1, url: 'https://shop.example.com/signup' });
     act(() => t.emitTab({ tabId: 1, kind: 'granted' }));
     expect(await rows()).toHaveLength(2);
@@ -160,18 +160,18 @@ describe('the side panel', () => {
   });
 });
 
-describe('keeping DummyDrop active on a site', () => {
+describe('keeping FillWink active on a site', () => {
   const PATTERN = '*://shop.example.com/*';
 
   it('asks for access to exactly this host when the shield is switched on', async () => {
     const t = open('popup');
     await rows();
-    const shield = screen.getByRole('button', { name: 'Keep DummyDrop active on shop.example.com' });
+    const shield = screen.getByRole('button', { name: 'Keep FillWink active on shop.example.com' });
     expect(shield).toHaveAttribute('aria-pressed', 'false');
     await userEvent.click(shield);
     expect(t.siteRequests).toEqual([[PATTERN]]);
     expect(await screen.findByTestId('toast')).toHaveTextContent('Active on shop.example.com');
-    expect(screen.getByRole('button', { name: 'Stop keeping DummyDrop active on shop.example.com' })).toHaveAttribute(
+    expect(screen.getByRole('button', { name: 'Stop keeping FillWink active on shop.example.com' })).toHaveAttribute(
       'aria-pressed',
       'true',
     );
@@ -180,12 +180,12 @@ describe('keeping DummyDrop active on a site', () => {
   it('shows an existing grant and removes it on request', async () => {
     const t = open('popup', { siteGrants: [PATTERN] });
     await rows();
-    const shield = await screen.findByRole('button', { name: 'Stop keeping DummyDrop active on shop.example.com' });
+    const shield = await screen.findByRole('button', { name: 'Stop keeping FillWink active on shop.example.com' });
     expect(shield).toHaveAttribute('aria-pressed', 'true');
     await userEvent.click(shield);
     expect(await screen.findByTestId('toast')).toHaveTextContent('No longer always active on shop.example.com');
     expect(t.siteGrants.has(PATTERN)).toBe(false);
-    expect(screen.getByRole('button', { name: 'Keep DummyDrop active on shop.example.com' })).toHaveAttribute(
+    expect(screen.getByRole('button', { name: 'Keep FillWink active on shop.example.com' })).toHaveAttribute(
       'aria-pressed',
       'false',
     );
@@ -194,9 +194,9 @@ describe('keeping DummyDrop active on a site', () => {
   it('explains a declined request and stays off', async () => {
     open('popup', { denySite: true });
     await rows();
-    await userEvent.click(screen.getByRole('button', { name: 'Keep DummyDrop active on shop.example.com' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Keep FillWink active on shop.example.com' }));
     expect(await screen.findByTestId('toast')).toHaveTextContent('Access was not granted');
-    expect(screen.getByRole('button', { name: 'Keep DummyDrop active on shop.example.com' })).toHaveAttribute(
+    expect(screen.getByRole('button', { name: 'Keep FillWink active on shop.example.com' })).toHaveAttribute(
       'aria-pressed',
       'false',
     );
@@ -205,25 +205,25 @@ describe('keeping DummyDrop active on a site', () => {
   it('follows a grant or revoke made elsewhere (settings, the browser)', async () => {
     const t = open('popup');
     await rows();
-    expect(screen.getByRole('button', { name: /^Keep DummyDrop active on/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Keep FillWink active on/ })).toBeInTheDocument();
     await act(async () => {
       await t.env.siteAccess.request([PATTERN]);
     });
-    expect(await screen.findByRole('button', { name: /^Stop keeping DummyDrop active on/ })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: /^Stop keeping FillWink active on/ })).toBeInTheDocument();
   });
 
   it('is not offered where the browser forbids extensions', async () => {
     open('popup', { url: 'chrome://extensions' });
     await screen.findByText("Browsers don't allow extensions here");
     expect(
-      screen.queryByRole('button', { name: /keeping DummyDrop active|Keep DummyDrop active/ }),
+      screen.queryByRole('button', { name: /keeping FillWink active|Keep FillWink active/ }),
     ).not.toBeInTheDocument();
   });
 
   it('points to settings from the "click the icon" state, where the host is unknown', async () => {
     const t = open('panel', { noGrant: true });
-    await screen.findByText('Click the DummyDrop icon on this page');
-    expect(screen.queryByRole('button', { name: /Keep DummyDrop active on/ })).not.toBeInTheDocument();
+    await screen.findByText('Click the FillWink icon on this page');
+    expect(screen.queryByRole('button', { name: /Keep FillWink active on/ })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Always-on sites' }));
     expect(t.openOptions).toHaveBeenCalledWith('access');
   });

@@ -59,6 +59,7 @@ describe('the Hindi dictionary', () => {
   // Text that is sample data or a drawing, not an interface string.
   const NOT_TEXT = /^(M[0-9.-]|\$\{|[A-Z]{12,}$)/;
   const SAMPLE_DATA = new Set([
+    'January February March April May June July August September October November December',
     'A short paragraph of text.',
     'Bluepeak Technologies Pvt Ltd',
     'Near City Mall',
@@ -120,7 +121,7 @@ describe('the settings page', () => {
 
   it('is in Hindi when the language is set to Hindi, and offers the language choice', async () => {
     mount('hi');
-    await waitFor(() => expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(hi['DummyDrop settings']));
+    await waitFor(() => expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(hi['FillWink settings']));
     expect(getLanguage()).toBe('hi');
     expect(document.documentElement.lang).toBe('hi');
     expect(screen.getByRole('heading', { name: hi['Profiles'] })).toBeTruthy();
@@ -131,7 +132,7 @@ describe('the settings page', () => {
 
   it('stays in English by default', async () => {
     mount('en');
-    await waitFor(() => expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('DummyDrop settings'));
+    await waitFor(() => expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('FillWink settings'));
     expect(document.documentElement.lang).toBe('en');
   });
 

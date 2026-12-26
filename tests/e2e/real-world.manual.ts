@@ -3,7 +3,7 @@ import path from 'node:path';
 import { expect, test } from './fixtures';
 
 /**
- * Runs DummyDrop against real public signup and checkout forms. It only fills; it
+ * Runs FillWink against real public signup and checkout forms. It only fills; it
  * never submits. Results go to DD_REPORT (default: tests/e2e/real-world-report.json).
  */
 const SITES: { name: string; url: string; note: string }[] = [

@@ -1,10 +1,10 @@
 <p align="center">
-  <img src="store/banner-animated.svg" alt="DummyDrop: fill only the fields you choose with realistic, valid dummy data" width="720" />
+  <img src="store/banner-animated.svg" alt="FillWink: fill only the fields you choose with realistic, valid dummy data" width="720" />
 </p>
 
-# DummyDrop setup guide
+# FillWink setup guide
 
-A step-by-step guide to getting DummyDrop running, using it, developing on it and publishing it.
+A step-by-step guide to getting FillWink running, using it, developing on it and publishing it.
 
 ## 1. Prerequisites
 
@@ -21,7 +21,7 @@ Windows, macOS and Linux all work for building and using the extension. The end-
 
 ```bash
 git clone https://github.com/harshil-kachhadiya/DummyDrop.git
-cd DummyDrop
+cd FillWink
 npm install
 npm run build
 ```
@@ -36,14 +36,14 @@ The built extension is in `.output/chrome-mv3`.
    - Brave: `brave://extensions`
 2. Turn on **Developer mode** (top right).
 3. Click **Load unpacked** and select the `.output/chrome-mv3` folder.
-4. Click the puzzle-piece icon in the toolbar and **pin** DummyDrop.
+4. Click the puzzle-piece icon in the toolbar and **pin** FillWink.
 
 After changing the code, run `npm run build` again and press the reload icon on the extension's card.
 
 ## 4. Use it
 
 1. Open any web page with a form.
-2. Click the DummyDrop icon, or press **Alt+Shift+F**.
+2. Click the FillWink icon, or press **Alt+Shift+F**.
 3. You'll see every detected field with its type and a confidence indicator.
    - Hover a row to outline the field on the page; hover a field on the page to highlight its row.
    - Confident fields are ticked for you. Fields it couldn't identify show a type dropdown; your choice is remembered for that site.
@@ -60,20 +60,20 @@ Good to know:
 
 ### Keep it open in a side panel
 
-By default DummyDrop opens as a popup, which closes as soon as you click anywhere else. If you want it to stay open:
+By default FillWink opens as a popup, which closes as soon as you click anywhere else. If you want it to stay open:
 
-1. Click the **pin** button at the top of the popup (or tick **Keep DummyDrop open** in the settings and leave **Where it opens** on _Side panel_).
+1. Click the **pin** button at the top of the popup (or tick **Keep FillWink open** in the settings and leave **Where it opens** on _Side panel_).
 2. From then on the toolbar icon and **Alt+Shift+F** open a panel docked beside the page. It stays open while you click, scroll and switch tabs, and it never covers the form.
-3. The panel follows the tab you are on. On a tab you haven't clicked it asks you to click the DummyDrop icon once, because the browser only gives the extension access to a page after you click it (access carries over when you navigate within the same site).
+3. The panel follows the tab you are on. On a tab you haven't clicked it asks you to click the FillWink icon once, because the browser only gives the extension access to a page after you click it (access carries over when you navigate within the same site).
 4. For sites you use often, turn on the shield (see _Always-on sites_ below) so you don't need to click the icon again.
 5. To go back to the popup, press the pin again (or untick the setting) and close the panel with the ✕ at its top.
 
 ### Floating window (optional, movable)
 
-If you would rather have DummyDrop float over the page, so you can move it out of the way:
+If you would rather have FillWink float over the page, so you can move it out of the way:
 
-1. Open the settings, tick **Keep DummyDrop open**, and under **Where it opens** choose **Floating window**. (Or press the pin in the popup, which uses your last choice.)
-2. Click the toolbar icon or press **Alt+Shift+F**. A small DummyDrop icon appears on the page. Click it to open the window, and click again (or the minus button) to fold it back into the icon.
+1. Open the settings, tick **Keep FillWink open**, and under **Where it opens** choose **Floating window**. (Or press the pin in the popup, which uses your last choice.)
+2. Click the toolbar icon or press **Alt+Shift+F**. A small FillWink icon appears on the page. Click it to open the window, and click again (or the minus button) to fold it back into the icon.
 3. **Drag** the icon or the window's top bar anywhere you like. With the bar focused, the arrow keys move it (Shift for bigger steps). It always stays on screen, remembers where you left it, and shrinks on small windows.
 4. Tick **Fade the window while I point at a field** and the window turns see-through while your mouse is over a field row, so you can see the real field behind it.
 5. Press Alt+Shift+F again to hide it. The pin inside the window (or the settings) switches back to the popup or the side panel.
@@ -82,18 +82,20 @@ It can't appear on pages the browser keeps extensions out of (`chrome://`, the w
 
 ### Always-on sites (optional)
 
-Normally the browser gives DummyDrop access to a page only after you click its icon. For sites you use a lot you can skip that click:
+Normally the browser gives FillWink access to a page only after you click its icon. For sites you use a lot you can skip that click:
 
-1. On the site, click the **shield** button at the top of the popup or panel. The browser asks you once to allow DummyDrop on that site.
-2. From then on, DummyDrop scans any tab on that site as soon as you open it, including links and redirects that bring you back to it. Other sites still need the icon click.
+1. On the site, click the **shield** button at the top of the popup or panel. The browser asks you once to allow FillWink on that site.
+2. From then on, FillWink scans any tab on that site as soon as you open it, including links and redirects that bring you back to it. Other sites still need the icon click.
 3. Manage the list in settings under **Always-on sites**: add a site by typing it, or remove one with its ✕.
 
 ### Keyboard shortcuts
 
 | Shortcut    | Action                                                                             |
 | ----------- | ---------------------------------------------------------------------------------- |
-| Alt+Shift+F | Open DummyDrop                                                                     |
-| Alt+Shift+G | Fill every detected field with the active profile (result shows on the icon badge) |
+| Alt+Shift+F | Open FillWink                                                                      |
+| Alt+A       | Fill every detected field with the active profile (result shows on the icon badge) |
+| Alt+Z       | Fill only the field the cursor is in                                               |
+| Alt+N       | Fill the next empty field                                                          |
 
 Change them at `chrome://extensions/shortcuts` (or the `edge://` / `brave://` equivalent), or from the **Shortcuts** section of the settings page.
 
@@ -178,4 +180,4 @@ Then, in the Chrome Web Store Developer Dashboard:
 
 ## 9. Privacy and permissions in one paragraph
 
-DummyDrop asks for only `activeTab`, `scripting` and `storage`. It reads a page only after you click the icon or use the shortcut, keeps all data on your device, makes no network calls and loads no remote code. Access to iframes from other sites is optional, per site, and only requested when you click **Allow access**. Full details: [PRIVACY.md](PRIVACY.md).
+FillWink asks for only `activeTab`, `scripting`, `storage` and `sidePanel`. It reads a page only after you click the icon or use a shortcut, or on sites you approved, keeps all data on your device, makes no network calls and loads no remote code. Access to iframes from other sites is optional, per site, and only requested when you click **Allow access**. Full details: [PRIVACY.md](PRIVACY.md).
