@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.8.1",
+    "date": "2026-12-29",
+    "summary": "Save the test passwords you really use.",
+    "items": [
+      "Passwords you save yourself now need only 8 characters, with any mix of letters, numbers and symbols. Generated passwords are as strong as before."
+    ]
+  },
+  {
     "version": "1.8.0",
     "date": "2026-12-26",
     "summary": "New name, new shortcuts, and a long list of fixes.",

@@ -461,7 +461,10 @@ describe('custom values', () => {
     expect(valid('username', '1abcde')).toBe(false);
     expect(valid('username', 'abc')).toBe(false);
     expect(valid('username', 'rohan.k_92')).toBe(true);
-    expect(valid('password', 'short1!A')).toBe(false);
+    expect(valid('password', 'Test@12')).toBe(false);
+    expect(valid('password', 'Test@123')).toBe(true);
+    expect(valid('password', 'testpass')).toBe(true);
+    expect(valid('password', '12345678')).toBe(true);
     expect(valid('password', 'Str0ng!Passw0rd')).toBe(true);
     expect(valid('cardNumber', '4111 1111 1111 1111')).toBe(true);
     expect(valid('cardNumber', '4111 1111 1111 1112')).toBe(false);

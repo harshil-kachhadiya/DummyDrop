@@ -14,6 +14,9 @@ export interface ValidationContext {
 
 export type Validation = { valid: true } | { valid: false; message: string };
 
+/** Shortest password a user may save; a shorter length setting lowers it further. */
+const MIN_SAVED_PASSWORD_LENGTH = 8;
+
 const ok: Validation = { valid: true };
 const bad = (message: string): Validation => ({ valid: false, message });
 
@@ -119,12 +122,9 @@ export function validateCustomValue(type: FieldType, rawValue: string, ctx: Vali
     case 'email':
       return isValidEmail(value) ? ok : bad('Enter a valid email, like name@example.com.');
     case 'password': {
-      const r = ctx.password;
-      if (value.length < Math.min(r.length, 12)) return bad(`Use at least ${Math.min(r.length, 12)} characters.`);
-      if (r.upper && !/[A-Z]/.test(value)) return bad('Add an uppercase letter.');
-      if (r.lower && !/[a-z]/.test(value)) return bad('Add a lowercase letter.');
-      if (r.digits && !/\d/.test(value)) return bad('Add a digit.');
-      if (r.symbols && !/[^A-Za-z0-9]/.test(value)) return bad('Add a symbol such as ! or #.');
+      // The character types only shape generated passwords; the user's own may use any mix.
+      const min = Math.min(ctx.password.length, MIN_SAVED_PASSWORD_LENGTH);
+      if (value.length < min) return bad(`Use at least ${min} characters.`);
       return ok;
     }
     case 'phone': {
