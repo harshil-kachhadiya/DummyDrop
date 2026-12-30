@@ -16,6 +16,7 @@ export default tseslint.config(
       'playwright-report',
       'dummydrop-*',
       'site',
+      '.claude',
     ],
   },
   js.configs.recommended,
