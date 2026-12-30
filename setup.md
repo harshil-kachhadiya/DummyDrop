@@ -20,8 +20,8 @@ Windows, macOS and Linux all work for building and using the extension. The end-
 ## 2. Install and build
 
 ```bash
-git clone https://github.com/harshil-kachhadiya/DummyDrop.git
-cd FillWink
+git clone https://github.com/harshil-kachhadiya/Fillwink.git
+cd Fillwink
 npm install
 npm run build
 ```
