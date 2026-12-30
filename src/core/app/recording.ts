@@ -1,7 +1,7 @@
 import type { TrackedField } from '../fill';
 import { validateCustomValue, type ValidationContext } from '../generators';
 import { splitRecordedKey } from '../storage/schema';
-import { CORE_FIELD_TYPES, isCustomChoice, type CoreFieldType, type FieldType } from '../types';
+import { CORE_FIELD_TYPES, isCustomChoice, NEVER_RECORDED_TYPES, type CoreFieldType, type FieldType } from '../types';
 import { effectiveType, type SiteChoices } from './orchestrate';
 
 /** The field types a profile has a box for (the profile editor and "Record" both use this list). */
@@ -11,6 +11,23 @@ export const PROFILE_TYPES = CORE_FIELD_TYPES.filter(
 );
 
 const PROFILE_TYPE_SET = new Set<string>(PROFILE_TYPES);
+
+/**
+ * Leave out what the user has marked as a sensitive type (a card number, say) that detection did not recognise.
+ * The page can't do this itself: it knows only the detected types. `skipped` includes the ones it left out.
+ */
+export function withoutSensitive(
+  captured: { values: Readonly<Record<string, string>>; skipped: number },
+  fields: readonly TrackedField[],
+  choices: SiteChoices | undefined,
+): { values: Record<string, string>; skipped: number } {
+  const sensitive = new Set(
+    fields.filter((tf) => NEVER_RECORDED_TYPES.has(effectiveType(tf, choices))).map((tf) => tf.field.fingerprint),
+  );
+  const all = Object.entries(captured.values);
+  const kept = all.filter(([fingerprint]) => !sensitive.has(fingerprint));
+  return { values: Object.fromEntries(kept), skipped: captured.skipped + all.length - kept.length };
+}
 
 /**
  * What recording a page adds to a profile's own boxes: every recorded value whose field FillWink recognised as one

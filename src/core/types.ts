@@ -121,6 +121,17 @@ export const EXTRA_FIELD_TYPES = [
 ] as const;
 export type ExtraFieldType = (typeof EXTRA_FIELD_TYPES)[number];
 
+/** Types whose value Record never saves, whether FillWink detected the type or the user chose it. */
+export const NEVER_RECORDED_TYPES: ReadonlySet<string> = new Set<CoreFieldType | ExtraFieldType>([
+  'password',
+  'pin',
+  'securityAnswer',
+  'cardNumber',
+  'cardExpiry',
+  'cvv',
+  'otp',
+]);
+
 /** The built-in types that came first (the ones a profile has a box for). */
 export type CoreFieldType = (typeof CORE_FIELD_TYPES)[number];
 

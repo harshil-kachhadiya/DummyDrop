@@ -19,6 +19,7 @@ import {
   targetsCardFields,
   unsure,
   WHATS_NEW_URL,
+  withoutSensitive,
   wordingKey,
   type ModeOverride,
 } from '../core/app';
@@ -409,7 +410,7 @@ export function PopupApp({ env, variant = 'popup' }: { env: PopupEnv; variant?: 
         ?.captureValues()
         .catch(() => null);
       if (!captured) return failed("FillWink couldn't read the page. Reload it and record again.");
-      const { values, skipped } = captured;
+      const { values, skipped } = withoutSensitive(captured, fields, choices);
       const n = Object.keys(values).length;
       const note =
         skipped > 0

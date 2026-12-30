@@ -4,7 +4,8 @@
     "date": "2026-12-29",
     "summary": "Save the test passwords you really use.",
     "items": [
-      "Passwords you save yourself now need only 8 characters, with any mix of letters, numbers and symbols. Generated passwords are as strong as before."
+      "Passwords you save yourself now need only 8 characters, with any mix of letters, numbers and symbols. Generated passwords are as strong as before.",
+      "Record never saves a field you have marked as a card detail, password, PIN, security answer or one-time code yourself, even when FillWink did not recognise it."
     ]
   },
   {

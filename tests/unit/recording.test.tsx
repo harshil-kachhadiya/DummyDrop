@@ -144,6 +144,23 @@ describe('recording in the popup', () => {
     for (const secret of ['hunter2', '4111111111111111', '482913']) expect(everything).not.toContain(secret);
   });
 
+  it.each(['cardNumber', 'cvv', 'password', 'otp', 'pin'] as const)(
+    'never saves a field you have marked as %s yourself, and counts it as left out',
+    async (type) => {
+      const t = open(withProfile, true);
+      await screen.findAllByTestId('field-row');
+      await t.env.sites.setChoice(HOST, 'text|n:city', type);
+      const user = userEvent.setup();
+      await user.click(screen.getByRole('button', { name: 'Record' }));
+      page(t)('c').value = '4111111111111111';
+      page(t)('n').value = 'Aarav';
+      await user.click(screen.getByRole('button', { name: 'Stop recording' }));
+      expect((await screen.findAllByText('Saved 1 value')).length).toBeGreaterThan(0);
+      expect((await screen.findAllByText(/1 sensitive field was not saved/)).length).toBeGreaterThan(0);
+      expect(JSON.stringify(await t.kv.get('dd:settings'))).not.toContain('4111111111111111');
+    },
+  );
+
   it('tells you when there was nothing to record', async () => {
     open(withProfile, true);
     await screen.findAllByTestId('field-row');

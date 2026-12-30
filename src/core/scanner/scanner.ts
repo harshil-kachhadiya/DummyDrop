@@ -1,6 +1,7 @@
 import { assessRisk, detectFieldType, normalize } from '../detection';
 import { DATE_TYPES, NUMERIC_TYPES } from '../fieldKinds';
 import { detectDateFormat, detectTimeFormat } from '../generators/dates';
+import { NEVER_RECORDED_TYPES } from '../types';
 import { assignPart, joinParts } from './parts';
 import {
   blockedFrameOrigins,
@@ -148,7 +149,7 @@ export class FieldScanner {
       field.inputType === 'password' ||
       elements.some((e) => this.secret.has(e)) ||
       field.risk !== null ||
-      ['password', 'pin', 'securityAnswer', 'cardNumber', 'cardExpiry', 'cvv', 'otp'].includes(type) ||
+      NEVER_RECORDED_TYPES.has(type) ||
       (type !== 'pincode' && /\b(pin|[mt]pin|pass ?words?|pass ?codes?)\b/.test(words))
     );
   }
