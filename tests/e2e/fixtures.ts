@@ -43,14 +43,21 @@ async function launchExtension(): Promise<Extension> {
   fs.cpSync(BUILD_DIR, copy, { recursive: true });
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'dd-profile-'));
   const channel = process.env.DD_BROWSER ?? 'chrome';
+  // DD_DSF=2 renders at 2x, for crisp captures (the demo video).
+  const scale = Number(process.env.DD_DSF ?? 1);
   const context = await chromium.launchPersistentContext(profile, {
     channel,
     headless: false,
     ignoreDefaultArgs: ['--disable-extensions'],
-    args: ['--enable-unsafe-extension-debugging', ...(process.env.DD_HEADLESS ? ['--headless=new'] : [])],
+    args: [
+      '--enable-unsafe-extension-debugging',
+      // `deviceScaleFactor` does not reach the floating window's embedded frame, which would keep the display's own
+      // scale (125% on many Windows laptops), so clicks inside it would miss.
+      `--force-device-scale-factor=${scale}`,
+      ...(process.env.DD_HEADLESS ? ['--headless=new'] : []),
+    ],
     viewport: { width: 1100, height: 900 },
-    // DD_DSF=2 renders at 2x, for crisp captures (the demo video).
-    deviceScaleFactor: Number(process.env.DD_DSF ?? 1),
+    deviceScaleFactor: scale,
   });
   const browser = context.browser();
   if (!browser) throw new Error('No browser handle for CDP');
